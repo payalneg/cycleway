@@ -1,0 +1,210 @@
+/* ~~~~ CONTENT OF COLORS-LIGHT ~~~~~
+
+1.BASEMAP
+2.BOUNDARY
+3.NATURAL
+	3.1 Main natural
+	3.2 Vegetation
+4.LANDUSE
+	4.1 Main landuse
+	4.2 Aerodrome
+  4.3 Barriers
+  4.4 Buildings
+5.ROADS
+  5.1 All roads
+	5.2 Bridges
+  5.3 Tunnels
+  5.4 Piste
+  5.5 Transport
+ 6.LABELS COLORS
+  6.1 Main labels
+  6.2 Natural labels
+  6.3 Place labels
+  6.4 Road labels
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+/* 1.BASEMAP */
+
+@background: #F2F3F5;
+
+/* 2.BOUNDARY */
+
+@border_country: #63635C;
+@border_region: #73726B;
+@indigenous_lands: #734D26;
+
+/* 3.NATURAL */
+/* 3.1 Main natural */
+
+@glacier: #FFFFFF;
+@water: #AADAFF;
+@water_bad: #B0DEFE;
+@river: #9CC0FA;
+@wetland: #B5C5D8;
+@beach: #FCEC7E;
+@barerock: #D9D2BF;
+@scree: #CCC7BA;
+@desert: #EEE5B2;
+
+/*3.2 Vegetation*/
+
+@green0: #C3ECB2;
+@green1: #BFE9AC;
+@green1b: #BBE6A7;
+@green2: #B7E2A2;
+@green3: #B0DD9C;
+@green4: #A8DAB5;
+@green5: #A5D6A2;
+@forest: #A0C99C;
+@green6: #5A8745;
+@flowers: #C8E6C9;
+
+/* 4.LANDUSE */
+/*4.1 Main landuse*/
+
+@pedestrian_area: #EBECEE;
+@pedestrian_area_light: #F0F1F3;
+@platform: #E5E6E8;
+@leisure: #DBEFD0;
+@university: #ECECEC;
+@hospital: #F5E5E5;
+@industrial: #E8E8E8;
+@sport0: #DDD9B0;
+@sport1: #D7D3AC;
+@sport2: #D1CDA7;
+@parking: #F2F2BC;
+@military: #E53935;
+@prison: #727272;
+@farmland: #E4DEAD;
+@farmyard: #E5D6AC;
+
+/*4.2 Aerodrome*/
+
+@aerodrome0: #D4BFF2;
+@aerodrome1: #D4BFF2;
+@aerodrome2: #D1C0EB;
+@aerodrome3: #CFC1E8;
+@aerodrome4: #CDC0E3;
+@aerodrome5: #C8BCDE;
+
+/* 4.3 Barriers */
+@fence: #888888;
+@hedge: #8DB880;
+@cliff: #8C5826;
+
+/* 4.4 Buildings */
+
+@building0: #D5D8DB;
+@building1: #CFD2D5;
+@building_border0: #B5B8BB;
+@building_border1: #ACAFB2;
+
+/* 5.ROADS */
+/* 5.1 All roads */
+
+@trunk0: #FFF2AF;
+@trunk1: #FFEDA0;
+@primary0:  #FEE193;
+@primary1: #FFE6A0;
+@primary2: #FFE9AC;
+@secondary0: #FFEBC0;
+@secondary1: #FFEED0;
+@tertiary: #FFFFFF;
+@residential: #FFFFFF;
+@pedestrian: #FFFFFF;
+@footway: #F4F4F2;
+@cycleway: #4A78D8;
+@construction: #BBBBAA;
+@track: #635730;
+@path: #A05012;
+@path_expert: #3D2617;
+@bridleway: #3D361E;
+
+/* 5.2 Bridges */
+
+@bridge_background: #EDEBDB;
+@bridge_casing: #808080;
+
+/* 5.3 Tunnels */
+
+@trunk_tunnel: #FCA462;
+@trunk_tunnel_casing: #808080;
+@primary_tunnel: #FCA462;
+@primary_tunnel_casing: #808080;
+@secondary_tunnel: #FFBF52;
+@secondary_tunnel_casing:  #808080;
+@tertiary_tunnel: #FFFFFF;
+@tertiary_tunnel_casing:  #808080;
+@residential_tunnel: #FFFFFF;
+@residential_tunnel_casing: #808080;
+
+/* 5.4 Piste */
+
+@piste: #C47AFF;
+@piste_novice:#5feb2e;
+@piste_easy: #0b27fb;
+@piste_intermediate: #fc0e1b;
+@piste_advanced: #0a0a0d;
+@piste_expert: #220625;
+@piste_freeride: #EEA500;
+
+/* 5.5 Transport */
+
+@railway_light: #B2B1A2;
+@railway: #969586;
+@railway_tourism: #9C7D65;
+@railway_dash: #EEEEEE;
+@railway_tunnel: #808080;
+@aerialway: #444444;
+@powerline: #969586;
+@tram: #7A7A7A;
+@ferry: #4499Bb;
+
+/* 6.LABELS COLORS */
+/* 6.1 Main labels */
+@label_dark: #3C4043;
+@label_medium: #5F6368;
+@label_light: #80868B;
+@label_halo_medium: #F2F3F5;
+@label_halo_light: #FFFFFF;
+
+/* 6.2 Natural labels */
+
+@water_label: #5B9BD5;
+@park_label: #498A3C;
+@halo_park_label: #FFFFFF;
+
+/* 6.3 Place labels */
+
+@city_label: #3C4043;
+@country_label: #5F6368;
+@state_label: #5F6368;
+@district_label: #80868B;
+@housenumber: #65655E;
+@building_label: #61615A;
+@poi_label: #5F6368;
+@subway_label: #333333;
+@indigenous_label: #6A512F;
+
+/* 6.4 Road labels */
+
+@shield_text: #000000;
+@shield_text_halo: #000000;
+@shield: #FFFFFF;
+@shield_outline: #000000;
+/* blue - #2E89B0; #687E94; #598DBE; */
+
+/* 7.ISOLINES COLORS */
+
+@isoline1000: #496149;
+@isoline500: #496149;
+@isoline100: #496149;
+@isoline50: #567556;
+@isoline10: #567556;
+
+@label_isoline1000: #496149;
+@label_isoline500: #496149;
+@label_isoline100: #496149;
+@label_isoline50: #567556;
+@label_isoline10: #567556;

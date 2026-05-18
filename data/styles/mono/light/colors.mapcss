@@ -1,0 +1,210 @@
+/* ~~~~ CONTENT OF COLORS-LIGHT ~~~~~
+
+1.BASEMAP
+2.BOUNDARY
+3.NATURAL
+	3.1 Main natural
+	3.2 Vegetation
+4.LANDUSE
+	4.1 Main landuse
+	4.2 Aerodrome
+  4.3 Barriers
+  4.4 Buildings
+5.ROADS
+  5.1 All roads
+	5.2 Bridges
+  5.3 Tunnels
+  5.4 Piste
+  5.5 Transport
+ 6.LABELS COLORS
+  6.1 Main labels
+  6.2 Natural labels
+  6.3 Place labels
+  6.4 Road labels
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+*/
+
+/* 1.BASEMAP */
+
+@background: #FFFFFF;
+
+/* 2.BOUNDARY */
+
+@border_country: #000000;
+@border_region: #000000;
+@indigenous_lands: #000000;
+
+/* 3.NATURAL */
+/* 3.1 Main natural */
+
+@glacier: #FFFFFF;
+@water: #000000;
+@water_bad: #000000;
+@river: #000000;
+@wetland: #000000;
+@beach: #FFFFFF;
+@barerock: #FFFFFF;
+@scree: #FFFFFF;
+@desert: #FFFFFF;
+
+/*3.2 Vegetation*/
+
+@green0: #FFFFFF;
+@green1: #FFFFFF;
+@green1b: #FFFFFF;
+@green2: #FFFFFF;
+@green3: #FFFFFF;
+@green4: #FFFFFF;
+@green5: #FFFFFF;
+@forest: #FFFFFF;
+@green6: #000000;
+@flowers: #FFFFFF;
+
+/* 4.LANDUSE */
+/*4.1 Main landuse*/
+
+@pedestrian_area: #FFFFFF;
+@pedestrian_area_light: #FFFFFF;
+@platform: #FFFFFF;
+@leisure: #FFFFFF;
+@university: #FFFFFF;
+@hospital: #FFFFFF;
+@industrial: #FFFFFF;
+@sport0: #FFFFFF;
+@sport1: #FFFFFF;
+@sport2: #FFFFFF;
+@parking: #FFFFFF;
+@military: #000000;
+@prison: #000000;
+@farmland: #FFFFFF;
+@farmyard: #FFFFFF;
+
+/*4.2 Aerodrome*/
+
+@aerodrome0: #FFFFFF;
+@aerodrome1: #FFFFFF;
+@aerodrome2: #FFFFFF;
+@aerodrome3: #FFFFFF;
+@aerodrome4: #FFFFFF;
+@aerodrome5: #FFFFFF;
+
+/* 4.3 Barriers */
+@fence: #000000;
+@hedge: #000000;
+@cliff: #000000;
+
+/* 4.4 Buildings */
+
+@building0: #FFFFFF;
+@building1: #FFFFFF;
+@building_border0: #000000;
+@building_border1: #000000;
+
+/* 5.ROADS */
+/* 5.1 All roads */
+
+@trunk0: #000000;
+@trunk1: #000000;
+@primary0:  #000000;
+@primary1: #000000;
+@primary2: #000000;
+@secondary0: #000000;
+@secondary1: #000000;
+@tertiary: #000000;
+@residential: #000000;
+@pedestrian: #000000;
+@footway: #000000;
+@cycleway: #000000;
+@construction: #000000;
+@track: #000000;
+@path: #000000;
+@path_expert: #000000;
+@bridleway: #000000;
+
+/* 5.2 Bridges */
+
+@bridge_background: #FFFFFF;
+@bridge_casing: #000000;
+
+/* 5.3 Tunnels */
+
+@trunk_tunnel: #FFFFFF;
+@trunk_tunnel_casing: #000000;
+@primary_tunnel: #FFFFFF;
+@primary_tunnel_casing: #000000;
+@secondary_tunnel: #FFFFFF;
+@secondary_tunnel_casing: #000000;
+@tertiary_tunnel: #FFFFFF;
+@tertiary_tunnel_casing: #000000;
+@residential_tunnel: #FFFFFF;
+@residential_tunnel_casing: #000000;
+
+/* 5.4 Piste */
+
+@piste: #C47AFF;
+@piste_novice:#5feb2e;
+@piste_easy: #0b27fb;
+@piste_intermediate: #fc0e1b;
+@piste_advanced: #0a0a0d;
+@piste_expert: #220625;
+@piste_freeride: #EEA500;
+
+/* 5.5 Transport */
+
+@railway_light: #000000;
+@railway: #000000;
+@railway_tourism: #000000;
+@railway_dash: #FFFFFF;
+@railway_tunnel: #000000;
+@aerialway: #000000;
+@powerline: #000000;
+@tram: #000000;
+@ferry: #000000;
+
+/* 6.LABELS COLORS */
+/* 6.1 Main labels */
+@label_dark: #000000;
+@label_medium: #000000;
+@label_light: #000000;
+@label_halo_medium: #FFFFFF;
+@label_halo_light: #FFFFFF;
+
+/* 6.2 Natural labels */
+
+@water_label: #FFFFFF;
+@park_label: #000000;
+@halo_park_label: #FFFFFF;
+
+/* 6.3 Place labels */
+
+@city_label: #000000;
+@country_label: #000000;
+@state_label: #000000;
+@district_label: #000000;
+@housenumber: #000000;
+@building_label: #000000;
+@poi_label: #000000;
+@subway_label: #000000;
+@indigenous_label: #000000;
+
+/* 6.4 Road labels */
+
+@shield_text: #000000;
+@shield_text_halo: #FFFFFF;
+@shield: #FFFFFF;
+@shield_outline: #000000;
+/* blue - #2E89B0; #687E94; #598DBE; */
+
+/* 7.ISOLINES COLORS */
+
+@isoline1000: #496149;
+@isoline500: #496149;
+@isoline100: #496149;
+@isoline50: #567556;
+@isoline10: #567556;
+
+@label_isoline1000: #496149;
+@label_isoline500: #496149;
+@label_isoline100: #496149;
+@label_isoline50: #567556;
+@label_isoline10: #567556;
