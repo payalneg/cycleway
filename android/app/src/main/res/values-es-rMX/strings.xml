@@ -30,7 +30,7 @@
     <string name="location_settings">Ajustes de ubicación</string>
     <string name="unsupported_phone">La aplicación requiere OpenGL acelerado por hardware. Lamentablemente, tu dispositivo no es compatible.</string>
     <!-- Used in DownloadResources startup screen -->
-    <string name="disconnect_usb_cable">Desconecta el cable USB o inserta la tarjeta de memoria para utilizar BikeMaps.</string>
+    <string name="disconnect_usb_cable">Desconecta el cable USB o inserta la tarjeta de memoria para utilizar Cycleway.</string>
     <!-- Used in DownloadResources startup screen -->
     <string name="not_enough_free_space_on_sdcard">Por favor, libera espacio en la tarjeta SD/USB para poder utilizar la aplicación.</string>
     <string name="download_resources">Antes de empezar a utilizar la aplicación, descarga el mapa general del mundo en tu dispositivo. \nUsará %s de almacenamiento.</string>
@@ -73,26 +73,26 @@
 
     <!-- SECTION: Other translations -->
     <!-- Email Subject when sharing bookmark list -->
-    <string name="share_bookmarks_email_subject">Los favoritos de BikeMaps se han compartido contigo</string>
-    <string name="share_bookmarks_email_body">Hola!\n\Adjunto mis marcadores de la aplicación BikeMaps. Por favor, ábralos si tiene instalado BikeMaps. O, si no lo tiene, descargue la aplicación para su dispositivo iOS o Android siguiendo este enlace: https://play.google.com/store/apps/details?id=com.bikemaps.app\n¡Disfrute viajando con BikeMaps!</string>
+    <string name="share_bookmarks_email_subject">Los favoritos de Cycleway se han compartido contigo</string>
+    <string name="share_bookmarks_email_body">Hola!\n\Adjunto mis marcadores de la aplicación Cycleway. Por favor, ábralos si tiene instalado Cycleway. O, si no lo tiene, descargue la aplicación para su dispositivo iOS o Android siguiendo este enlace: https://play.google.com/store/apps/details?id=com.cycleway.app\n¡Disfrute viajando con Cycleway!</string>
     <!-- message title of loading file -->
     <string name="load_kmz_title">Cargando favoritos</string>
     <!-- Kmz file successful loading -->
     <string name="load_kmz_successful">¡Marcadores cargados correctamente! Puedes encontrarlos en el mapa o en la pantalla del Gestor de favoritos.</string>
     <!-- Kml file loading failed -->
     <string name="load_kmz_failed">La carga de marcadores ha fallado. El archivo puede estar corrupto o ser defectuoso.</string>
-    <!-- Failed to open a bookmarks or tracks file in BikeMaps. -->
+    <!-- Failed to open a bookmarks or tracks file in Cycleway. -->
     <string name="failed_to_open_file">Fallo al abrir el archivo %1$s\n\n%2$s</string>
     <!-- Warning message when doing search around current position -->
     <string name="unknown_current_position">Su ubicación aún no ha sido determinada</string>
     <!-- Alert message that we can't run Map Storage settings due to some reasons. -->
     <string name="cant_change_this_setting">Lo sentimos, los ajustes de Almacenamiento de Mapas están actualmente desactivados.</string>
     <!-- Share my position using SMS, %1$@ contains om:// and %2$@ https://omaps.app link WITHOUT NAME. @NOTE non-ascii symbols in the link will result in max 70 characters SMS instead of 140. -->
-    <string name="my_position_share_sms">Consulta mi ubicación actual en BikeMaps %1$s o %2$s ¿No tienes mapas offline? Descárguelos aquí: https://play.google.com/store/apps/details?id=com.bikemaps.app</string>
+    <string name="my_position_share_sms">Consulta mi ubicación actual en Cycleway %1$s o %2$s ¿No tienes mapas offline? Descárguelos aquí: https://play.google.com/store/apps/details?id=com.cycleway.app</string>
     <!-- Subject for emailed bookmark -->
-    <string name="bookmark_share_email_subject">¡Eh, mira mi pin en BikeMaps!</string>
+    <string name="bookmark_share_email_subject">¡Eh, mira mi pin en Cycleway!</string>
     <!-- Subject for emailed position -->
-    <string name="my_position_share_email_subject">Oye, ¡mira mi ubicación actual en el mapa de BikeMaps!</string>
+    <string name="my_position_share_email_subject">Oye, ¡mira mi ubicación actual en el mapa de Cycleway!</string>
     <!-- Share my position using EMail, %1$@ is om:// and %2$@ is https://omaps.app link WITHOUT NAME -->
     <string name="my_position_share_email">Hola, estoy aquí ahora: %1$s. Haz clic en este enlace %2$s o en este otro %3$s para ver el lugar en el mapa.\n\nGracias.</string>
     <!-- Share by email button text, also used in editor and About. -->
@@ -235,7 +235,7 @@
     <!-- Text in About and OSM Login screens. First %@ is replaced by a local, human readable date. -->
     <string name="osm_presentation">Datos de OpenStreetMap creados por la comunidad a fecha de %s. Obtenga más información sobre cómo editar y actualizar el mapa en OpenStreetMap.org</string>
     <!-- OSM explanation on Android login screen -->
-    <string name="login_osm_presentation">OpenStreetMap.org (OSM) es un proyecto comunitario para construir un mapa libre y abierto. Es la principal fuente de datos cartográficos de BikeMaps y funciona de forma similar a Wikipedia. Puedes añadir o editar lugares y se ponen a disposición de millones de usuarios de todo el mundo.\N¡Únete a la comunidad y ayuda a hacer un mapa mejor para todos!</string>
+    <string name="login_osm_presentation">OpenStreetMap.org (OSM) es un proyecto comunitario para construir un mapa libre y abierto. Es la principal fuente de datos cartográficos de Cycleway y funciona de forma similar a Wikipedia. Puedes añadir o editar lugares y se ponen a disposición de millones de usuarios de todo el mundo.\N¡Únete a la comunidad y ayuda a hacer un mapa mejor para todos!</string>
     <string name="login_to_make_edits_visible">Crea una cuenta OpenStreetMap o inicia sesión para publicar tus ediciones de mapas en todo el mundo.</string>
     <string name="download_over_mobile_header">¿Descargar a través de una conexión de red celular?</string>
     <string name="download_over_mobile_message">Esto podría resultar considerablemente caro con algunos planes o en caso de itinerancia.</string>
@@ -243,14 +243,14 @@
     <string name="editor_storey_number">Número de plantas (máximo de %d)</string>
     <string name="error_enter_correct_zip_code">Introduzca el código postal correcto</string>
     <!-- Hint of the input field in the OSM note section of the editor -->
-    <string name="editor_note_hint">Describe errores en el mapa o cosas que no se pueden editar con BikeMaps</string>
+    <string name="editor_note_hint">Describe errores en el mapa o cosas que no se pueden editar con Cycleway</string>
     <!-- Information about OSM at the top of the editing page -->
     <string name="editor_about_osm">Sus ediciones se cargan en la base de datos pública <a href="https://wiki.openstreetmap.org/wiki/About_OpenStreetMap">OpenStreetMap</a>. Por favor, no añadas información personal o protegida por derechos de autor.</string>
     <string name="editor_more_about_osm">Más información sobre OpenStreetMap</string>
     <string name="editor_osm_history">Tu historial de edición</string>
     <string name="editor_osm_notes">Sus notas de datos cartográficos</string>
     <string name="editor_category_unsuitable_title">¿No encuentra una categoría adecuada?</string>
-    <string name="editor_category_unsuitable_text">BikeMaps permite añadir únicamente categorías de puntos sencillos, es decir, no ciudades, carreteras, lagos, contornos de edificios, etc. Por favor, añada dichas categorías directamente a <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulte nuestra <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guía</a> para obtener instrucciones detalladas paso a paso.</string>
+    <string name="editor_category_unsuitable_text">Cycleway permite añadir únicamente categorías de puntos sencillos, es decir, no ciudades, carreteras, lagos, contornos de edificios, etc. Por favor, añada dichas categorías directamente a <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Consulte nuestra <a href="https://organicmaps.app/faq/editing/advanced-map-editing">guía</a> para obtener instrucciones detalladas paso a paso.</string>
     <string name="downloader_no_downloaded_maps_title">No has descargado ningún mapa</string>
     <string name="downloader_no_downloaded_maps_message">Descarga mapas para buscar y navegar sin conexión.</string>
     <string name="current_location_unknown_error_title">La ubicación actual es desconocida.</string>
@@ -291,7 +291,7 @@
     <string name="mobile_data_option_ask">Pregunte siempre</string>
     <string name="traffic_update_maps_text">Para mostrar los datos de tráfico, los mapas deben estar actualizados.</string>
     <string name="big_font">Aumentar el tamaño de las etiquetas de los mapas</string>
-    <string name="traffic_update_app">Por favor, actualice BikeMaps</string>
+    <string name="traffic_update_app">Por favor, actualice Cycleway</string>
     <!-- "traffic" as in "road congestion" -->
     <string name="traffic_data_unavailable">No se dispone de datos de tráfico</string>
     <string name="enable_logging">Activar el registro</string>
@@ -432,9 +432,9 @@
     <!-- App tip #09 -->
     <string name="app_tip_09">Nuestro principal objetivo es construir mapas rápidos, respetuosos con la privacidad y fáciles de usar que te encanten.</string>
     <!-- Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen -->
-    <string name="car_used_on_the_phone_screen">Ahora estás utilizando BikeMaps en la pantalla del teléfono</string>
+    <string name="car_used_on_the_phone_screen">Ahora estás utilizando Cycleway en la pantalla del teléfono</string>
     <!-- Text on the phone placeholder screen that maps are displayed on the car screen -->
-    <string name="car_used_on_the_car_screen">Ahora usa BikeMaps en la pantalla del automóvil</string>
+    <string name="car_used_on_the_car_screen">Ahora usa Cycleway en la pantalla del automóvil</string>
     <!-- Displayed on the phone screen. Android Auto connected -->
     <string name="aa_connected_title">Estás conectado a Android Auto</string>
     <!-- Displayed on the phone screen. Button to display maps on the phone screen instead of a car -->
@@ -442,7 +442,7 @@
     <!-- Displayed on the Android Auto or CarPlay screen. Button to display maps on the car screen instead of a phone. Must be no more than 18 symbols! -->
     <string name="car_continue_in_the_car">A la pantalla del auto</string>
     <!-- Ask user to grant location permissions -->
-    <string name="aa_location_permissions_request">BikeMaps necesita acceder a la ubicación. Cuando sea seguro, revise la notificación en el teléfono.</string>
+    <string name="aa_location_permissions_request">Cycleway necesita acceder a la ubicación. Cuando sea seguro, revise la notificación en el teléfono.</string>
     <!-- Notification title for permission request from AA. -->
     <string name="aa_request_permission_notification">Esta aplicación necesita tu permiso</string>
     <!-- Outdoors/hiking map style (activity) name in the Styles and Layers dialog -->

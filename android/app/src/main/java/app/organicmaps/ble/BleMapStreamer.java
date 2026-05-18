@@ -40,7 +40,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * BLE peripheral GATT server that advertises the BikeMaps frame-stream service and pushes
+ * BLE peripheral GATT server that advertises the Cycleway frame-stream service and pushes
  * compressed map snapshots through the FRAME characteristic.
  *
  * Protocol — see {@link BleUuids}. Each notification = one chunk.
@@ -61,7 +61,7 @@ public final class BleMapStreamer
   private static final int DEFAULT_MTU = 23;
   private static final int ATT_HEADER = 3;
   private static final int CHUNK_HEADER = 5;
-  private static final String ADVERTISED_NAME = "BikeMaps";
+  private static final String ADVERTISED_NAME = "Cycleway";
 
   @NonNull private final Context mAppContext;
   @Nullable private MapFrameCapturer mCapturer;

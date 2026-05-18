@@ -133,7 +133,7 @@ public enum ThemeSwitcher
 
   private MapStyle calculateMapStyle(boolean dark)
   {
-    // BikeMaps: user's "Map style" preference overrides automatic vehicle/outdoors-layer detection.
+    // Cycleway: user's "Map style" preference overrides automatic vehicle/outdoors-layer detection.
     final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mContext);
     final String family = prefs.getString(mContext.getString(R.string.pref_map_style_family),
                                           mContext.getString(R.string.pref_map_style_value_gmaps));

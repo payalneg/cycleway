@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-BikeMaps BLE map-frame receiver — macOS test harness.
+Cycleway BLE map-frame receiver — macOS test harness.
 
-Connects to a BikeMaps Android peripheral, subscribes to the FRAME characteristic,
+Connects to a Cycleway Android peripheral, subscribes to the FRAME characteristic,
 reassembles chunks into a JPEG/PNG image and saves it to disk (and optionally
 displays it live via OpenCV).
 
@@ -41,7 +41,7 @@ SERVICE_UUID = "0000b13e-0000-1000-8000-00805f9b34fb"
 FRAME_UUID   = "0000b13f-0000-1000-8000-00805f9b34fb"
 CONTROL_UUID = "0000b140-0000-1000-8000-00805f9b34fb"
 
-ADVERTISED_NAME = "BikeMaps"
+ADVERTISED_NAME = "Cycleway"
 SCAN_TIMEOUT_S = 15.0
 
 
@@ -63,7 +63,7 @@ class FrameAssembler:
                 import numpy as np  # noqa
                 self._cv2 = cv2
                 self._np = np
-                cv2.namedWindow("BikeMaps", cv2.WINDOW_NORMAL)
+                cv2.namedWindow("Cycleway", cv2.WINDOW_NORMAL)
             except ImportError:
                 print("[!] opencv-python or numpy missing; install for --show", file=sys.stderr)
                 self.show = False
@@ -111,7 +111,7 @@ class FrameAssembler:
                 arr = self._np.frombuffer(blob, dtype=self._np.uint8)
                 img = self._cv2.imdecode(arr, self._cv2.IMREAD_COLOR)
                 if img is not None:
-                    self._cv2.imshow("BikeMaps", img)
+                    self._cv2.imshow("Cycleway", img)
                     self._cv2.waitKey(1)
             except Exception as e:
                 print(f"[!] display failed: {e}", file=sys.stderr)
@@ -142,7 +142,7 @@ async def find_device(addr_hint: str | None):
         if SERVICE_UUID in service_uuids or name == ADVERTISED_NAME:
             print(f"[+] found {name or '(no name)'} @ {addr}  rssi={adv.rssi}")
             return addr
-    raise RuntimeError("No BikeMaps peripheral found. "
+    raise RuntimeError("No Cycleway peripheral found. "
                        "Make sure the Settings toggle is ON and the map view is open.")
 
 
@@ -205,7 +205,7 @@ async def run(args):
 
 
 def main():
-    p = argparse.ArgumentParser(description="BikeMaps BLE frame receiver")
+    p = argparse.ArgumentParser(description="Cycleway BLE frame receiver")
     p.add_argument("--addr", help="macOS device UUID (skip scan)")
     p.add_argument("--outdir", default="./ble_frames", help="output directory (default: ./ble_frames)")
     p.add_argument("--res", type=int, nargs=2, metavar=("W", "H"),

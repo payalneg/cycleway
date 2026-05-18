@@ -35,7 +35,7 @@
     <string name="country_status_download_failed">Aflaai het misluk</string>
     <!-- Button text for the button under the country_status_download_failed message -->
     <string name="try_again">Probeer weer</string>
-    <string name="about_menu_title">Oor BikeMaps</string>
+    <string name="about_menu_title">Oor Cycleway</string>
     <!-- Text in About screen -->
     <string name="about_headline">Gratis vir almal, gemaak met liefde</string>
     <!-- Text in About screen -->
@@ -52,7 +52,7 @@
     <string name="unsupported_phone">’n Apparatuurversnelde OpenGL is nodig vir die toep. U toestel word ongelukkig nie gesteun nie.</string>
     <string name="download">Laai af</string>
     <!-- Used in DownloadResources startup screen -->
-    <string name="disconnect_usb_cable">Ontkoppel die USB-kabel of gebruik ’n geheuekaart om BikeMaps te gebruik</string>
+    <string name="disconnect_usb_cable">Ontkoppel die USB-kabel of gebruik ’n geheuekaart om Cycleway te gebruik</string>
     <!-- Used in DownloadResources startup screen -->
     <string name="not_enough_free_space_on_sdcard">Maak asb. eers spasie op die SD-kaart/USB-berging beskikbaar om die kaart te kan gebruik</string>
     <string name="download_resources">Voordat u die toep begin gebruik, moet u asb. die algemene wêreldkaart na u toestel aflaai.\nDit sal %s se spasie opneem.</string>
@@ -151,8 +151,8 @@
     <!-- Notes field in Bookmarks view -->
     <string name="description">Notas</string>
     <!-- Email Subject when sharing bookmark list -->
-    <string name="share_bookmarks_email_subject">BikeMaps-boekmerke is met u gedeel</string>
-    <string name="share_bookmarks_email_body">Hallo!\n\nMy boekmerke is aangeheg; open dit asb. in BikeMaps. Indien dit nie geïnstalleer is nie, kan u dit hier aflaai: https://play.google.com/store/apps/details?id=com.bikemaps.app\n\nGeniet dit om met BikeMaps te reis!</string>
+    <string name="share_bookmarks_email_subject">Cycleway-boekmerke is met u gedeel</string>
+    <string name="share_bookmarks_email_body">Hallo!\n\nMy boekmerke is aangeheg; open dit asb. in Cycleway. Indien dit nie geïnstalleer is nie, kan u dit hier aflaai: https://play.google.com/store/apps/details?id=com.cycleway.app\n\nGeniet dit om met Cycleway te reis!</string>
     <!-- message title of loading file -->
     <string name="load_kmz_title">Laai tans boekmerke</string>
     <!-- Kmz file successful loading -->
@@ -161,7 +161,7 @@
     <string name="load_kmz_failed">Kon nie boekmerke laai nie. Die lêer is dalk gekorrupteer of defektief.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Die lêertipe word nie deur die toepassing herken nie:\n%1$s</string>
-    <!-- Failed to open a bookmarks or tracks file in BikeMaps. -->
+    <!-- Failed to open a bookmarks or tracks file in Cycleway. -->
     <string name="failed_to_open_file">Kon nie lêer oopmaak nie %1$s\n\n%2$s</string>
     <!-- resource for context menu -->
     <string name="edit">Wysig</string>
@@ -172,11 +172,11 @@
     <!-- Alert message that downloading is in progress. -->
     <string name="downloading_is_active">Die kaart word tans afgelaai.</string>
     <!-- Share my position using SMS, %1$@ contains om:// and %2$@ https://omaps.app link WITHOUT NAME. @NOTE non-ascii symbols in the link will result in max 70 characters SMS instead of 140. -->
-    <string name="my_position_share_sms">Kyk my huidige posisie in BikeMaps! %1$s of %2$s Het u nie vanlyn kaarte nie? Laai hier af: https://play.google.com/store/apps/details?id=com.bikemaps.app</string>
+    <string name="my_position_share_sms">Kyk my huidige posisie in Cycleway! %1$s of %2$s Het u nie vanlyn kaarte nie? Laai hier af: https://play.google.com/store/apps/details?id=com.cycleway.app</string>
     <!-- Subject for emailed bookmark -->
-    <string name="bookmark_share_email_subject">Hallo, kyk my liggingmerker in BikeMaps!</string>
+    <string name="bookmark_share_email_subject">Hallo, kyk my liggingmerker in Cycleway!</string>
     <!-- Subject for emailed position -->
-    <string name="my_position_share_email_subject">Hallo, sien my huidige ligging op die BikeMaps-toep!</string>
+    <string name="my_position_share_email_subject">Hallo, sien my huidige ligging op die Cycleway-toep!</string>
     <!-- Share my position using EMail, %1$@ is om:// and %2$@ is https://omaps.app link WITHOUT NAME -->
     <string name="my_position_share_email">Dagsê,\n\nEk is nou hier: %1$s. Klik op die skakel %2$s of hierdie een %3$s om die plek op die kaart te sien.\n\nDankie.</string>
     <!-- Share button text which opens menu with more buttons, like Message, EMail, Facebook etc. -->
@@ -240,7 +240,7 @@
     <string name="menu">Kieslys</string>
     <!-- Text in menu -->
     <string name="website">Webwerf</string>
-    <!-- Text in About menu, opens BikeMaps news website -->
+    <!-- Text in About menu, opens Cycleway news website -->
     <string name="news">Nuus</string>
     <!-- Settings: Send feedback button and dialog title -->
     <string name="feedback">Terugvoer</string>
@@ -254,7 +254,7 @@
     <string name="donate">Skenk</string>
     <string name="already_donated">Reeds geskenk</string>
     <string name="remind_me_later">Herinner later</string>
-    <string name="support_organic_maps">Ondersteun BikeMaps</string>
+    <string name="support_organic_maps">Ondersteun Cycleway</string>
     <!-- Button in the main Help dialog -->
     <string name="how_to_support_us">Ondersteun die projek</string>
     <!-- Button in the main Help dialog -->
@@ -473,7 +473,7 @@
     <!-- Text in About and OSM Login screens. First %@ is replaced by a local, human readable date. -->
     <string name="osm_presentation">Gemeenskap-geskepte OpenStreetMap-data vanaf %s. Kom meer te wete oor hoe om die kaart te redigeer en op te dateer by OpenStreetMap.org</string>
     <!-- OSM explanation on Android login screen -->
-    <string name="login_osm_presentation">OpenStreetMap.org (OSM) is \'n gemeenskapsprojek om \'n gratis en oop kaart te bou. Dit is die hoofbron van kaartdata in BikeMaps en werk soortgelyk aan Wikipedia. Jy kan plekke byvoeg of wysig en hulle word beskikbaar vir miljoene gebruikers regoor die wêreld.\nSluit aan by die gemeenskap en help om \'n beter kaart vir almal te maak!</string>
+    <string name="login_osm_presentation">OpenStreetMap.org (OSM) is \'n gemeenskapsprojek om \'n gratis en oop kaart te bou. Dit is die hoofbron van kaartdata in Cycleway en werk soortgelyk aan Wikipedia. Jy kan plekke byvoeg of wysig en hulle word beskikbaar vir miljoene gebruikers regoor die wêreld.\nSluit aan by die gemeenskap en help om \'n beter kaart vir almal te maak!</string>
     <string name="login_to_make_edits_visible">Skep \'n OpenStreetMap-rekening of meld aan om jou kaartwysigings aan die wêreld te publiseer.</string>
     <!-- Downloaded 10 **of** 20 <- it is that "of" -->
     <string name="downloader_of">%1$d van %2$d</string>
@@ -488,7 +488,7 @@
     <!-- Title for OSM note section in the editor -->
     <string name="editor_other_info">Nota aan OpenStreetMap-vrywilligers (opsioneel)</string>
     <!-- Hint of the input field in the OSM note section of the editor -->
-    <string name="editor_note_hint">Beskryf foute op die kaart of dinge wat nie met BikeMaps gewysig kan word nie.</string>
+    <string name="editor_note_hint">Beskryf foute op die kaart of dinge wat nie met Cycleway gewysig kan word nie.</string>
     <!-- Information about OSM at the top of the editing page -->
     <string name="editor_about_osm">Jou wysigings word opgelaai na die publieke <a href="https://wiki.openstreetmap.org/wiki/About_OpenStreetMap">OpenStreetMap</a>-databasis. Moet asseblief nie persoonlike of kopiereginligting byvoeg nie.</string>
     <string name="editor_more_about_osm">Meer oor OpenStreetMap</string>
@@ -498,7 +498,7 @@
     <!-- To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… -->
     <string name="operator">Operateur: %s</string>
     <string name="editor_category_unsuitable_title">Kan u nie \'n geskikte kategorie vind nie?</string>
-    <string name="editor_category_unsuitable_text">BikeMaps laat slegs toe om eenvoudige puntkategorieë by te voeg, dit beteken geen dorpe, paaie, mere, gebouomtrekke, ens. nie. Voeg asseblief sulke kategorieë direk by <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Kyk na ons <a href="https://organicmaps.app/faq/editing/advanced-map-editing">gids</a> vir gedetailleerde stap-vir-stap instruksies.</string>
+    <string name="editor_category_unsuitable_text">Cycleway laat slegs toe om eenvoudige puntkategorieë by te voeg, dit beteken geen dorpe, paaie, mere, gebouomtrekke, ens. nie. Voeg asseblief sulke kategorieë direk by <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Kyk na ons <a href="https://organicmaps.app/faq/editing/advanced-map-editing">gids</a> vir gedetailleerde stap-vir-stap instruksies.</string>
     <string name="downloader_no_downloaded_maps_title">U het geen kaarte afgelaai nie</string>
     <string name="downloader_no_downloaded_maps_message">Laai kaarte af om die ligging te soek en vanlyn te navigeer.</string>
     <string name="current_location_unknown_error_title">Huidige ligging is onbekend.</string>
@@ -556,7 +556,7 @@
     <string name="mobile_data_option_ask">Vra altyd</string>
     <string name="traffic_update_maps_text">Kaarte moet bygewerk word om verkeersdata te vertoon.</string>
     <string name="big_font">Vergroot lettergrootte op kaart</string>
-    <string name="traffic_update_app">Werk BikeMaps asb. by</string>
+    <string name="traffic_update_app">Werk Cycleway asb. by</string>
     <!-- "traffic" as in "road congestion" -->
     <string name="traffic_data_unavailable">Verkeersdata is nie beskikbaar nie</string>
     <string name="enable_logging">Staan logboekinskrywing toe</string>
@@ -788,9 +788,9 @@
     <!-- App tip #09 -->
     <string name="app_tip_09">Ons hoofdoel is om vinnige, privaatheidsgerigte, maklik-om-te-gebruik kaarte te bou wat jy sal liefhê.</string>
     <!-- Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen -->
-    <string name="car_used_on_the_phone_screen">Jy gebruik nou BikeMaps op die foon se skerm</string>
+    <string name="car_used_on_the_phone_screen">Jy gebruik nou Cycleway op die foon se skerm</string>
     <!-- Text on the phone placeholder screen that maps are displayed on the car screen -->
-    <string name="car_used_on_the_car_screen">Jy gebruik nou BikeMaps op die motor se skerm</string>
+    <string name="car_used_on_the_car_screen">Jy gebruik nou Cycleway op die motor se skerm</string>
     <!-- Displayed on the phone screen. Android Auto connected -->
     <string name="aa_connected_title">Jy is gekoppel aan Android Auto</string>
     <!-- Displayed on the phone screen. Button to display maps on the phone screen instead of a car -->
@@ -798,7 +798,7 @@
     <!-- Displayed on the Android Auto or CarPlay screen. Button to display maps on the car screen instead of a phone. Must be no more than 18 symbols! -->
     <string name="car_continue_in_the_car">Na die kar se skerm</string>
     <!-- Ask user to grant location permissions -->
-    <string name="aa_location_permissions_request">BikeMaps benodig liggingtoegang. Gaan die kennisgewing op jou foon na wanneer dit veilig is.</string>
+    <string name="aa_location_permissions_request">Cycleway benodig liggingtoegang. Gaan die kennisgewing op jou foon na wanneer dit veilig is.</string>
     <!-- Notification title for permission request from AA. -->
     <string name="aa_request_permission_notification">Hierdie toepassing benodig jou toestemming</string>
     <!-- Grant Permissions button. -->

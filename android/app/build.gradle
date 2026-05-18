@@ -85,7 +85,7 @@ android {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-Google'
       buildConfigField 'String', 'SUPPORT_MAIL', '"payalne@gmail.com"'
-      buildConfigField 'String', 'REVIEW_URL', '"market://details?id=com.bikemaps.app"'
+      buildConfigField 'String', 'REVIEW_URL', '"market://details?id=com.cycleway.app"'
     }
 
     web {
@@ -106,7 +106,7 @@ android {
       versionName = android.defaultConfig.versionName + '-Huawei'
       versionCode = HUAWEI_VERSION_CODE_BASE + android.defaultConfig.versionCode
       buildConfigField 'String', 'SUPPORT_MAIL', '"payalne@gmail.com"'
-      buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=com.bikemaps.app"'
+      buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=com.cycleway.app"'
     }
   }
 
@@ -307,11 +307,11 @@ def allowedPermissions = [
     "name='android.permission.RECEIVE_BOOT_COMPLETED'",
     // comes from androidx.core:core:1.17.0
     // Regex to allow it for the following app packages:
-    // com.bikemaps.app
-    // com.bikemaps.app.(debug|beta)
-    // com.bikemaps.app.web
-    // com.bikemaps.app.web.(debug|beta)
-    ~/name='com\.bikemaps\.app(\.web)?(\.debug|\.beta)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
+    // com.cycleway.app
+    // com.cycleway.app.(debug|beta)
+    // com.cycleway.app.web
+    // com.cycleway.app.web.(debug|beta)
+    ~/name='com\.cycleway\.app(\.web)?(\.debug|\.beta)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
 ]
 registerCheckApkPermissionsTasks(project, allowedPermissions)
 

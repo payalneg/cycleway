@@ -35,7 +35,7 @@
     <string name="country_status_download_failed">Preuzimanje nije uspjelo</string>
     <!-- Button text for the button under the country_status_download_failed message -->
     <string name="try_again">Pokušaj ponovo</string>
-    <string name="about_menu_title">O BikeMaps</string>
+    <string name="about_menu_title">O Cycleway</string>
     <!-- Text in About screen -->
     <string name="about_headline">Besplatno za sve, napravljeno sa ljubavi</string>
     <!-- Text in About screen -->
@@ -52,7 +52,7 @@
     <string name="unsupported_phone">Aplikacija zahtijeva hardverski ubrzani OpenGL. Nažalost, vaš uređaj nije podržan.</string>
     <string name="download">Preuzmi</string>
     <!-- Used in DownloadResources startup screen -->
-    <string name="disconnect_usb_cable">Isključite USB kabel ili umetnite memorijsku karticu kako biste koristili BikeMaps</string>
+    <string name="disconnect_usb_cable">Isključite USB kabel ili umetnite memorijsku karticu kako biste koristili Cycleway</string>
     <!-- Used in DownloadResources startup screen -->
     <string name="not_enough_free_space_on_sdcard">Prvo oslobodite prostor na SD kartici/USB memoriji kako biste mogli koristiti aplikaciju</string>
     <string name="download_resources">Prije nego što počnete koristiti aplikaciju, preuzmite svjetsku preglednu kartu na vaš uređaj.\nIskoristit će %s memorije.</string>
@@ -151,8 +151,8 @@
     <!-- Notes field in Bookmarks view -->
     <string name="description">Bilješke</string>
     <!-- Email Subject when sharing bookmark list -->
-    <string name="share_bookmarks_email_subject">BikeMaps zabilješke su s tobom dijeljene</string>
-    <string name="share_bookmarks_email_body">Zdravo! \n \nU privitku su moje zabilješke; otvori ih u aplikaciji BikeMaps. Ako nije instalirana, možeš je preuzeti na: https://play.google.com/store/apps/details?id=com.bikemaps.app \n \nUživaj u putovanju s BikeMaps!</string>
+    <string name="share_bookmarks_email_subject">Cycleway zabilješke su s tobom dijeljene</string>
+    <string name="share_bookmarks_email_body">Zdravo! \n \nU privitku su moje zabilješke; otvori ih u aplikaciji Cycleway. Ako nije instalirana, možeš je preuzeti na: https://play.google.com/store/apps/details?id=com.cycleway.app \n \nUživaj u putovanju s Cycleway!</string>
     <!-- message title of loading file -->
     <string name="load_kmz_title">Učitavanje zabilješki</string>
     <!-- Kmz file successful loading -->
@@ -161,7 +161,7 @@
     <string name="load_kmz_failed">Neuspjelo učitavanje zabilješki. Datoteka je možda oštećena ili neispravna.</string>
     <!-- Failed to recognize the format of a bookmarks or tracks file. -->
     <string name="unknown_file_type">Aplikacija ne prepoznaje vrstu datoteke:\n%1$s</string>
-    <!-- Failed to open a bookmarks or tracks file in BikeMaps. -->
+    <!-- Failed to open a bookmarks or tracks file in Cycleway. -->
     <string name="failed_to_open_file">Neuspjelo otvaranje datoteke %1$s\n\n%2$s</string>
     <!-- resource for context menu -->
     <string name="edit">Uredi</string>
@@ -172,11 +172,11 @@
     <!-- Alert message that downloading is in progress. -->
     <string name="downloading_is_active">Preuzimanje karte je sada u tijeku.</string>
     <!-- Share my position using SMS, %1$@ contains om:// and %2$@ https://omaps.app link WITHOUT NAME. @NOTE non-ascii symbols in the link will result in max 70 characters SMS instead of 140. -->
-    <string name="my_position_share_sms">Provjerite moju trenutnu lokaciju na BikeMaps! %1$s ili %2$s Nemate offline karte? Preuzmite ovdje: https://play.google.com/store/apps/details?id=com.bikemaps.app</string>
+    <string name="my_position_share_sms">Provjerite moju trenutnu lokaciju na Cycleway! %1$s ili %2$s Nemate offline karte? Preuzmite ovdje: https://play.google.com/store/apps/details?id=com.cycleway.app</string>
     <!-- Subject for emailed bookmark -->
-    <string name="bookmark_share_email_subject">Hej, pogledaj moj marker u BikeMaps!</string>
+    <string name="bookmark_share_email_subject">Hej, pogledaj moj marker u Cycleway!</string>
     <!-- Subject for emailed position -->
-    <string name="my_position_share_email_subject">Hej, pogledaj moju trenutnu lokaciju na mapi BikeMaps!</string>
+    <string name="my_position_share_email_subject">Hej, pogledaj moju trenutnu lokaciju na mapi Cycleway!</string>
     <!-- Share my position using EMail, %1$@ is om:// and %2$@ is https://omaps.app link WITHOUT NAME -->
     <string name="my_position_share_email">Bok,  sada sam ovdje: %1$s. Klikni na ovaj link %2$s ili na ovaj %3$s da vidiš mjesto na karti.  Hvala.</string>
     <!-- Share button text which opens menu with more buttons, like Message, EMail, Facebook etc. -->
@@ -240,7 +240,7 @@
     <string name="menu">Izbornik</string>
     <!-- Text in menu -->
     <string name="website">Web stranica</string>
-    <!-- Text in About menu, opens BikeMaps news website -->
+    <!-- Text in About menu, opens Cycleway news website -->
     <string name="news">Novosti</string>
     <!-- Settings: Send feedback button and dialog title -->
     <string name="feedback">Povratne informacije</string>
@@ -254,7 +254,7 @@
     <string name="donate">Doniraj</string>
     <string name="already_donated">Već si donirao/la</string>
     <string name="remind_me_later">Podsjeti me kasnije</string>
-    <string name="support_organic_maps">Podrži BikeMaps</string>
+    <string name="support_organic_maps">Podrži Cycleway</string>
     <!-- Button in the main Help dialog -->
     <string name="how_to_support_us">Podrži projekt</string>
     <!-- Button in the main Help dialog -->
@@ -473,7 +473,7 @@
     <!-- Text in About and OSM Login screens. First %@ is replaced by a local, human readable date. -->
     <string name="osm_presentation">Podaci OpenStreetMapa koje je zajednica kreirala na dan %s. Saznajte više o tome kako uređivati i ažurirati kartu na OpenStreetMap.org</string>
     <!-- OSM explanation on Android login screen -->
-    <string name="login_osm_presentation">OpenStreetMap.org (OSM) je projekt zajednice za izradu slobodne i otvorene karte. To je glavni izvor kartnih podataka u BikeMapsu i funkcionira slično kao Wikipedia. Možete dodavati ili uređivati mjesta i ona postaju dostupna milijunima korisnika diljem svijeta. Pridružite se zajednici i pomozite u izradi bolje karte za sve!</string>
+    <string name="login_osm_presentation">OpenStreetMap.org (OSM) je projekt zajednice za izradu slobodne i otvorene karte. To je glavni izvor kartnih podataka u Cyclewayu i funkcionira slično kao Wikipedia. Možete dodavati ili uređivati mjesta i ona postaju dostupna milijunima korisnika diljem svijeta. Pridružite se zajednici i pomozite u izradi bolje karte za sve!</string>
     <string name="login_to_make_edits_visible">Kreirajte OpenStreetMap račun ili se prijavite kako biste objavili svoje izmjene karte svijetu.</string>
     <string name="download_over_mobile_header">Preuzimanje putem mobilne mreže?</string>
     <string name="download_over_mobile_message">Ovo može biti znatno skupo s nekim tarifama ili ako ste u roamingu.</string>
@@ -486,7 +486,7 @@
     <!-- Title for OSM note section in the editor -->
     <string name="editor_other_info">Napomena za volontere OpenStreetMapa (neobavezno)</string>
     <!-- Hint of the input field in the OSM note section of the editor -->
-    <string name="editor_note_hint">Opisujte pogreške na karti ili stavke koje se ne mogu uređivati pomoću BikeMaps</string>
+    <string name="editor_note_hint">Opisujte pogreške na karti ili stavke koje se ne mogu uređivati pomoću Cycleway</string>
     <!-- Information about OSM at the top of the editing page -->
     <string name="editor_about_osm">Vaše izmjene se učitavaju u javnu bazu podataka <a href="https://wiki.openstreetmap.org/wiki/About_OpenStreetMap">OpenStreetMap</a>. Molimo vas da ne dodajete osobne podatke ili podatke zaštićene autorskim pravima.</string>
     <string name="editor_more_about_osm">Više o OpenStreetMapu</string>
@@ -496,7 +496,7 @@
     <!-- To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… -->
     <string name="operator">Operater: %s</string>
     <string name="editor_category_unsuitable_title">Ne možete pronaći odgovarajuću kategoriju?</string>
-    <string name="editor_category_unsuitable_text">BikeMaps omogućuje dodavanje samo jednostavnih kategorija točaka, znači bez navođenja gradova, cesta, jezera, obrisa zgrada itd. Dodajte takve kategorije izravno na <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Pogledajte naš <a href="https://organicmaps.app/faq/editing/advanced-map-editing">vodič</a> za detaljne upute.</string>
+    <string name="editor_category_unsuitable_text">Cycleway omogućuje dodavanje samo jednostavnih kategorija točaka, znači bez navođenja gradova, cesta, jezera, obrisa zgrada itd. Dodajte takve kategorije izravno na <a href="https://www.openstreetmap.org">OpenStreetMap.org</a>. Pogledajte naš <a href="https://organicmaps.app/faq/editing/advanced-map-editing">vodič</a> za detaljne upute.</string>
     <string name="downloader_no_downloaded_maps_title">Niste preuzeli nijednu kartu</string>
     <string name="downloader_no_downloaded_maps_message">Preuzmite karte za pretraživanje i navigaciju izvan mreže.</string>
     <string name="current_location_unknown_error_title">Trenutna lokacija je nepoznata.</string>
@@ -554,7 +554,7 @@
     <string name="mobile_data_option_ask">Uvijek pitaj</string>
     <string name="traffic_update_maps_text">Za prikaz podataka o prometu karte se moraju ažurirati.</string>
     <string name="big_font">Povećajte veličinu oznaka na karti</string>
-    <string name="traffic_update_app">Molimo ažurirajte BikeMaps</string>
+    <string name="traffic_update_app">Molimo ažurirajte Cycleway</string>
     <!-- "traffic" as in "road congestion" -->
     <string name="traffic_data_unavailable">Podaci o prometu nisu dostupni</string>
     <string name="enable_logging">Omogući zapisivanje</string>
@@ -801,9 +801,9 @@
     <!-- App tip #09 -->
     <string name="app_tip_09">Naš glavni cilj je izraditi brze karte usmjerene na privatnost i jednostavne za korištenje koje ćete voljeti.</string>
     <!-- Text on the Android Auto or CarPlay placeholder screen that maps are displayed on the phone screen -->
-    <string name="car_used_on_the_phone_screen">Sada koristiš BikeMaps na ekranu telefona</string>
+    <string name="car_used_on_the_phone_screen">Sada koristiš Cycleway na ekranu telefona</string>
     <!-- Text on the phone placeholder screen that maps are displayed on the car screen -->
-    <string name="car_used_on_the_car_screen">Sada koristiš BikeMaps na ekranu auta</string>
+    <string name="car_used_on_the_car_screen">Sada koristiš Cycleway na ekranu auta</string>
     <!-- Displayed on the phone screen. Android Auto connected -->
     <string name="aa_connected_title">Povezan/a si s Android Autom</string>
     <!-- Displayed on the phone screen. Button to display maps on the phone screen instead of a car -->
@@ -811,7 +811,7 @@
     <!-- Displayed on the Android Auto or CarPlay screen. Button to display maps on the car screen instead of a phone. Must be no more than 18 symbols! -->
     <string name="car_continue_in_the_car">Na ekran auta</string>
     <!-- Ask user to grant location permissions -->
-    <string name="aa_location_permissions_request">BikeMaps treba pristup lokacijama. Kada je sigurno, provjeri obavijest na telefonu.</string>
+    <string name="aa_location_permissions_request">Cycleway treba pristup lokacijama. Kada je sigurno, provjeri obavijest na telefonu.</string>
     <!-- Notification title for permission request from AA. -->
     <string name="aa_request_permission_notification">Ova aplikacija treba tvoju dozvolu</string>
     <!-- Grant Permissions button. -->

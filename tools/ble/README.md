@@ -1,6 +1,6 @@
-# BikeMaps BLE map-frame streaming — test harness
+# Cycleway BLE map-frame streaming — test harness
 
-The BikeMaps Android app can advertise a BLE GATT service that pushes
+The Cycleway Android app can advertise a BLE GATT service that pushes
 JPEG/PNG snapshots of the current map view to a connected central
 (intended for DIY ESP32-based bike computers).
 
@@ -44,7 +44,7 @@ Q <0..100>             JPEG quality (default 75)
 
 ## Running the phone side
 
-1. Open BikeMaps on the Android phone (debug or release build from this
+1. Open Cycleway on the Android phone (debug or release build from this
    tree).
 2. Settings → "Stream map frames over BLE" → ON.
 3. Grant the Nearby devices / Bluetooth runtime permission prompt on
@@ -65,7 +65,7 @@ python3 tools/ble/ble_frame_receiver.py --res 420 360 --interval 2000 --fmt JPEG
 ```
 
 By default it scans for service UUID `0000b13e-…` (advertised name
-`BikeMaps`), connects, sends `START`, and writes complete frames to
+`Cycleway`), connects, sends `START`, and writes complete frames to
 `./ble_frames/frame_NNNNN.jpg` while printing chunk-arrival stats.
 
 `Ctrl+C` sends `STOP` and disconnects cleanly.

@@ -427,7 +427,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     });
   }
 
-  // BikeMaps-specific: switch between Default / Vehicle / Outdoors style families.
+  // Cycleway-specific: switch between Default / Vehicle / Outdoors style families.
   // Light/Dark variant is picked based on the currently-active MapStyle.
   private void initMapStyleFamilyPrefsCallbacks()
   {

@@ -32,7 +32,7 @@ rootProject.ext {
     def ver = getVersion()
     versionCode = ver.V1
     versionName = ver.V2
-    appId = 'com.bikemaps.app'
+    appId = 'com.cycleway.app'
     CI = System.getenv("CI") != null
 }
 
