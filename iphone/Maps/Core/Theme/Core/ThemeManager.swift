@@ -22,16 +22,15 @@ final class ThemeManager: NSObject {
     updateSystemUserInterfaceStyle(effectivePreference)
 
     let actualTheme: MWMTheme = { theme in
-      let isVehicleRouting = MWMRouter.isRoutingActive() && (MWMRouter.type() == .vehicle)
+      // Bicycle-only fork: no vehicle-specific navigation theme; fall back to plain day/night.
       switch theme {
       case .day: fallthrough
-      case .vehicleDay: return isVehicleRouting ? .vehicleDay : .day
+      case .vehicleDay: return .day
       case .night: fallthrough
-      case .vehicleNight: return isVehicleRouting ? .vehicleNight : .night
+      case .vehicleNight: return .night
       case .auto:
         let isDarkModeEnabled = UIScreen.main.traitCollection.userInterfaceStyle == .dark
-        guard isVehicleRouting else { return isDarkModeEnabled ? .night : .day }
-        return isDarkModeEnabled ? .vehicleNight : .vehicleDay
+        return isDarkModeEnabled ? .night : .day
       @unknown default:
         fatalError()
       }

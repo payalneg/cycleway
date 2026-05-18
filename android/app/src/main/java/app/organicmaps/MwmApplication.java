@@ -19,6 +19,7 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.preference.PreferenceManager;
 import app.organicmaps.background.OsmUploadWork;
+import app.organicmaps.ble.BleMapStreamer;
 import app.organicmaps.downloader.DownloaderNotifier;
 import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.routing.NavigationService;
@@ -94,6 +95,19 @@ public class MwmApplication extends Application implements Application.ActivityL
   public DisplayManager getDisplayManager()
   {
     return mDisplayManager;
+  }
+
+  @Nullable
+  private BleMapStreamer mBleMapStreamer;
+
+  @Nullable
+  public BleMapStreamer getBleMapStreamer()
+  {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+      return null;
+    if (mBleMapStreamer == null)
+      mBleMapStreamer = new BleMapStreamer(getApplicationContext());
+    return mBleMapStreamer;
   }
 
   @NonNull

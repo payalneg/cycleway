@@ -4,11 +4,7 @@ import androidx.annotation.NonNull;
 
 public enum Router
 {
-  Vehicle(0),
-  Pedestrian(1),
-  Bicycle(2),
-  Transit(3),
-  Ruler(4);
+  Bicycle(0);
 
   Router(int type)
   {
@@ -22,22 +18,22 @@ public enum Router
 
   public static Router get()
   {
-    return valueOf(nativeGet());
+    return Bicycle;
   }
 
   public static Router getLastUsed()
   {
-    return valueOf(nativeGetLastUsed());
+    return Bicycle;
   }
 
   public static Router getBest(double srcLat, double srcLon, double dstLat, double dstLon)
   {
-    return Router.values()[nativeGetBest(srcLat, srcLon, dstLat, dstLon)];
+    return Bicycle;
   }
 
   public static Router valueOf(int type)
   {
-    return Router.values()[type];
+    return Bicycle;
   }
 
   private final int type;

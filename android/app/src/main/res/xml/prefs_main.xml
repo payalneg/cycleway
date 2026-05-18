@@ -21,6 +21,14 @@
       android:entries="@array/map_appearance"
       android:order="0" />
     <ListPreference
+      android:key="@string/pref_map_style_family"
+      android:title="@string/pref_map_style_family_title"
+      app:singleLineTitle="false"
+      android:entries="@array/map_style_families"
+      android:entryValues="@array/map_style_family_values"
+      android:defaultValue="@string/pref_map_style_value_gmaps"
+      android:order="0" />
+    <ListPreference
       android:key="@string/pref_munits"
       android:title="@string/measurement_units"
       app:singleLineTitle="false"
@@ -33,6 +41,13 @@
       android:title="@string/pref_zoom_title"
       app:singleLineTitle="false"
       android:summary="@string/pref_zoom_summary"
+      android:order="2" />
+    <SwitchPreferenceCompat
+      android:key="@string/pref_ble_stream"
+      android:title="@string/pref_ble_stream_title"
+      app:singleLineTitle="false"
+      android:summary="@string/pref_ble_stream_summary"
+      android:defaultValue="false"
       android:order="2" />
     <SwitchPreferenceCompat
       android:key="@string/pref_3d_buildings"

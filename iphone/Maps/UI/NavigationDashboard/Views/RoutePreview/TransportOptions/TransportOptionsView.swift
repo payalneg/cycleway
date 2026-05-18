@@ -3,7 +3,7 @@ import UIKit
 final class TransportOptionsView: UIView {
   private var segmentedControl = UISegmentedControl()
   private var routerTypes: [MWMRouterType] = []
-  private var selectedRouterType: MWMRouterType = .vehicle
+  private var selectedRouterType: MWMRouterType = .bicycle
   private let panelPanGestureRecognizer = UIPanGestureRecognizer()
 
   weak var interactor: NavigationDashboard.Interactor?
@@ -12,6 +12,8 @@ final class TransportOptionsView: UIView {
   init() {
     super.init(frame: .zero)
     setupSegmentedControlView()
+    // Bicycle-only fork: a single-segment picker is noise. Hide it.
+    isHidden = true
   }
 
   @available(*, unavailable)

@@ -17,7 +17,7 @@ namespace archival_file
 struct FileInfo
 {
   uint64_t m_timestamp = 0;
-  routing::RouterType m_trackType = routing::RouterType::Vehicle;
+  routing::RouterType m_trackType = routing::RouterType::Bicycle;
   uint32_t m_protocolVersion = std::numeric_limits<uint8_t>::max();
 };
 

@@ -46,7 +46,10 @@ import java.util.Objects;
 
 public class PlaceScreen extends BaseMapScreen implements OnBackPressedCallback.Callback, RoutingController.Container
 {
-  public static final Router ROUTER = Router.Vehicle;
+  // Bicycle-only fork: the Car App projects bicycle routes onto the head unit. Android Auto's
+  // turn-by-turn API works with the CarDirection maneuvers that the bicycle CarDirectionsEngine
+  // produces, so no other glue is needed.
+  public static final Router ROUTER = Router.Bicycle;
 
   @Nullable
   private MapObject mMapObject;

@@ -18,6 +18,7 @@ import app.organicmaps.editor.LanguagesFragment;
 import app.organicmaps.editor.ProfileActivity;
 import app.organicmaps.help.HelpActivity;
 import app.organicmaps.sdk.Framework;
+import app.organicmaps.sdk.MapStyle;
 import app.organicmaps.sdk.downloader.MapManager;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.editor.data.Language;
@@ -55,6 +56,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     initMeasureUnitsPrefsCallbacks();
     initZoomPrefsCallbacks();
     initMapStylePrefsCallbacks();
+    initMapStyleFamilyPrefsCallbacks();
     initAutoDownloadPrefsCallbacks();
     initLargeFontSizePrefsCallbacks();
     initTransliterationPrefsCallbacks();
@@ -72,6 +74,24 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     initScreenSleepEnabledPrefsCallbacks();
     initShowOnLockScreenPrefsCallbacks();
     initNightNavigationPrefsCallbacks();
+    initBleStreamPrefsCallbacks();
+  }
+
+  private void initBleStreamPrefsCallbacks()
+  {
+    final androidx.preference.Preference pref = getPreference(getString(R.string.pref_ble_stream));
+    if (pref == null) return;
+    pref.setOnPreferenceChangeListener((p, newValue) -> {
+      final boolean enabled = Boolean.TRUE.equals(newValue);
+      if (!enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
+      {
+        final app.organicmaps.ble.BleMapStreamer s =
+            app.organicmaps.MwmApplication.from(requireContext()).getBleMapStreamer();
+        if (s != null) s.stop();
+      }
+      // Enabling takes effect on next MwmActivity.onResume() (it requests runtime permissions).
+      return true;
+    });
   }
 
   private void updateVoiceInstructionsPrefsSummary()
@@ -405,6 +425,104 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
       pref.setSummary(getString(getThemeTitle(newTheme)));
       return true;
     });
+  }
+
+  // BikeMaps-specific: switch between Default / Vehicle / Outdoors style families.
+  // Light/Dark variant is picked based on the currently-active MapStyle.
+  private void initMapStyleFamilyPrefsCallbacks()
+  {
+    final ListPreference pref = getPreference(getString(R.string.pref_map_style_family));
+    if (pref == null)
+      return;
+
+    final String currentValue = familyValueFromStyle(getResources(), MapStyle.get());
+    pref.setValue(currentValue);
+    pref.setSummary(summaryForFamily(currentValue));
+
+    pref.setOnPreferenceChangeListener((preference, newValue) -> {
+      final String family = (String) newValue;
+      final boolean dark = isDarkStyle(MapStyle.get());
+      final MapStyle target = mapStyleForFamily(getResources(), family, dark);
+      // Save preference value first so ThemeSwitcher.calculateMapStyle reads the new family,
+      // then apply the style to the running engine.
+      pref.setValue(family);
+      MapStyle.set(target);
+      pref.setSummary(summaryForFamily(family));
+      return false; // we already wrote the value above
+    });
+  }
+
+  @NonNull
+  private static MapStyle mapStyleForFamily(@NonNull android.content.res.Resources res, @NonNull String family,
+                                            boolean dark)
+  {
+    if (res.getString(R.string.pref_map_style_value_vehicle).equals(family))
+      return dark ? MapStyle.VehicleDark : MapStyle.VehicleClear;
+    if (res.getString(R.string.pref_map_style_value_outdoors).equals(family))
+      return dark ? MapStyle.OutdoorsDark : MapStyle.OutdoorsClear;
+    if (res.getString(R.string.pref_map_style_value_gmaps).equals(family))
+      return dark ? MapStyle.GMapsDark : MapStyle.GMapsClear;
+    if (res.getString(R.string.pref_map_style_value_cartodb).equals(family))
+      return dark ? MapStyle.CartoDBDark : MapStyle.CartoDBClear;
+    if (res.getString(R.string.pref_map_style_value_mono).equals(family))
+      return dark ? MapStyle.MonoDark : MapStyle.MonoClear;
+    if (res.getString(R.string.pref_map_style_value_neon).equals(family))
+      return dark ? MapStyle.NeonDark : MapStyle.NeonClear;
+    return dark ? MapStyle.Dark : MapStyle.Clear;
+  }
+
+  private static boolean isDarkStyle(@NonNull MapStyle style)
+  {
+    switch (style)
+    {
+      case Dark:
+      case VehicleDark:
+      case OutdoorsDark:
+      case GMapsDark:
+      case CartoDBDark:
+      case MonoDark:
+      case NeonDark: return true;
+      default: return false;
+    }
+  }
+
+  @NonNull
+  private static String familyValueFromStyle(@NonNull android.content.res.Resources res, @NonNull MapStyle style)
+  {
+    switch (style)
+    {
+      case VehicleClear:
+      case VehicleDark: return res.getString(R.string.pref_map_style_value_vehicle);
+      case OutdoorsClear:
+      case OutdoorsDark: return res.getString(R.string.pref_map_style_value_outdoors);
+      case GMapsClear:
+      case GMapsDark: return res.getString(R.string.pref_map_style_value_gmaps);
+      case CartoDBClear:
+      case CartoDBDark: return res.getString(R.string.pref_map_style_value_cartodb);
+      case MonoClear:
+      case MonoDark: return res.getString(R.string.pref_map_style_value_mono);
+      case NeonClear:
+      case NeonDark: return res.getString(R.string.pref_map_style_value_neon);
+      default: return res.getString(R.string.pref_map_style_value_default);
+    }
+  }
+
+  @NonNull
+  private CharSequence summaryForFamily(@NonNull String value)
+  {
+    if (getString(R.string.pref_map_style_value_vehicle).equals(value))
+      return getString(R.string.pref_map_style_family_vehicle);
+    if (getString(R.string.pref_map_style_value_outdoors).equals(value))
+      return getString(R.string.pref_map_style_family_outdoors);
+    if (getString(R.string.pref_map_style_value_gmaps).equals(value))
+      return getString(R.string.pref_map_style_family_gmaps);
+    if (getString(R.string.pref_map_style_value_cartodb).equals(value))
+      return getString(R.string.pref_map_style_family_cartodb);
+    if (getString(R.string.pref_map_style_value_mono).equals(value))
+      return getString(R.string.pref_map_style_family_mono);
+    if (getString(R.string.pref_map_style_value_neon).equals(value))
+      return getString(R.string.pref_map_style_family_neon);
+    return getString(R.string.pref_map_style_family_default);
   }
 
   @NonNull

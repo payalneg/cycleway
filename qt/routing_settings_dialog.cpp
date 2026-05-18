@@ -28,8 +28,8 @@ std::string const kRouterTypeCachedSettings = "router_type_desktop";
 
 int constexpr DefaultRouterIndex()
 {
-  // Car router by default.
-  return static_cast<int>(routing::RouterType::Vehicle);
+  // Bicycle-only fork: only one router type is available.
+  return static_cast<int>(routing::RouterType::Bicycle);
 }
 }  // namespace
 
@@ -128,11 +128,8 @@ RoutingSettings::RoutingSettings(QWidget * parent, Framework & framework, kml::T
 
     using namespace routing;
     m_routerType = new QComboBox(frame);
-    m_routerType->insertItem(static_cast<int>(RouterType::Vehicle), "car");
-    m_routerType->insertItem(static_cast<int>(RouterType::Pedestrian), "pedestrian");
     m_routerType->insertItem(static_cast<int>(RouterType::Bicycle), "bicycle");
-    m_routerType->insertItem(static_cast<int>(RouterType::Transit), "transit");
-    m_routerType->insertItem(static_cast<int>(RouterType::Ruler), "ruler");
+    m_routerType->setEnabled(false);
     form->addRow("Choose router:", m_routerType);
 
     m_showTurnsCheckbox = new QCheckBox({}, frame);

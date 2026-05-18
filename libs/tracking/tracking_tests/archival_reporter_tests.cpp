@@ -139,17 +139,17 @@ UNIT_TEST(PacketPedestrianBicycle_OperationsConsistency)
 
 UNIT_TEST(ArchiveName_Create)
 {
-  routing::RouterType const routerType = routing::RouterType::Pedestrian;
+  routing::RouterType const routerType = routing::RouterType::Bicycle;
   uint32_t const version = 1;
   std::chrono::seconds const timestamp(1573635326);
   std::string const filename = tracking::archival_file::GetArchiveFilename(version, timestamp, routerType);
 
-  CHECK_EQUAL(filename, "1_1573635326_1.track", ());
+  CHECK_EQUAL(filename, "1_1573635326_0.track", ());
 }
 
 UNIT_TEST(ArchiveName_Extract)
 {
-  std::string const filename = "1_1573635326_2.track";
+  std::string const filename = "1_1573635326_0.track";
   auto const meta = tracking::archival_file::ParseArchiveFilename(filename);
 
   CHECK_EQUAL(meta.m_protocolVersion, 1, ());

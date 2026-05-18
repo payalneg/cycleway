@@ -16,7 +16,6 @@ set(SRC
   cross_country_routing_tests.cpp
   get_altitude_test.cpp
   guides_tests.cpp
-  pedestrian_route_test.cpp
   road_graph_tests.cpp
   roundabouts_tests.cpp
   route_test.cpp
@@ -25,7 +24,6 @@ set(SRC
   small_routes.cpp
   speed_camera_notifications_tests.cpp
   street_names_test.cpp
-  transit_route_test.cpp
   turn_test.cpp
 )
 

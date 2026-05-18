@@ -9,7 +9,15 @@ public enum MapStyle
   VehicleClear(3),
   VehicleDark(4),
   OutdoorsClear(5),
-  OutdoorsDark(6);
+  OutdoorsDark(6),
+  GMapsClear(7),
+  GMapsDark(8),
+  CartoDBClear(9),
+  CartoDBDark(10),
+  MonoClear(11),
+  MonoDark(12),
+  NeonClear(13),
+  NeonDark(14);
 
   MapStyle(int value)
   {

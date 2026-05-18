@@ -65,7 +65,7 @@ android {
     println('Version: ' + versionName)
     println('VersionCode: ' + versionCode)
     applicationId rootProject.ext.appId
-    buildConfigField 'String', 'SUPPORT_MAIL', '"android@organicmaps.app"'
+    buildConfigField 'String', 'SUPPORT_MAIL', '"payalne@gmail.com"'
     // Should be customized in flavors.
     buildConfigField 'String', 'REVIEW_URL', '""'
     resourceConfigurations += [project.ext.supportedLocalizations]
@@ -84,29 +84,29 @@ android {
     google {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-Google'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"googleplay@organicmaps.app"'
-      buildConfigField 'String', 'REVIEW_URL', '"market://details?id=app.organicmaps"'
+      buildConfigField 'String', 'SUPPORT_MAIL', '"payalne@gmail.com"'
+      buildConfigField 'String', 'REVIEW_URL', '"market://details?id=com.bikemaps.app"'
     }
 
     web {
       dimension 'default'
       applicationIdSuffix '.web'
       versionName = android.defaultConfig.versionName + '-Web'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"apk@organicmaps.app"'
+      buildConfigField 'String', 'SUPPORT_MAIL', '"payalne@gmail.com"'
     }
 
     fdroid {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-FDroid'
-      buildConfigField 'String', 'SUPPORT_MAIL', '"fdroid@organicmaps.app"'
+      buildConfigField 'String', 'SUPPORT_MAIL', '"payalne@gmail.com"'
     }
 
     huawei {
       dimension 'default'
       versionName = android.defaultConfig.versionName + '-Huawei'
       versionCode = HUAWEI_VERSION_CODE_BASE + android.defaultConfig.versionCode
-      buildConfigField 'String', 'SUPPORT_MAIL', '"huawei@organicmaps.app"'
-      buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=app.organicmaps"'
+      buildConfigField 'String', 'SUPPORT_MAIL', '"payalne@gmail.com"'
+      buildConfigField 'String', 'REVIEW_URL', '"appmarket://details?id=com.bikemaps.app"'
     }
   }
 
@@ -146,7 +146,9 @@ android {
         keyAlias spropKeyAlias
         keyPassword spropKeyPassword
       } else {
-        println('The release signing keys are unavailable')
+        println('WARNING: secure.properties is missing — release builds will be unsigned. ' +
+                'Create android/app/secure.properties with spropStoreFile/spropStorePassword/' +
+                'spropKeyAlias/spropKeyPassword to enable release signing.')
       }
     }
   }
@@ -290,6 +292,11 @@ def allowedPermissions = [
     "name='android.permission.POST_NOTIFICATIONS'",
     // wake lock
     "name='android.permission.WAKE_LOCK'",
+    // BLE peripheral (map frame streaming)
+    "name='android.permission.BLUETOOTH' maxSdkVersion='30'",
+    "name='android.permission.BLUETOOTH_ADMIN' maxSdkVersion='30'",
+    "name='android.permission.BLUETOOTH_CONNECT'",
+    "name='android.permission.BLUETOOTH_ADVERTISE'",
     // Android Auto
     "name='androidx.car.app.NAVIGATION_TEMPLATES'",
     "name='androidx.car.app.ACCESS_SURFACE'",
@@ -300,11 +307,11 @@ def allowedPermissions = [
     "name='android.permission.RECEIVE_BOOT_COMPLETED'",
     // comes from androidx.core:core:1.17.0
     // Regex to allow it for the following app packages:
-    // app.organicmaps
-    // app.organicmaps.(debug|beta)
-    // app.organicmaps.web
-    // app.organicmaps.web.(debug|beta)
-    ~/name='app\.organicmaps(\.web)?(\.debug|\.beta)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
+    // com.bikemaps.app
+    // com.bikemaps.app.(debug|beta)
+    // com.bikemaps.app.web
+    // com.bikemaps.app.web.(debug|beta)
+    ~/name='com\.bikemaps\.app(\.web)?(\.debug|\.beta)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
 ]
 registerCheckApkPermissionsTasks(project, allowedPermissions)
 

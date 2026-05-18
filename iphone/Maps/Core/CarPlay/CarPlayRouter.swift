@@ -50,7 +50,7 @@ final class CarPlayRouter: NSObject {
     let manager = RoutingManager.routingManager
     manager.stopRoutingAndRemoveRoutePoints(true)
     manager.deleteSavedRoutePoints()
-    manager.apply(routeType: .vehicle)
+    manager.apply(routeType: .bicycle)
     previewTrip = nil
   }
 
@@ -120,7 +120,7 @@ final class CarPlayRouter: NSObject {
       return
     }
     manager.add(routePoint: startPoint)
-    manager.apply(routeType: .vehicle)
+    manager.apply(routeType: .bicycle)
     do {
       try manager.buildRoute()
     } catch let error as NSError {
@@ -171,7 +171,7 @@ final class CarPlayRouter: NSObject {
                           endPoint: endPoint,
                           routeInfo: manager.routeInfo)
     previewTrip = trip
-    if manager.type != .vehicle {
+    if manager.type != .bicycle {
       CarPlayService.shared.showRecoverRouteAlert(trip: trip, isTypeCorrect: false)
       return
     }
@@ -189,7 +189,7 @@ final class CarPlayRouter: NSObject {
   func restoredNavigationSession() -> (CPTrip, RouteInfo)? {
     let manager = RoutingManager.routingManager
     if manager.isOnRoute,
-       manager.type == .vehicle,
+       manager.type == .bicycle,
        let startPoint = manager.startPoint,
        let endPoint = manager.endPoint,
        let routeInfo = manager.routeInfo {

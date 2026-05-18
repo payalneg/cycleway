@@ -135,24 +135,8 @@ public abstract class GoogleAssistantIntentHandler
 
   private static Router parseRoutingMode(@NonNull Uri uri)
   {
-    try
-    {
-      final String mode = uri.getQueryParameter("mode");
-      if (mode == null)
-        return Router.Vehicle;
-
-      return switch (mode)
-      {
-        case "w" -> Router.Pedestrian;
-        case "b" -> Router.Bicycle;
-        case "r" -> Router.Transit;
-        default -> Router.Vehicle;
-      };
-    }
-    catch (Exception e)
-    {
-      return Router.Vehicle;
-    }
+    // Bicycle-only fork: ignore the requested transport mode.
+    return Router.Bicycle;
   }
 
   /**

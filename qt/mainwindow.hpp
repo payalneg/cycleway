@@ -51,7 +51,6 @@ class MainWindow
   QAction * m_pMyPositionAction = nullptr;
   QAction * m_pCreateFeatureAction = nullptr;
   QAction * m_pSearchAction = nullptr;
-  QAction * m_rulerAction = nullptr;
 
   enum LayerType : uint8_t
   {
@@ -132,8 +131,6 @@ protected Q_SLOTS:
   void OnClearSelection();
 
   void OnLayerEnabled(LayerType layer);
-
-  void OnRulerEnabled();
 
   void OnRoutePointSelected(RouteMarkType type);
   void OnFollowRoute();

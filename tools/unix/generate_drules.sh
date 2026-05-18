@@ -33,6 +33,14 @@ BuildDrawingRules default  light _default_light
 BuildDrawingRules default  dark _default_dark
 BuildDrawingRules outdoors  light _outdoors_light
 BuildDrawingRules outdoors  dark _outdoors_dark
+BuildDrawingRules gmaps    light _gmaps_light
+BuildDrawingRules gmaps    dark _gmaps_dark
+BuildDrawingRules cartodb  light _cartodb_light
+BuildDrawingRules cartodb  dark _cartodb_dark
+BuildDrawingRules mono     light _mono_light
+BuildDrawingRules mono     dark _mono_dark
+BuildDrawingRules neon     light _neon_light
+BuildDrawingRules neon     dark _neon_dark
 # Keep vehicle style last to produce same visibility.txt & classificator.txt
 BuildDrawingRules vehicle  light _vehicle_light
 BuildDrawingRules vehicle  dark _vehicle_dark

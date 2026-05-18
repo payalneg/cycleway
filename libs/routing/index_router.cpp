@@ -20,7 +20,6 @@
 #include "routing/single_vehicle_world_graph.hpp"
 #include "routing/speed_camera_prohibition.hpp"
 #include "routing/traffic_stash.hpp"
-#include "routing/transit_world_graph.hpp"
 #include "routing/vehicle_mask.hpp"
 
 #include "transit/transit_entities.hpp"
@@ -1043,33 +1042,21 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
 std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph()
 {
-  // Use saved routing options for all types (car, bicycle, pedestrian).
+  // Bicycle-only fork: only SingleVehicleWorldGraph is produced.
   RoutingOptions const routingOptions = RoutingOptions::LoadCarOptionsFromSettings();
-  /// @DebugNote
-  // Add avoid roads here for debug purpose.
-  // routingOptions.Add(RoutingOptions::Road::Motorway);
   LOG(LINFO, ("Avoid next roads:", routingOptions));
 
-  auto crossMwmGraph = std::make_unique<CrossMwmGraph>(
-      m_numMwmIds, m_numMwmTree, m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType,
-      m_countryRectFn, m_dataSource);
+  auto crossMwmGraph =
+      std::make_unique<CrossMwmGraph>(m_numMwmIds, m_numMwmTree, m_vehicleType, m_countryRectFn, m_dataSource);
 
-  auto indexGraphLoader = IndexGraphLoader::Create(
-      m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType, m_loadAltitudes,
-      m_vehicleModelFactory, m_estimator, m_dataSource, routingOptions, m_currentTimeGetter);
+  auto indexGraphLoader = IndexGraphLoader::Create(m_vehicleType, m_loadAltitudes, m_vehicleModelFactory, m_estimator,
+                                                   m_dataSource, routingOptions, m_currentTimeGetter);
 
-  if (m_vehicleType != VehicleType::Transit)
-  {
-    auto graph =
-        std::make_unique<SingleVehicleWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader), m_estimator,
-                                                  MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
-    graph->SetRoutingOptions(routingOptions);
-    return graph;
-  }
-
-  auto transitGraphLoader = TransitGraphLoader::Create(m_dataSource, m_estimator);
-  return std::make_unique<TransitWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader),
-                                             std::move(transitGraphLoader), m_estimator);
+  auto graph =
+      std::make_unique<SingleVehicleWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader), m_estimator,
+                                                MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
+  graph->SetRoutingOptions(routingOptions);
+  return graph;
 }
 
 int IndexRouter::PointsOnEdgesSnapping::Snap(m2::PointD const & start, m2::PointD const & finish,

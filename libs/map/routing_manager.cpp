@@ -7,7 +7,6 @@
 #include "routing/index_router.hpp"
 #include "routing/route.hpp"
 #include "routing/routing_callbacks.hpp"
-#include "routing/ruler_router.hpp"
 #include "routing/speed_camera.hpp"
 
 #include "storage/country_info_getter.hpp"
@@ -186,11 +185,7 @@ VehicleType GetVehicleType(RouterType routerType)
 {
   switch (routerType)
   {
-  case RouterType::Pedestrian: return VehicleType::Pedestrian;
   case RouterType::Bicycle: return VehicleType::Bicycle;
-  case RouterType::Vehicle: return VehicleType::Car;
-  case RouterType::Transit: return VehicleType::Transit;
-  case RouterType::Ruler: return VehicleType::Transit;
   case RouterType::Count: CHECK(false, ("Invalid type", routerType)); return VehicleType::Count;
   }
   UNREACHABLE();
@@ -217,14 +212,7 @@ drape_ptr<df::Subroute> CreateDrapeSubroute(std::vector<RouteSegment> const & se
   subroute->m_baseDepthIndex = baseDepth;
 
   auto constexpr kBias = 1.0;
-
-  if (routerType == RouterType::Transit)
-  {
-    subroute->m_headFakeDistance = -kBias;
-    subroute->m_tailFakeDistance = kBias;
-    subroute->m_polyline.Add(startPt);
-    return subroute;
-  }
+  UNUSED_VALUE(routerType);
 
   std::vector<m2::PointD> points;
   points.reserve(segments.size() + 1);
@@ -236,15 +224,6 @@ drape_ptr<df::Subroute> CreateDrapeSubroute(std::vector<RouteSegment> const & se
   {
     LOG(LWARNING, ("Invalid subroute. Points number =", points.size()));
     return nullptr;
-  }
-
-  if (routerType == RouterType::Ruler)
-  {
-    auto const subrouteLen = segments.back().GetDistFromBeginningMerc() - baseDistance;
-    subroute->m_headFakeDistance = -kBias;
-    subroute->m_tailFakeDistance = subrouteLen + kBias;
-    subroute->m_polyline = m2::PolylineD(std::move(points));
-    return subroute;
   }
 
   // We support visualization of fake edges only in the head and in the tail of subroute.
@@ -399,7 +378,7 @@ void RoutingManager::OnBuildRouteReady(Route const & route, RouterResultCode cod
   // Validate route (in case of bicycle routing it can be invalid).
   ASSERT(route.IsValid(), ());
   // Do not show the full route if one or more stops were added, for easier multi-stop trip planning.
-  if (route.IsValid() && route.GetSubrouteCount() < 2 && m_currentRouterType != routing::RouterType::Ruler)
+  if (route.IsValid() && route.GetSubrouteCount() < 2)
   {
     m2::RectD routeRect = route.GetPoly().GetLimitRect();
     routeRect.Scale(kRouteScaleMultiplier);
@@ -465,20 +444,8 @@ RouterType RoutingManager::GetBestRouter(m2::PointD const & startPoint, m2::Poin
 
 RouterType RoutingManager::GetLastUsedRouter() const
 {
-  std::string routerTypeStr;
-  if (!settings::Get(kRouterTypeKey, routerTypeStr))
-    return RouterType::Vehicle;
-
-  auto const routerType = FromString(routerTypeStr);
-
-  switch (routerType)
-  {
-  case RouterType::Pedestrian:
-  case RouterType::Bicycle:
-  case RouterType::Transit:
-  case RouterType::Ruler: return routerType;
-  default: return RouterType::Vehicle;
-  }
+  // Only bicycle routing is supported in this fork.
+  return RouterType::Bicycle;
 }
 
 void RoutingManager::Init(std::shared_ptr<routing::NumMwmIds> ptr)
@@ -491,45 +458,39 @@ void RoutingManager::Init(std::shared_ptr<routing::NumMwmIds> ptr)
 
 void RoutingManager::SetRouterImpl(RouterType type)
 {
+  CHECK_EQUAL(type, RouterType::Bicycle, ("Only bicycle routing is supported"));
   VehicleType const vehicleType = GetVehicleType(type);
 
-  m_loadAltitudes = vehicleType != VehicleType::Car;
+  m_loadAltitudes = true;  // Always true for bicycle (vehicleType != VehicleType::Car).
 
-  std::unique_ptr<IRouter> router;
-  std::unique_ptr<AbsentRegionsFinder> absentFinder;
+  auto & dataSource = m_callbacks.m_dataSourceGetter();
 
-  if (type == RouterType::Ruler)
-    router = std::make_unique<RulerRouter>();
-  else
+  auto const countryFileGetter = [this](m2::PointD const & p)
+  { return m_callbacks.m_countryInfoGetter().GetRegionCountryId(p); };
+
+  auto const localFileChecker = [this, &dataSource](std::string const & countryFile)
   {
-    auto & dataSource = m_callbacks.m_dataSourceGetter();
-
-    auto const countryFileGetter = [this](m2::PointD const & p)
-    { return m_callbacks.m_countryInfoGetter().GetRegionCountryId(p); };
-
-    auto const localFileChecker = [this, &dataSource](std::string const & countryFile)
+    MwmSet::MwmId mwmId = dataSource.GetMwmIdByCountryFile(platform::CountryFile(countryFile));
+    if (!mwmId.IsAlive())
     {
-      MwmSet::MwmId mwmId = dataSource.GetMwmIdByCountryFile(platform::CountryFile(countryFile));
-      if (!mwmId.IsAlive())
-      {
-        /// @todo Temporary hack, works only for splitted regions.
-        /// Should delegate "old" (outdated) countries check to the Framework.
-        platform::CountryFile parent(m_callbacks.m_countryParentNameGetterFn(countryFile));
-        if (!parent.IsEmpty())
-          mwmId = dataSource.GetMwmIdByCountryFile(parent);
-      }
+      /// @todo Temporary hack, works only for splitted regions.
+      /// Should delegate "old" (outdated) countries check to the Framework.
+      platform::CountryFile parent(m_callbacks.m_countryParentNameGetterFn(countryFile));
+      if (!parent.IsEmpty())
+        mwmId = dataSource.GetMwmIdByCountryFile(parent);
+    }
 
-      return mwmId.IsAlive();
-    };
+    return mwmId.IsAlive();
+  };
 
-    auto const getMwmRectByName = [this](std::string const & countryId)
-    { return m_callbacks.m_countryInfoGetter().GetLimitRectForLeaf(countryId); };
+  auto const getMwmRectByName = [this](std::string const & countryId)
+  { return m_callbacks.m_countryInfoGetter().GetLimitRectForLeaf(countryId); };
 
-    router = std::make_unique<IndexRouter>(vehicleType, m_loadAltitudes, m_callbacks.m_countryParentNameGetterFn,
-                                           countryFileGetter, getMwmRectByName, m_numMwmIDs, m_numMwmTree,
-                                           m_routingSession, dataSource);
-    absentFinder = std::make_unique<AbsentRegionsFinder>(countryFileGetter, localFileChecker, m_numMwmIDs, dataSource);
-  }
+  auto router = std::make_unique<IndexRouter>(vehicleType, m_loadAltitudes, m_callbacks.m_countryParentNameGetterFn,
+                                              countryFileGetter, getMwmRectByName, m_numMwmIDs, m_numMwmTree,
+                                              m_routingSession, dataSource);
+  auto absentFinder =
+      std::make_unique<AbsentRegionsFinder>(countryFileGetter, localFileChecker, m_numMwmIDs, dataSource);
 
   m_routingSession.SetRoutingSettings(GetRoutingSettings(vehicleType));
   m_routingSession.SetRouter(std::move(router), std::move(absentFinder));
@@ -584,7 +545,7 @@ void RoutingManager::CollectRoadWarnings(std::vector<routing::RouteSegment> cons
             roadType == RoutingOptions::Road::Dirty);
   };
 
-  bool const isCarRouter = (m_currentRouterType == RouterType::Vehicle);
+  bool const isCarRouter = false;  // Bicycle-only fork: never the car router.
 
   double currentDistance = baseDistance;
   double startDistance = baseDistance;
@@ -654,14 +615,6 @@ bool RoutingManager::InsertRoute(Route const & route)
 
   RoadWarningsCollection roadWarnings;
 
-  bool const isTransitRoute = (m_currentRouterType == RouterType::Transit);
-  std::shared_ptr<TransitRouteDisplay> transitRouteDisplay;
-  if (isTransitRoute)
-  {
-    transitRouteDisplay = std::make_shared<TransitRouteDisplay>(
-        *m_transitReadManager, getMwmId, m_callbacks.m_stringsBundleGetter, m_bmManager, m_transitSymbolSizes);
-  }
-
   std::vector<RouteSegment> segments;
   double distance = 0.0;
   auto const subroutesCount = route.GetSubrouteCount();
@@ -675,44 +628,10 @@ bool RoutingManager::InsertRoute(Route const & route)
     if (!subroute)
       continue;
     distance = segments.back().GetDistFromBeginningMerc();
-    switch (m_currentRouterType)
-    {
-    case RouterType::Vehicle:
-    {
-      subroute->m_routeType = df::RouteType::Car;
-      subroute->AddStyle(df::SubrouteStyle(df::kRouteColor, df::kRouteOutlineColor));
-      FillTrafficForRendering(segments, subroute->m_traffic);
-      FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
-      break;
-    }
-    case RouterType::Transit:
-    {
-      subroute->m_routeType = df::RouteType::Transit;
-      if (!transitRouteDisplay->ProcessSubroute(segments, *subroute.get()))
-        continue;
-      break;
-    }
-    case RouterType::Pedestrian:
-    {
-      subroute->m_routeType = df::RouteType::Pedestrian;
-      subroute->AddStyle(df::SubrouteStyle(df::kRoutePedestrian, df::RoutePattern(4.0, 2.0)));
-      break;
-    }
-    case RouterType::Bicycle:
-    {
-      subroute->m_routeType = df::RouteType::Bicycle;
-      subroute->AddStyle(df::SubrouteStyle(df::kRouteBicycle, df::RoutePattern(8.0, 2.0)));
-      FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
-      break;
-    }
-    case RouterType::Ruler:
-    {
-      subroute->m_routeType = df::RouteType::Ruler;
-      subroute->AddStyle(df::SubrouteStyle(df::kRouteRuler, df::RoutePattern(16.0, 2.0)));
-      break;
-    }
-    default: CHECK(false, ("Unknown router type"));
-    }
+    CHECK_EQUAL(m_currentRouterType, RouterType::Bicycle, ());
+    subroute->m_routeType = df::RouteType::Bicycle;
+    subroute->AddStyle(df::SubrouteStyle(df::kRouteBicycle, df::RoutePattern(8.0, 2.0)));
+    FillTurnsDistancesForRendering(segments, subroute->m_baseDistance, subroute->m_turns);
 
     CollectRoadWarnings(segments, startPt, subroute->m_baseDistance, getMwmId, roadWarnings);
 
@@ -727,20 +646,11 @@ bool RoutingManager::InsertRoute(Route const & route)
 
   {
     std::lock_guard<std::mutex> lock(m_drapeSubroutesMutex);
-    m_transitRouteInfo = isTransitRoute ? transitRouteDisplay->GetRouteInfo() : TransitRouteInfo();
+    m_transitRouteInfo = TransitRouteInfo();
   }
 
-  if (isTransitRoute)
-  {
-    GetPlatform().RunTask(Platform::Thread::Gui, [transitRouteDisplay = std::move(transitRouteDisplay)]()
-    { transitRouteDisplay->CreateTransitMarks(); });
-  }
-
-  bool const hasWarnings = !roadWarnings.empty();
-  if (hasWarnings && m_currentRouterType == RouterType::Vehicle)
-    CreateRoadWarningMarks(std::move(roadWarnings));
-
-  return hasWarnings;
+  // Road warnings (toll, ferry, dirty) are car-specific; not produced for bicycle.
+  return !roadWarnings.empty();
 }
 
 void RoutingManager::FollowRoute()
@@ -750,8 +660,8 @@ void RoutingManager::FollowRoute()
 
   m_transitReadManager->BlockTransitSchemeMode(true /* isBlocked */);
 
-  // Switching on the extrapolator only for following mode in car and bicycle navigation.
-  m_extrapolator.Enable(m_currentRouterType == RouterType::Vehicle || m_currentRouterType == RouterType::Bicycle);
+  // Switching on the extrapolator for bicycle following mode.
+  m_extrapolator.Enable(m_currentRouterType == RouterType::Bicycle);
   m_delegate.OnRouteFollow(m_currentRouterType);
 
   m_bmManager->GetEditSession().ClearGroup(UserMark::Type::ROAD_WARNING);
@@ -1159,10 +1069,8 @@ void RoutingManager::MatchLocationToRoute(location::GpsInfo & location, location
   if (!IsRoutingActive())
     return;
 
-  bool const matchedToRoute = m_routingSession.MatchLocationToRoute(location, routeMatchingInfo);
-
-  if (!matchedToRoute && m_currentRouterType == RouterType::Vehicle)
-    m_routingSession.MatchLocationToRoadGraph(location);
+  // Vehicle-only fallback (MatchLocationToRoadGraph) is irrelevant for bicycle.
+  m_routingSession.MatchLocationToRoute(location, routeMatchingInfo);
 }
 
 location::RouteMatchingInfo RoutingManager::GetRouteMatchingInfo(location::GpsInfo & info)

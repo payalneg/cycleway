@@ -15,6 +15,14 @@ std::string const kSuffixVehicleDark = "_vehicle_dark";
 std::string const kSuffixVehicleLight = "_vehicle_light";
 std::string const kSuffixOutdoorsLight = "_outdoors_light";
 std::string const kSuffixOutdoorsDark = "_outdoors_dark";
+std::string const kSuffixGMapsLight = "_gmaps_light";
+std::string const kSuffixGMapsDark = "_gmaps_dark";
+std::string const kSuffixCartoDBLight = "_cartodb_light";
+std::string const kSuffixCartoDBDark = "_cartodb_dark";
+std::string const kSuffixMonoLight = "_mono_light";
+std::string const kSuffixMonoDark = "_mono_dark";
+std::string const kSuffixNeonLight = "_neon_light";
+std::string const kSuffixNeonDark = "_neon_dark";
 
 std::string const kStylesOverrideDir = "styles";
 
@@ -35,6 +43,14 @@ std::string GetStyleRulesSuffix(MapStyle mapStyle)
   case MapStyleVehicleLight: return kSuffixVehicleLight;
   case MapStyleOutdoorsLight: return kSuffixOutdoorsLight;
   case MapStyleOutdoorsDark: return kSuffixOutdoorsDark;
+  case MapStyleGMapsLight: return kSuffixGMapsLight;
+  case MapStyleGMapsDark: return kSuffixGMapsDark;
+  case MapStyleCartoDBLight: return kSuffixCartoDBLight;
+  case MapStyleCartoDBDark: return kSuffixCartoDBDark;
+  case MapStyleMonoLight: return kSuffixMonoLight;
+  case MapStyleMonoDark: return kSuffixMonoDark;
+  case MapStyleNeonLight: return kSuffixNeonLight;
+  case MapStyleNeonDark: return kSuffixNeonDark;
   case MapStyleMerged: return {};
 
   case MapStyleCount: break;
@@ -55,10 +71,18 @@ std::string GetStyleResourcesSuffix(MapStyle mapStyle)
   {
   case MapStyleDefaultDark:
   case MapStyleVehicleDark:
-  case MapStyleOutdoorsDark: return kSuffixDark;
+  case MapStyleOutdoorsDark:
+  case MapStyleGMapsDark:
+  case MapStyleCartoDBDark:
+  case MapStyleMonoDark:
+  case MapStyleNeonDark: return kSuffixDark;
   case MapStyleDefaultLight:
   case MapStyleVehicleLight:
-  case MapStyleOutdoorsLight: return kSuffixLight;
+  case MapStyleOutdoorsLight:
+  case MapStyleGMapsLight:
+  case MapStyleCartoDBLight:
+  case MapStyleMonoLight:
+  case MapStyleNeonLight: return kSuffixLight;
   case MapStyleMerged: return {};
 
   case MapStyleCount: break;

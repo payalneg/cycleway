@@ -6,36 +6,24 @@
 
 extern "C"
 {
-JNIEXPORT void Java_app_organicmaps_sdk_Router_nativeSet(JNIEnv *, jclass, jint routerType)
+JNIEXPORT void Java_app_organicmaps_sdk_Router_nativeSet(JNIEnv *, jclass, jint /*routerType*/)
 {
-  using Type = routing::RouterType;
-  Type type;
-  switch (routerType)
-  {
-  case 0: type = Type::Vehicle; break;
-  case 1: type = Type::Pedestrian; break;
-  case 2: type = Type::Bicycle; break;
-  case 3: type = Type::Transit; break;
-  case 4: type = Type::Ruler; break;
-  default: ASSERT(false, (routerType)); return;
-  }
-  frm()->GetRoutingManager().SetRouter(type);
+  // Bicycle-only fork: ignore the Java-side value and always set Bicycle.
+  frm()->GetRoutingManager().SetRouter(routing::RouterType::Bicycle);
 }
 
 JNIEXPORT jint Java_app_organicmaps_sdk_Router_nativeGet(JNIEnv *, jclass)
 {
-  return static_cast<jint>(frm()->GetRoutingManager().GetRouter());
+  return static_cast<jint>(routing::RouterType::Bicycle);
 }
 
 JNIEXPORT jint Java_app_organicmaps_sdk_Router_nativeGetLastUsed(JNIEnv *, jclass)
 {
-  return static_cast<jint>(frm()->GetRoutingManager().GetLastUsedRouter());
+  return static_cast<jint>(routing::RouterType::Bicycle);
 }
 
-JNIEXPORT jint Java_app_organicmaps_sdk_Router_nativeGetBest(JNIEnv *, jclass, jdouble srcLat, jdouble srcLon,
-                                                             jdouble dstLat, jdouble dstLon)
+JNIEXPORT jint Java_app_organicmaps_sdk_Router_nativeGetBest(JNIEnv *, jclass, jdouble, jdouble, jdouble, jdouble)
 {
-  return static_cast<jint>(frm()->GetRoutingManager().GetBestRouter(mercator::FromLatLon(srcLat, srcLon),
-                                                                    mercator::FromLatLon(dstLat, dstLon)));
+  return static_cast<jint>(routing::RouterType::Bicycle);
 }
 }

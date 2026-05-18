@@ -143,10 +143,8 @@ public class NavigationController implements TrafficManager.TrafficCallback, Nav
     if (info == null)
       return;
 
-    if (Router.get() == Router.Pedestrian)
-      updatePedestrian(info);
-    else
-      updateVehicle(info);
+    // Bicycle uses the vehicle-style navigation widgets (CarDirection turns).
+    updateVehicle(info);
 
     updateStreetView(info);
     mNavMenu.update(info);

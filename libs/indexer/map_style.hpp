@@ -11,6 +11,14 @@ enum MapStyle
   MapStyleVehicleDark = 4,
   MapStyleOutdoorsLight = 5,
   MapStyleOutdoorsDark = 6,
+  MapStyleGMapsLight = 7,
+  MapStyleGMapsDark = 8,
+  MapStyleCartoDBLight = 9,
+  MapStyleCartoDBDark = 10,
+  MapStyleMonoLight = 11,
+  MapStyleMonoDark = 12,
+  MapStyleNeonLight = 13,
+  MapStyleNeonDark = 14,
   // Add new map style here
 
   // Specifies number of MapStyle enum values, must be last

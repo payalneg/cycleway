@@ -35,13 +35,8 @@ extension NavigationDashboard {
 }
 
 extension MWMRouterType: CaseIterable {
-  public static var allCases: [MWMRouterType] = [
-    .vehicle,
-    .pedestrian,
-    .publicTransport,
-    .bicycle,
-    .ruler,
-  ]
+  // Bicycle-only fork: only bicycle is exposed to the UI.
+  public static var allCases: [MWMRouterType] = [.bicycle]
 
   func image(for isSelected: Bool) -> UIImage {
     var image: UIImage

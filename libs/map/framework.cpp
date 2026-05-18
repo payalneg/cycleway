@@ -2184,33 +2184,7 @@ void Framework::OnTapEvent(place_page::BuildInfo const & buildInfo)
   auto placePageInfo = BuildPlacePageInfo(buildInfo);
   bool isRoutePoint = placePageInfo.IsRoutePoint();
 
-  if (m_routingManager.IsRoutingActive() && m_routingManager.GetCurrentRouterType() == routing::RouterType::Ruler &&
-      !buildInfo.m_isLongTap && !isRoutePoint)
-  {
-    DeactivateMapSelection();
-
-    // Continue route to the point
-    RouteMarkData data;
-    data.m_title = placePageInfo.GetTitle();
-    data.m_subTitle = std::string();
-    data.m_pointType = RouteMarkType::Finish;
-    data.m_intermediateIndex = m_routingManager.GetRoutePointsCount() - 1;
-    data.m_isMyPosition = false;
-
-    if (placePageInfo.IsBookmark())
-      // Continue route to exact bookmark position.
-      data.m_position = placePageInfo.GetBookmarkData().m_point;
-    else
-      data.m_position = buildInfo.m_mercator;
-
-    m_routingManager.ContinueRouteToPoint(std::move(data));
-
-    // Refresh route
-    m_routingManager.RemoveRoute(false /* deactivateFollowing */);
-    m_routingManager.BuildRoute();
-
-    return;
-  }
+  UNUSED_VALUE(isRoutePoint);
 
   if (buildInfo.m_isLongTap)
   {
@@ -2690,11 +2664,8 @@ bool Framework::LoadAutoZoom()
 
 void Framework::AllowAutoZoom(bool allowAutoZoom)
 {
-  routing::RouterType const type = m_routingManager.GetRouter();
-  bool const isPedestrianRoute = type == RouterType::Pedestrian;
-
   if (m_drapeEngine != nullptr)
-    m_drapeEngine->AllowAutoZoom(allowAutoZoom && !isPedestrianRoute);
+    m_drapeEngine->AllowAutoZoom(allowAutoZoom);
 }
 
 void Framework::SaveAutoZoom(bool allowAutoZoom)
@@ -3438,24 +3409,20 @@ std::vector<MwmSet::MwmId> Framework::GetMwmsByRect(m2::RectD const & rect, bool
 // RoutingManager::Delegate
 void Framework::OnRouteFollow(routing::RouterType type)
 {
-  bool const isPedestrianRoute = type == RouterType::Pedestrian;
-  bool const enableAutoZoom = isPedestrianRoute ? false : LoadAutoZoom();
-  int const scale = isPedestrianRoute ? scales::GetPedestrianNavigationScale() : scales::GetNavigationScale();
-  int scale3d = isPedestrianRoute ? scales::GetPedestrianNavigation3dScale() : scales::GetNavigation3dScale();
+  CHECK_EQUAL(type, RouterType::Bicycle, ());
+  bool const enableAutoZoom = LoadAutoZoom();
+  int const scale = scales::GetNavigationScale();
+  int scale3d = scales::GetNavigation3dScale();
   if (enableAutoZoom)
     ++scale3d;
 
-  bool const isBicycleRoute = type == RouterType::Bicycle;
-  if ((isPedestrianRoute || isBicycleRoute) && LoadTrafficEnabled())
+  if (LoadTrafficEnabled())
   {
     m_trafficManager.SetEnabled(false /* enabled */);
     SaveTrafficEnabled(false /* enabled */);
   }
-  // TODO. We need to sync two enums VehicleType and RouterType to be able to pass
-  // GetRoutingSettings(type).m_matchRoute to the FollowRoute() instead of |isPedestrianRoute|.
-  // |isArrowGlued| parameter fully corresponds to |m_matchRoute| in RoutingSettings.
-  // For pedestrian and bicycle modes, use compass heading when stopped (isArrowGlued = false).
-  m_drapeEngine->FollowRoute(scale, scale3d, enableAutoZoom, !(isPedestrianRoute || isBicycleRoute) /* isArrowGlued */);
+  // Bicycle uses compass heading when stopped (isArrowGlued = false).
+  m_drapeEngine->FollowRoute(scale, scale3d, enableAutoZoom, false /* isArrowGlued */);
 }
 
 // RoutingManager::Delegate

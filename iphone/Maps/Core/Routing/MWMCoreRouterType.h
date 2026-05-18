@@ -2,28 +2,14 @@
 
 #include "routing/router.hpp"
 
-static inline routing::RouterType coreRouterType(MWMRouterType type)
+// Bicycle-only fork: only one router type exists. The MWMRouterType aliases (Vehicle/Pedestrian/
+// PublicTransport/Ruler) collapse to MWMRouterTypeBicycle in MWMRouterType.h.
+static inline routing::RouterType coreRouterType(MWMRouterType /*type*/)
 {
-  switch (type)
-  {
-  case MWMRouterTypeVehicle: return routing::RouterType::Vehicle;
-  case MWMRouterTypePedestrian: return routing::RouterType::Pedestrian;
-  case MWMRouterTypePublicTransport: return routing::RouterType::Transit;
-  case MWMRouterTypeBicycle: return routing::RouterType::Bicycle;
-  case MWMRouterTypeRuler: return routing::RouterType::Ruler;
-  default: ASSERT(false, ("Invalid routing type")); return routing::RouterType::Vehicle;
-  }
+  return routing::RouterType::Bicycle;
 }
 
-static inline MWMRouterType routerType(routing::RouterType type)
+static inline MWMRouterType routerType(routing::RouterType /*type*/)
 {
-  switch (type)
-  {
-  case routing::RouterType::Vehicle: return MWMRouterTypeVehicle;
-  case routing::RouterType::Transit: return MWMRouterTypePublicTransport;
-  case routing::RouterType::Pedestrian: return MWMRouterTypePedestrian;
-  case routing::RouterType::Bicycle: return MWMRouterTypeBicycle;
-  case routing::RouterType::Ruler: return MWMRouterTypeRuler;
-  default: ASSERT(false, ("Invalid routing type")); return MWMRouterTypeVehicle;
-  }
+  return MWMRouterTypeBicycle;
 }

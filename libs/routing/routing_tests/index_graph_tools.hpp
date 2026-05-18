@@ -13,7 +13,6 @@
 #include "routing/route.hpp"
 #include "routing/segment.hpp"
 #include "routing/single_vehicle_world_graph.hpp"
-#include "routing/transit_graph_loader.hpp"
 
 #include "routing_common/num_mwm_id.hpp"
 
@@ -132,21 +131,6 @@ public:
 
 private:
   std::unordered_map<NumMwmId, std::unique_ptr<IndexGraph>> m_graphs;
-};
-
-class TestTransitGraphLoader : public TransitGraphLoader
-{
-public:
-  // TransitGraphLoader overrides:
-  ~TestTransitGraphLoader() override = default;
-
-  TransitGraph & GetTransitGraph(NumMwmId mwmId, IndexGraph & indexGraph) override;
-  void Clear() override;
-
-  void AddGraph(NumMwmId mwmId, std::unique_ptr<TransitGraph> graph);
-
-private:
-  std::unordered_map<NumMwmId, std::unique_ptr<TransitGraph>> m_graphs;
 };
 
 // An estimator that uses the information from the supported |segmentWeights| map

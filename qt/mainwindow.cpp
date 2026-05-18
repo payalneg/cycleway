@@ -376,10 +376,7 @@ void MainWindow::CreateNavigationBar()
     m_pSearchAction->setCheckable(true);
     m_pSearchAction->setShortcut(QKeySequence::Find);
 
-    m_rulerAction = pToolBar->addAction(QIcon(":/navig64/ruler.png"), tr("Ruler"), this, SLOT(OnRulerEnabled()));
-    m_rulerAction->setToolTip(tr("Check this button and use ALT + LMB to set points"));
-    m_rulerAction->setCheckable(true);
-    m_rulerAction->setChecked(false);
+    // Ruler toolbar entry removed in bicycle-only fork.
 
     pToolBar->addSeparator();
 
@@ -892,11 +889,6 @@ void MainWindow::SetLayerEnabled(LayerType type, bool enable)
 void MainWindow::OnLayerEnabled(LayerType layer)
 {
   SetLayerEnabled(layer, m_layers->isChecked(layer));
-}
-
-void MainWindow::OnRulerEnabled()
-{
-  m_pDrawWidget->SetRuler(m_rulerAction->isChecked());
 }
 
 void MainWindow::OnRoutePointSelected(RouteMarkType type)

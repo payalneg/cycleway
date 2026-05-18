@@ -64,6 +64,7 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
     setupItem(R.id.matrix, true, root);
     setupItem(R.id.mastodon, false, root);
     setupItem(R.id.openstreetmap, true, root);
+    setupItem(R.id.based_on_organic_maps, true, root);
     setupItem(R.id.faq, true, root);
     setupItem(R.id.report, isLandscape, root);
 
@@ -117,7 +118,7 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
     else if (id == R.id.news)
       Utils.openUrl(requireActivity(), getResources().getString(R.string.translated_om_site_url) + "news/");
     else if (id == R.id.email)
-      Utils.sendTo(requireContext(), BuildConfig.SUPPORT_MAIL, "Organic Maps");
+      Utils.sendTo(requireContext(), BuildConfig.SUPPORT_MAIL, "BikeMaps");
     else if (id == R.id.github)
       Utils.openUrl(requireActivity(), Constants.Url.GITHUB);
     else if (id == R.id.telegram)
@@ -134,6 +135,8 @@ public class HelpFragment extends BaseMwmFragment implements View.OnClickListene
       Utils.openUrl(requireActivity(), Constants.Url.MASTODON);
     else if (id == R.id.openstreetmap)
       Utils.openUrl(requireActivity(), getString(R.string.osm_wiki_about_url));
+    else if (id == R.id.based_on_organic_maps)
+      Utils.openUrl(requireActivity(), "https://organicmaps.app");
     else if (id == R.id.faq)
       ((HelpActivity) requireActivity()).stackFragment(FaqFragment.class, getString(R.string.faq), null);
     else if (id == R.id.report)

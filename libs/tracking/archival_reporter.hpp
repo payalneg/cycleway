@@ -52,8 +52,6 @@ private:
   void Run();
 
   Archive m_archiveBicycle;
-  Archive m_archivePedestrian;
-  ArchiveCar m_archiveCar;
   ArchivalManager m_manager;
 
   bool m_isAlive;

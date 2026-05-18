@@ -120,6 +120,31 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <TextView
+        android:id="@+id/based_on_organic_maps"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_base"
+        android:layout_marginBottom="@dimen/margin_half"
+        android:fontFamily="@string/robotoRegular"
+        android:text="@string/about_based_on_organic_maps"
+        android:textAppearance="@style/MwmTextAppearance.Body2"
+        android:textColor="?android:textColorPrimary"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="@dimen/margin_half" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_base"
+        android:fontFamily="@string/robotoRegular"
+        android:text="@string/about_map_data_attribution"
+        android:textAppearance="@style/MwmTextAppearance.Body3"
+        android:textColor="?android:textColorPrimary"
+        android:padding="@dimen/margin_half" />
+
+    <TextView
       android:id="@+id/faq"
       style="@style/MwmWidget.TextView.Item"
       android:text="@string/faq"

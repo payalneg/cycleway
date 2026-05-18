@@ -3,6 +3,9 @@ package app.organicmaps.util;
 import android.annotation.SuppressLint;
 import android.app.UiModeManager;
 import android.content.Context;
+import android.content.SharedPreferences;
+import androidx.preference.PreferenceManager;
+import app.organicmaps.R;
 import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -130,12 +133,25 @@ public enum ThemeSwitcher
 
   private MapStyle calculateMapStyle(boolean dark)
   {
-    if (RoutingController.get().isVehicleNavigation())
+    // BikeMaps: user's "Map style" preference overrides automatic vehicle/outdoors-layer detection.
+    final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(mContext);
+    final String family = prefs.getString(mContext.getString(R.string.pref_map_style_family),
+                                          mContext.getString(R.string.pref_map_style_value_gmaps));
+    if (mContext.getString(R.string.pref_map_style_value_vehicle).equals(family))
       return dark ? MapStyle.VehicleDark : MapStyle.VehicleClear;
-    else if (Framework.nativeIsOutdoorsLayerEnabled())
+    if (mContext.getString(R.string.pref_map_style_value_outdoors).equals(family))
       return dark ? MapStyle.OutdoorsDark : MapStyle.OutdoorsClear;
-    else
-      return dark ? MapStyle.Dark : MapStyle.Clear;
+    if (mContext.getString(R.string.pref_map_style_value_gmaps).equals(family))
+      return dark ? MapStyle.GMapsDark : MapStyle.GMapsClear;
+    if (mContext.getString(R.string.pref_map_style_value_cartodb).equals(family))
+      return dark ? MapStyle.CartoDBDark : MapStyle.CartoDBClear;
+    if (mContext.getString(R.string.pref_map_style_value_mono).equals(family))
+      return dark ? MapStyle.MonoDark : MapStyle.MonoClear;
+    if (mContext.getString(R.string.pref_map_style_value_neon).equals(family))
+      return dark ? MapStyle.NeonDark : MapStyle.NeonClear;
+    if (Framework.nativeIsOutdoorsLayerEnabled())
+      return dark ? MapStyle.OutdoorsDark : MapStyle.OutdoorsClear;
+    return dark ? MapStyle.Dark : MapStyle.Clear;
   }
 
   private void setMapStyle(MapStyle style, boolean isRendererActive)

@@ -113,8 +113,6 @@ public class RoutingController
   private void onBuiltRoute()
   {
     mCachedRoutingInfo = Framework.nativeGetRouteFollowingInfo();
-    if (mLastRouterType == Router.Transit)
-      mCachedTransitRouteInfo = Framework.nativeGetTransitRouteInfo();
     setBuildState(BuildState.BUILT);
     mLastBuildProgress = 100;
     if (mContainer != null)
@@ -550,17 +548,17 @@ public class RoutingController
 
   public boolean isTransitType()
   {
-    return mLastRouterType == Router.Transit;
+    return false;
   }
 
   public boolean isVehicleRouterType()
   {
-    return mLastRouterType == Router.Vehicle;
+    return false;
   }
 
   public boolean isRulerRouterType()
   {
-    return mLastRouterType == Router.Ruler;
+    return false;
   }
 
   public boolean isNavigating()

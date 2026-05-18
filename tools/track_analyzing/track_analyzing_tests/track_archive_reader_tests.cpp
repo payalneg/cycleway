@@ -61,7 +61,7 @@ UNIT_TEST(UnpackTrackArchiveDataTest)
 
   // Step 2: Generate archive
   string const archiveFileName = tracking::archival_file::GetArchiveFilename(
-      1 /* protocolVersion */, std::chrono::seconds(1577826000), routing::RouterType::Vehicle);
+      1 /* protocolVersion */, std::chrono::seconds(1577826000), routing::RouterType::Bicycle);
 
   // Step 2.1: Fill archive with data points
   tracking::ArchiveCar archive(tracking::kItemsForDump, tracking::kMinDelaySecondsCar);

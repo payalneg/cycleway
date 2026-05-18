@@ -94,11 +94,11 @@ public:
     RouterResultCode const result = m_routeResult.second;
     TEST_EQUAL(result, RouterResultCode::NoError, ());
 
-    m_manager.SetRouter(routing::RouterType::Vehicle);
+    m_manager.SetRouter(routing::RouterType::Bicycle);
     m_session.SetState(routing::SessionState::OnRoute);
     m_session.EnableFollowMode();
 
-    m_session.SetRoutingSettings(routing::GetRoutingSettings(routing::VehicleType::Car));
+    m_session.SetRoutingSettings(routing::GetRoutingSettings(routing::VehicleType::Bicycle));
     m_session.AssignRouteForTesting(std::make_shared<Route>(m_route), m_routeResult.second);
   }
 

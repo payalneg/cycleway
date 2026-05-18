@@ -16,8 +16,6 @@ namespace tracking
 {
 ArchivalReporter::ArchivalReporter(std::string const & host)
   : m_archiveBicycle(kItemsForDump, kMinDelaySecondsBicycle)
-  , m_archivePedestrian(kItemsForDump, kMinDelaySecondsPedestrian)
-  , m_archiveCar(kItemsForDump, kMinDelaySecondsCar)
   , m_manager(host)
   , m_isAlive(true)
   , m_threadDump([this] { Run(); })
@@ -65,36 +63,16 @@ void ArchivalReporter::Insert(routing::RouterType const & trackType, location::G
   if (info.m_horizontalAccuracy > kRequiredHorizontalAccuracyM)
     return;
 
-  switch (trackType)
-  {
-  case routing::RouterType::Vehicle:
-  {
-    if (!m_archiveCar.Add(info, speedGroup))
-      return;
-    break;
-  }
-  case routing::RouterType::Bicycle:
-  {
-    if (!m_archiveBicycle.Add(info))
-      return;
-    break;
-  }
-  case routing::RouterType::Pedestrian:
-  {
-    if (!m_archivePedestrian.Add(info))
-      return;
-    break;
-  }
-  default: UNREACHABLE();
-  }
+  UNUSED_VALUE(speedGroup);
+  CHECK_EQUAL(trackType, routing::RouterType::Bicycle, ());
+  if (!m_archiveBicycle.Add(info))
+    return;
 
   DumpToDisk();
 }
 
 void ArchivalReporter::DumpToDisk(bool dumpAnyway)
 {
-  m_manager.Dump(m_archiveCar, routing::RouterType::Vehicle, dumpAnyway);
   m_manager.Dump(m_archiveBicycle, routing::RouterType::Bicycle, dumpAnyway);
-  m_manager.Dump(m_archivePedestrian, routing::RouterType::Pedestrian, dumpAnyway);
 }
 }  // namespace tracking

@@ -167,11 +167,7 @@ set(SRC
   traffic_stash.hpp
   transit_graph.cpp
   transit_graph.hpp
-  transit_graph_loader.cpp
-  transit_graph_loader.hpp
   transit_info.hpp
-  transit_world_graph.cpp
-  transit_world_graph.hpp
   turn_candidate.hpp
   turns.cpp
   turns.hpp

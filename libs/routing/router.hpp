@@ -31,12 +31,7 @@ struct EdgeProj
 /// Routing engine type.
 enum class RouterType
 {
-  // @TODO It's necessary to rename Vehicle value to Car.
-  Vehicle = 0,  /// For Car routing.
-  Pedestrian,   /// For A star pedestrian routing.
-  Bicycle,      /// For A star bicycle routing.
-  Transit,      /// For A star pedestrian + transit routing.
-  Ruler,        /// For simple straight line router.
+  Bicycle = 0,  /// For A star bicycle routing.
   Count         /// Number of router types.
 };
 

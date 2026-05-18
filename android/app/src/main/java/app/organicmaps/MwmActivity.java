@@ -225,6 +225,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @NonNull
   private DisplayManager mDisplayManager;
 
+  @Nullable
+  private ActivityResultLauncher<String[]> mBlePermissionRequest;
+
   ManageRouteBottomSheet mManageRouteBottomSheet;
 
   private boolean mRemoveDisplayListener = true;
@@ -536,6 +539,11 @@ public class MwmActivity extends BaseMwmFragmentActivity
                                                                    this::onPostNotificationPermissionResult);
     mPowerSaveSettings =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onPowerSaveResult);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+    {
+      mBlePermissionRequest = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                                                        granted -> maybeStartBleStreaming(false));
+    }
 
     mShareLauncher = SharingUtils.RegisterLauncher(this);
 
@@ -1093,6 +1101,52 @@ public class MwmActivity extends BaseMwmFragmentActivity
     refreshLightStatusBar();
 
     MwmApplication.from(this).getSensorHelper().addListener(this);
+    maybeStartBleStreaming(true);
+  }
+
+  private void maybeStartBleStreaming(boolean requestPermissionsIfNeeded)
+  {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+      return;
+    final android.content.SharedPreferences prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this);
+    if (!prefs.getBoolean(getString(R.string.pref_ble_stream), false))
+      return;
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+    {
+      final String[] perms = {android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_ADVERTISE};
+      boolean allGranted = true;
+      for (String p : perms)
+      {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, p)
+            != android.content.pm.PackageManager.PERMISSION_GRANTED)
+        {
+          allGranted = false;
+          break;
+        }
+      }
+      if (!allGranted)
+      {
+        if (requestPermissionsIfNeeded && mBlePermissionRequest != null)
+          mBlePermissionRequest.launch(perms);
+        return;
+      }
+    }
+    final app.organicmaps.ble.BleMapStreamer streamer = MwmApplication.from(this).getBleMapStreamer();
+    if (streamer == null) return;
+    final android.view.View mapView = findViewById(R.id.map);
+    if (!(mapView instanceof android.view.SurfaceView)) return;
+    if (!streamer.start())
+      return;
+    streamer.bindSurface((android.view.SurfaceView) mapView);
+  }
+
+  private void stopBleStreaming()
+  {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+      return;
+    final app.organicmaps.ble.BleMapStreamer streamer = MwmApplication.from(this).getBleMapStreamer();
+    if (streamer != null)
+      streamer.unbindSurface();
   }
 
   @Override
@@ -1110,6 +1164,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     MwmApplication.from(this).getSensorHelper().removeListener(this);
     dismissLocationErrorDialog();
     dismissAlertDialog();
+    stopBleStreaming();
     super.onPause();
   }
 
@@ -1160,6 +1215,17 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mPostNotificationPermissionRequest = null;
     mPowerSaveSettings.unregister();
     mPowerSaveSettings = null;
+    if (mBlePermissionRequest != null)
+    {
+      mBlePermissionRequest.unregister();
+      mBlePermissionRequest = null;
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+    {
+      final app.organicmaps.ble.BleMapStreamer streamer = MwmApplication.from(this).getBleMapStreamer();
+      if (streamer != null && !isChangingConfigurations())
+        streamer.stop();
+    }
     if (mRemoveDisplayListener && !isChangingConfigurations())
       mDisplayManager.removeListener(DisplayType.Device);
   }

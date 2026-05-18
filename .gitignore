@@ -192,3 +192,4 @@ iphone/metadata/**/keywords.txt
 
 # clangd cache
 .cache/clangd/
+bikemaps-release*.jks

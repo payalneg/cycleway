@@ -5,9 +5,6 @@
 #include "routing/base/routing_result.hpp"
 #include "routing/geometry.hpp"
 #include "routing/routing_helpers.hpp"
-#include "routing/transit_world_graph.hpp"
-
-#include "transit/transit_version.hpp"
 
 #include "base/assert.hpp"
 #include "base/math.hpp"
@@ -122,22 +119,6 @@ void TestIndexGraphLoader::Clear()
 }
 
 void TestIndexGraphLoader::AddGraph(NumMwmId mwmId, unique_ptr<IndexGraph> graph)
-{
-  routing_test::AddGraph(m_graphs, mwmId, std::move(graph));
-}
-
-// TestTransitGraphLoader ----------------------------------------------------------------------------
-TransitGraph & TestTransitGraphLoader::GetTransitGraph(NumMwmId mwmId, IndexGraph &)
-{
-  return GetGraph(m_graphs, mwmId);
-}
-
-void TestTransitGraphLoader::Clear()
-{
-  m_graphs.clear();
-}
-
-void TestTransitGraphLoader::AddGraph(NumMwmId mwmId, unique_ptr<TransitGraph> graph)
 {
   routing_test::AddGraph(m_graphs, mwmId, std::move(graph));
 }
@@ -464,28 +445,6 @@ unique_ptr<SingleVehicleWorldGraph> BuildWorldGraph(unique_ptr<ZeroGeometryLoade
   indexLoader->AddGraph(kTestNumMwmId, std::move(graph));
   return make_unique<SingleVehicleWorldGraph>(nullptr /* crossMwmGraph */, std::move(indexLoader), estimator,
                                               MwmHierarchyHandler());
-}
-
-unique_ptr<TransitWorldGraph> BuildWorldGraph(unique_ptr<TestGeometryLoader> geometryLoader,
-                                              shared_ptr<EdgeEstimator> estimator, vector<Joint> const & joints,
-                                              routing::transit::GraphData const & transitData)
-{
-  auto indexGraph = make_unique<IndexGraph>(make_shared<Geometry>(std::move(geometryLoader)), estimator);
-  indexGraph->Import(joints);
-
-  auto transitGraph = make_unique<TransitGraph>(::transit::TransitVersion::OnlySubway, kTestNumMwmId, estimator);
-  TransitGraph::Endings gateEndings;
-  MakeGateEndings(transitData.GetGates(), kTestNumMwmId, *indexGraph, gateEndings);
-  transitGraph->Fill(transitData, gateEndings);
-
-  auto indexLoader = make_unique<TestIndexGraphLoader>();
-  indexLoader->AddGraph(kTestNumMwmId, std::move(indexGraph));
-
-  auto transitLoader = make_unique<TestTransitGraphLoader>();
-  transitLoader->AddGraph(kTestNumMwmId, std::move(transitGraph));
-
-  return make_unique<TransitWorldGraph>(nullptr /* crossMwmGraph */, std::move(indexLoader), std::move(transitLoader),
-                                        estimator);
 }
 
 AlgorithmForWorldGraph::Result CalculateRoute(IndexGraphStarter & starter, vector<Segment> & roadPoints,

@@ -205,17 +205,11 @@ bool ParseTrackFile(unzip::File & zipReader, Track & trackData) noexcept
     return false;
   }
 
-  bool result = false;
-  if (archiveInfo.m_trackType == routing::RouterType::Vehicle)
-  {
-    result = ReadTrackFromArchive<ReaderSource<MemReaderWithExceptions>, tracking::PacketCar>(fileData.data(), dataSize,
-                                                                                              trackData);
-  }
-  else
-  {
-    result = ReadTrackFromArchive<ReaderSource<MemReaderWithExceptions>, tracking::Packet>(fileData.data(), dataSize,
-                                                                                           trackData);
-  }
+  // Bicycle-only fork: all archived tracks use the non-car Packet format.
+  UNUSED_VALUE(archiveInfo);
+  bool const result =
+      ReadTrackFromArchive<ReaderSource<MemReaderWithExceptions>, tracking::Packet>(fileData.data(), dataSize,
+                                                                                    trackData);
 
   if (unzip::CloseCurrentFile(zipReader) != unzip::Code::Ok)
   {
