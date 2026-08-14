@@ -19,7 +19,7 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ProcessLifecycleOwner;
 import androidx.preference.PreferenceManager;
 import app.organicmaps.background.OsmUploadWork;
-import app.organicmaps.ble.BleMapStreamer;
+import app.organicmaps.ble.BleMapSender;
 import app.organicmaps.downloader.DownloaderNotifier;
 import app.organicmaps.location.TrackRecordingService;
 import app.organicmaps.routing.NavigationService;
@@ -98,16 +98,17 @@ public class MwmApplication extends Application implements Application.ActivityL
   }
 
   @Nullable
-  private BleMapStreamer mBleMapStreamer;
+  private BleMapSender mBleMapSender;
 
+  /** Lazy singleton BLE sender used to push the pre-rendered map bundle to the device. */
   @Nullable
-  public BleMapStreamer getBleMapStreamer()
+  public BleMapSender getBleMapSender()
   {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
       return null;
-    if (mBleMapStreamer == null)
-      mBleMapStreamer = new BleMapStreamer(getApplicationContext());
-    return mBleMapStreamer;
+    if (mBleMapSender == null)
+      mBleMapSender = new BleMapSender(getApplicationContext());
+    return mBleMapSender;
   }
 
   @NonNull

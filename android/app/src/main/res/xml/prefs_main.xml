@@ -43,13 +43,6 @@
       android:summary="@string/pref_zoom_summary"
       android:order="2" />
     <SwitchPreferenceCompat
-      android:key="@string/pref_ble_stream"
-      android:title="@string/pref_ble_stream_title"
-      app:singleLineTitle="false"
-      android:summary="@string/pref_ble_stream_summary"
-      android:defaultValue="false"
-      android:order="2" />
-    <SwitchPreferenceCompat
       android:key="@string/pref_3d_buildings"
       android:title="@string/pref_map_3d_buildings_title"
       app:singleLineTitle="false"

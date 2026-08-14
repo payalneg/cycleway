@@ -111,4 +111,11 @@
           android:text="@string/save"/>
     </LinearLayout>
 
+    <Button
+      android:id="@+id/btn__send_to_device"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      style="@style/MwmWidget.Button"
+      android:text="@string/send_map_to_device"/>
+
 </LinearLayout>

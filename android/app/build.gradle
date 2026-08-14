@@ -292,11 +292,11 @@ def allowedPermissions = [
     "name='android.permission.POST_NOTIFICATIONS'",
     // wake lock
     "name='android.permission.WAKE_LOCK'",
-    // BLE peripheral (map frame streaming)
+    // BLE central (map frame streaming to SuperVESCDisplay)
     "name='android.permission.BLUETOOTH' maxSdkVersion='30'",
     "name='android.permission.BLUETOOTH_ADMIN' maxSdkVersion='30'",
     "name='android.permission.BLUETOOTH_CONNECT'",
-    "name='android.permission.BLUETOOTH_ADVERTISE'",
+    "name='android.permission.BLUETOOTH_SCAN' usesPermissionFlags='neverForLocation'",
     // Android Auto
     "name='androidx.car.app.NAVIGATION_TEMPLATES'",
     "name='androidx.car.app.ACCESS_SURFACE'",

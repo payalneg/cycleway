@@ -48,11 +48,15 @@
   //-->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-  <!-- BLE peripheral (Cycleway map-frame streaming) -->
+  <!-- BLE central (Cycleway map-frame streaming to SuperVESCDisplay) -->
   <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
   <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+  <!-- API 31+ runtime perms. neverForLocation: we filter by device name, never derive location. -->
+  <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+                   android:usesPermissionFlags="neverForLocation"
+                   tools:targetApi="s" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-  <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+  <!-- ACCESS_FINE_LOCATION is also required for BLE scan on API 30 and below, already declared above. -->
   <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
   <queries>

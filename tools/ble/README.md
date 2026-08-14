@@ -1,86 +1,29 @@
-# Cycleway BLE map-frame streaming — test harness
+# Cycleway BLE — map bundle to device
 
-The Cycleway Android app can advertise a BLE GATT service that pushes
-JPEG/PNG snapshots of the current map view to a connected central
-(intended for DIY ESP32-based bike computers).
+The Cycleway app sends a **pre-rendered map bundle** (manifest, route overview, corridor tiles,
+route polyline) plus live position updates to an ESP32 bike-computer display over BLE. The phone is
+the **GATT central**; the ESP32 ("SuperVESCDisplay") is the **peripheral**.
 
-This directory contains a macOS test client that connects to the phone,
-subscribes to the FRAME characteristic and saves each completed frame
-to disk.
+> The previous *live map-frame streaming* harness in this directory is **obsolete** — the protocol
+> changed (6-byte chunk header, typed messages, one-shot bundle). See the firmware contract below.
 
-## Protocol
+## The protocol / firmware contract
 
-| Role            | UUID                                       | Properties           |
-| --------------- | ------------------------------------------ | -------------------- |
-| Service         | `0000b13e-0000-1000-8000-00805f9b34fb`     | advertised           |
-| FRAME           | `0000b13f-0000-1000-8000-00805f9b34fb`     | NOTIFY               |
-| CONTROL         | `0000b140-0000-1000-8000-00805f9b34fb`     | WRITE / WRITE_NO_RSP |
+**[ESP32_PERIPHERAL_SPEC.md](ESP32_PERIPHERAL_SPEC.md)** is the authoritative spec: GATT layout,
+chunk framing, all message bodies (MANIFEST / OVERVIEW / TILE / ROUTE / POSITION / END), reassembly,
+and slippy-tile math. Implement the ESP32 peripheral against that document.
 
-Each notification is one chunk:
+Android side (where the bundle is produced and sent):
+- `android/app/src/main/java/app/organicmaps/ble/BleProtocol.java` — wire constants & layout.
+- `BleMapSender.java` — BLE central: scan/connect/MTU/chunked writes.
+- `RouteCorridor.java` — route polyline → set of slippy tiles (+ margin).
+- `CorridorRenderer.java` — drives the map viewport + PixelCopy-captures each tile to JPEG.
+- `MapBundleSession.java` — orchestrates MANIFEST → OVERVIEW → TILE\* → ROUTE → END, then POSITION.
+- UI entry point: "Send map to device" button in the route plan panel (`altitude_chart_panel.xml`,
+  handled in `MwmActivity.onSendMapToDevice()`).
 
-```
-offset  size   field
-  0      1     frame_id        uint8, rolling 0..255
-  1      2     chunk_idx       uint16 LE, 0-based
-  3      2     total_chunks    uint16 LE
-  5     ...    raw JPEG / PNG bytes
-```
+## `ble_frame_receiver.py` (legacy)
 
-Receiver concatenates payloads by `chunk_idx`. When `frame_id` changes,
-any incomplete previous frame is dropped. Chunk payload size is
-`negotiatedMTU - 3 (ATT) - 5 (chunk header)` (≈ 239 B at MTU 247,
-15 B at default MTU 23).
-
-### CONTROL commands (ASCII)
-
-```
-START                  begin streaming
-STOP                   stop streaming
-RES <width> <height>   e.g.  RES 420 360
-INT <millis>           frame interval; clamped 250..60000
-FMT JPEG | PNG         compression format
-Q <0..100>             JPEG quality (default 75)
-```
-
-## Running the phone side
-
-1. Open Cycleway on the Android phone (debug or release build from this
-   tree).
-2. Settings → "Stream map frames over BLE" → ON.
-3. Grant the Nearby devices / Bluetooth runtime permission prompt on
-   Android 12+.
-4. Return to the map view (advertising/streaming starts when MwmActivity
-   resumes and there is at least one subscribed central).
-
-## Running the macOS receiver
-
-```bash
-pip install bleak pillow
-# optional, for the live --show window:
-pip install opencv-python numpy
-
-python3 tools/ble/ble_frame_receiver.py
-python3 tools/ble/ble_frame_receiver.py --show
-python3 tools/ble/ble_frame_receiver.py --res 420 360 --interval 2000 --fmt JPEG --quality 70
-```
-
-By default it scans for service UUID `0000b13e-…` (advertised name
-`Cycleway`), connects, sends `START`, and writes complete frames to
-`./ble_frames/frame_NNNNN.jpg` while printing chunk-arrival stats.
-
-`Ctrl+C` sends `STOP` and disconnects cleanly.
-
-## Troubleshooting
-
-* **No peripheral found during scan** — on the phone: confirm Bluetooth
-  is on, the BLE toggle is enabled in Settings, the map view is in the
-  foreground, runtime permissions are granted. On macOS: System Settings
-  → Privacy & Security → Bluetooth → allow Terminal / your IDE.
-* **`org.bluez … not paired` (Linux only)** — unrelated; this harness is
-  macOS-focused but works on Linux too.
-* **Chunks arriving but no frame finishes** — likely the central is
-  dropping notifications. Try a larger MTU or a shorter `INT`
-  (longer-spaced frames have time to drain in between).
-* **`PixelCopy failed: 1`** — Android wouldn't render to bitmap. Usually
-  means the map view is not yet attached / surface invalid; restart the
-  activity.
+This script implemented the old live-streaming central and **does not match the current protocol**.
+Kept only for reference until a peripheral-side simulator or a bundle dump tool replaces it. For
+end-to-end testing use a real ESP32 peripheral built from the spec, or `nRF Connect` to inspect GATT.

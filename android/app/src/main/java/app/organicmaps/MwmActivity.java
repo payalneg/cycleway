@@ -225,8 +225,25 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @NonNull
   private DisplayManager mDisplayManager;
 
+  // --- "Send map to device" (BLE map bundle) ---
   @Nullable
-  private ActivityResultLauncher<String[]> mBlePermissionRequest;
+  private ActivityResultLauncher<String[]> mBleSendPermissionRequest;
+  @Nullable
+  private app.organicmaps.ble.MapBundleSession mMapBundleSession;
+  @Nullable
+  private app.organicmaps.ble.CorridorRenderer mPreviewRenderer;
+  // Route polyline of the last bundle sent, used to feed live POSITION updates to the device.
+  @Nullable
+  private double[] mDeviceRouteLats;
+  @Nullable
+  private double[] mDeviceRouteLons;
+  private long mLastPositionSentMs;
+  private static final int SEND_MAP_ZOOM = 15;
+  private static final int SEND_MAP_TILE_MARGIN = 1;
+  private static final int SEND_MAP_TILE_SIZE = 256;
+  private static final int SEND_MAP_OVERVIEW_W = 800;
+  private static final int SEND_MAP_OVERVIEW_H = 480;
+  private static final long SEND_MAP_POSITION_MIN_INTERVAL_MS = 1000;
 
   ManageRouteBottomSheet mManageRouteBottomSheet;
 
@@ -540,10 +557,8 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mPowerSaveSettings =
         registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onPowerSaveResult);
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-    {
-      mBlePermissionRequest = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
-                                                        granted -> maybeStartBleStreaming(false));
-    }
+      mBleSendPermissionRequest = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(),
+                                                            this::onBleSendPermissionResult);
 
     mShareLauncher = SharingUtils.RegisterLauncher(this);
 
@@ -1101,52 +1116,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     refreshLightStatusBar();
 
     MwmApplication.from(this).getSensorHelper().addListener(this);
-    maybeStartBleStreaming(true);
-  }
-
-  private void maybeStartBleStreaming(boolean requestPermissionsIfNeeded)
-  {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
-      return;
-    final android.content.SharedPreferences prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this);
-    if (!prefs.getBoolean(getString(R.string.pref_ble_stream), false))
-      return;
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-    {
-      final String[] perms = {android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_ADVERTISE};
-      boolean allGranted = true;
-      for (String p : perms)
-      {
-        if (androidx.core.content.ContextCompat.checkSelfPermission(this, p)
-            != android.content.pm.PackageManager.PERMISSION_GRANTED)
-        {
-          allGranted = false;
-          break;
-        }
-      }
-      if (!allGranted)
-      {
-        if (requestPermissionsIfNeeded && mBlePermissionRequest != null)
-          mBlePermissionRequest.launch(perms);
-        return;
-      }
-    }
-    final app.organicmaps.ble.BleMapStreamer streamer = MwmApplication.from(this).getBleMapStreamer();
-    if (streamer == null) return;
-    final android.view.View mapView = findViewById(R.id.map);
-    if (!(mapView instanceof android.view.SurfaceView)) return;
-    if (!streamer.start())
-      return;
-    streamer.bindSurface((android.view.SurfaceView) mapView);
-  }
-
-  private void stopBleStreaming()
-  {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
-      return;
-    final app.organicmaps.ble.BleMapStreamer streamer = MwmApplication.from(this).getBleMapStreamer();
-    if (streamer != null)
-      streamer.unbindSurface();
   }
 
   @Override
@@ -1164,7 +1133,6 @@ public class MwmActivity extends BaseMwmFragmentActivity
     MwmApplication.from(this).getSensorHelper().removeListener(this);
     dismissLocationErrorDialog();
     dismissAlertDialog();
-    stopBleStreaming();
     super.onPause();
   }
 
@@ -1179,7 +1147,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
     LocationState.nativeSetListener(this);
     MwmApplication.from(this).getLocationHelper().addListener(this);
     mSearchController.attach(this);
-    Utils.keepScreenOn(Config.isKeepScreenOnEnabled() || RoutingController.get().isNavigating(), getWindow());
+    Utils.keepScreenOn(shouldKeepScreenOn(), getWindow());
+  }
+
+  private boolean shouldKeepScreenOn()
+  {
+    return Config.isKeepScreenOnEnabled() || RoutingController.get().isNavigating();
   }
 
   @Override
@@ -1215,16 +1188,26 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mPostNotificationPermissionRequest = null;
     mPowerSaveSettings.unregister();
     mPowerSaveSettings = null;
-    if (mBlePermissionRequest != null)
+    if (mBleSendPermissionRequest != null)
     {
-      mBlePermissionRequest.unregister();
-      mBlePermissionRequest = null;
+      mBleSendPermissionRequest.unregister();
+      mBleSendPermissionRequest = null;
     }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isChangingConfigurations())
     {
-      final app.organicmaps.ble.BleMapStreamer streamer = MwmApplication.from(this).getBleMapStreamer();
-      if (streamer != null && !isChangingConfigurations())
-        streamer.stop();
+      if (mMapBundleSession != null)
+      {
+        mMapBundleSession.cancel();
+        mMapBundleSession = null;
+      }
+      if (mPreviewRenderer != null)
+      {
+        mPreviewRenderer.cancel();
+        mPreviewRenderer = null;
+      }
+      final app.organicmaps.ble.BleMapSender sender = MwmApplication.from(this).getBleMapSender();
+      if (sender != null)
+        sender.stop();
     }
     if (mRemoveDisplayListener && !isChangingConfigurations())
       mDisplayManager.removeListener(DisplayType.Device);
@@ -1646,7 +1629,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mMapButtonsViewModel.setSearchOption(null);
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.regular);
     refreshLightStatusBar();
-    Utils.keepScreenOn(Config.isKeepScreenOnEnabled(), getWindow());
+    Utils.keepScreenOn(shouldKeepScreenOn(), getWindow());
   }
 
   @Override
@@ -1885,6 +1868,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onLocationUpdated(@NonNull Location location)
   {
     dismissLocationErrorDialog();
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+      sendPositionToDevice(location);
 
     final RoutingController routing = RoutingController.get();
     if (!routing.isNavigating())
@@ -2167,6 +2153,318 @@ public class MwmActivity extends BaseMwmFragmentActivity
     mManageRouteBottomSheet = new ManageRouteBottomSheet();
     mManageRouteBottomSheet.setCancelable(false);
     mManageRouteBottomSheet.show(getSupportFragmentManager(), "ManageRouteBottomSheet");
+  }
+
+  @Override
+  public void onSendMapToDevice()
+  {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+      return;
+    if (!RoutingController.get().isBuilt())
+    {
+      Toast.makeText(this, R.string.send_map_no_route, Toast.LENGTH_SHORT).show();
+      return;
+    }
+    // Android 12+ runtime BLE permissions; if missing, request and retry on grant.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasBleSendPermissions())
+    {
+      if (mBleSendPermissionRequest != null)
+        mBleSendPermissionRequest.launch(
+            new String[] {android.Manifest.permission.BLUETOOTH_CONNECT, android.Manifest.permission.BLUETOOTH_SCAN});
+      return;
+    }
+    startMapBundleSend();
+  }
+
+  private boolean hasBleSendPermissions()
+  {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
+      return true;
+    return androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_CONNECT)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED
+        && androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.BLUETOOTH_SCAN)
+            == android.content.pm.PackageManager.PERMISSION_GRANTED;
+  }
+
+  private void onBleSendPermissionResult(@NonNull java.util.Map<String, Boolean> granted)
+  {
+    boolean all = true;
+    for (Boolean g : granted.values())
+      all &= Boolean.TRUE.equals(g);
+    if (all)
+      startMapBundleSend();
+    else
+      Toast.makeText(this, R.string.send_map_ble_unavailable, Toast.LENGTH_SHORT).show();
+  }
+
+  @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+  private void startMapBundleSend()
+  {
+    final app.organicmaps.sdk.routing.JunctionInfo[] pts = Framework.nativeGetRouteJunctionPoints(15.0);
+    if (pts == null || pts.length == 0)
+    {
+      Toast.makeText(this, R.string.send_map_no_route, Toast.LENGTH_SHORT).show();
+      return;
+    }
+    final android.view.View mapView = findViewById(R.id.map);
+    if (!(mapView instanceof android.view.SurfaceView))
+      return;
+    final app.organicmaps.ble.BleMapSender sender = MwmApplication.from(this).getBleMapSender();
+    if (sender == null)
+    {
+      Toast.makeText(this, R.string.send_map_ble_unavailable, Toast.LENGTH_SHORT).show();
+      return;
+    }
+
+    final double[] lats = new double[pts.length];
+    final double[] lons = new double[pts.length];
+    for (int i = 0; i < pts.length; i++)
+    {
+      lats[i] = pts[i].mLat;
+      lons[i] = pts[i].mLon;
+    }
+    // Remember the polyline so onLocationUpdated() can push live POSITION updates to the device.
+    mDeviceRouteLats = lats;
+    mDeviceRouteLons = lons;
+
+    if (mMapBundleSession != null)
+      mMapBundleSession.cancel();
+
+    Toast.makeText(this, R.string.send_map_to_device, Toast.LENGTH_SHORT).show();
+    mMapBundleSession = new app.organicmaps.ble.MapBundleSession(
+        sender, (android.view.SurfaceView) mapView, lats, lons,
+        SEND_MAP_ZOOM, SEND_MAP_TILE_MARGIN, SEND_MAP_TILE_SIZE, SEND_MAP_OVERVIEW_W, SEND_MAP_OVERVIEW_H,
+        new app.organicmaps.ble.MapBundleSession.ProgressListener() {
+          @Override
+          public void onProgress(int tilesDone, int tilesTotal)
+          {
+            // Keep the renderer's surface alive while sending.
+            Utils.keepScreenOn(true, getWindow());
+          }
+
+          @Override
+          public void onDone()
+          {
+            Utils.keepScreenOn(shouldKeepScreenOn(), getWindow());
+            Toast.makeText(MwmActivity.this, R.string.send_map_done, Toast.LENGTH_SHORT).show();
+          }
+
+          @Override
+          public void onFailed(@NonNull String reason)
+          {
+            Utils.keepScreenOn(shouldKeepScreenOn(), getWindow());
+            Toast.makeText(MwmActivity.this, R.string.send_map_ble_unavailable, Toast.LENGTH_LONG).show();
+          }
+        });
+    mMapBundleSession.start();
+  }
+
+  private boolean mSimulatingRide;
+
+  @Override
+  public void onSimulateRide()
+  {
+    final app.organicmaps.sdk.location.LocationHelper lh = MwmApplication.from(this).getLocationHelper();
+    if (mSimulatingRide)
+    {
+      try { lh.stopNavigationSimulation(); } catch (Throwable ignored) {}
+      mSimulatingRide = false;
+      Toast.makeText(this, "Ride simulation stopped", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    if (!RoutingController.get().isBuilt())
+    {
+      Toast.makeText(this, R.string.send_map_no_route, Toast.LENGTH_SHORT).show();
+      return;
+    }
+    // ~50 km/h at the simulator's 1 s tick (13.9 m between points).
+    final app.organicmaps.sdk.routing.JunctionInfo[] pts = Framework.nativeGetRouteJunctionPoints(13.9);
+    if (pts == null || pts.length == 0)
+    {
+      Toast.makeText(this, R.string.send_map_no_route, Toast.LENGTH_SHORT).show();
+      return;
+    }
+    android.util.Log.i("RideSim", "start navigation + simulate, points=" + pts.length);
+    if (RoutingController.get().isPlanning())
+      RoutingController.get().start();
+    mSimulatingRide = true;
+    // Let navigation kick in, then feed simulated locations along the route.
+    new android.os.Handler(getMainLooper()).postDelayed(() -> {
+      if (mSimulatingRide)
+        lh.startNavigationSimulation(pts);
+    }, 800);
+    Toast.makeText(this, "Riding the route… (long-press Start again to stop)", Toast.LENGTH_LONG).show();
+  }
+
+  @Override
+  public void onPreviewMapToDevice()
+  {
+    android.util.Log.i("MapBundlePreview", "onPreviewMapToDevice: sdk=" + Build.VERSION.SDK_INT
+        + " built=" + RoutingController.get().isBuilt());
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+      return;
+    if (!RoutingController.get().isBuilt())
+    {
+      Toast.makeText(this, R.string.send_map_no_route, Toast.LENGTH_SHORT).show();
+      return;
+    }
+    final app.organicmaps.sdk.routing.JunctionInfo[] pts = Framework.nativeGetRouteJunctionPoints(15.0);
+    android.util.Log.i("MapBundlePreview", "junction points: " + (pts == null ? "null" : pts.length));
+    if (pts == null || pts.length == 0)
+    {
+      Toast.makeText(this, R.string.send_map_no_route, Toast.LENGTH_SHORT).show();
+      return;
+    }
+    final android.view.View mapView = findViewById(R.id.map);
+    android.util.Log.i("MapBundlePreview", "mapView=" + mapView + " isSurfaceView=" + (mapView instanceof android.view.SurfaceView));
+    if (!(mapView instanceof android.view.SurfaceView))
+      return;
+
+    final double[] lats = new double[pts.length];
+    final double[] lons = new double[pts.length];
+    double minLat = Double.MAX_VALUE, minLon = Double.MAX_VALUE, maxLat = -Double.MAX_VALUE, maxLon = -Double.MAX_VALUE;
+    for (int i = 0; i < pts.length; i++)
+    {
+      lats[i] = pts[i].mLat;
+      lons[i] = pts[i].mLon;
+      minLat = Math.min(minLat, lats[i]);
+      maxLat = Math.max(maxLat, lats[i]);
+      minLon = Math.min(minLon, lons[i]);
+      maxLon = Math.max(maxLon, lons[i]);
+    }
+    final double[] bounds = {minLat, minLon, maxLat, maxLon};
+
+    final app.organicmaps.ble.RouteCorridor corridor =
+        app.organicmaps.ble.RouteCorridor.build(lats, lons, SEND_MAP_ZOOM, SEND_MAP_TILE_MARGIN);
+    final java.io.File dir = new java.io.File(getExternalFilesDir(null), "map_bundle");
+    android.util.Log.i("MapBundlePreview", "corridor tiles=" + corridor.tileCount() + " dir=" + dir.getAbsolutePath());
+    final app.organicmaps.ble.MapBundlePreview preview = new app.organicmaps.ble.MapBundlePreview(dir, corridor);
+
+    Toast.makeText(this, "Preview: rendering " + corridor.tileCount() + " tiles…", Toast.LENGTH_SHORT).show();
+    Utils.keepScreenOn(true, getWindow());
+
+    if (mPreviewRenderer != null)
+      mPreviewRenderer.cancel();
+    mPreviewRenderer = new app.organicmaps.ble.CorridorRenderer(
+        (android.view.SurfaceView) mapView, corridor, bounds,
+        SEND_MAP_OVERVIEW_W, SEND_MAP_OVERVIEW_H, SEND_MAP_TILE_SIZE,
+        new app.organicmaps.ble.CorridorRenderer.Callback() {
+          @Override
+          public void onOverviewRendered(@Nullable byte[] jpeg, @NonNull double[] boundsLatLon)
+          {
+            if (jpeg != null) preview.onOverview(jpeg);
+          }
+
+          @Override
+          public void onTileRendered(int index, @NonNull app.organicmaps.ble.RouteCorridor.Tile tile,
+                                     @Nullable byte[] jpeg)
+          {
+            if (jpeg != null) preview.onTile(tile, jpeg);
+          }
+
+          @Override
+          public void onComplete()
+          {
+            Utils.keepScreenOn(shouldKeepScreenOn(), getWindow());
+            showMapBundlePreviewDialog(preview);
+          }
+        });
+    mPreviewRenderer.start();
+  }
+
+  private void showMapBundlePreviewDialog(@NonNull app.organicmaps.ble.MapBundlePreview preview)
+  {
+    if (isFinishing() || isDestroyed())
+      return;
+    final int pad = (int) (12 * getResources().getDisplayMetrics().density);
+
+    final android.widget.LinearLayout content = new android.widget.LinearLayout(this);
+    content.setOrientation(android.widget.LinearLayout.VERTICAL);
+    content.setPadding(pad, pad, pad, pad);
+
+    final android.widget.TextView info = new android.widget.TextView(this);
+    info.setText("Tiles: " + preview.tilesWritten() + "\nSaved to:\n" + preview.dirPath());
+    content.addView(info);
+
+    if (preview.getOverview() != null)
+    {
+      final android.widget.TextView l = new android.widget.TextView(this);
+      l.setText("\nRoute overview:");
+      content.addView(l);
+      final android.widget.ImageView iv = new android.widget.ImageView(this);
+      iv.setAdjustViewBounds(true);
+      iv.setImageBitmap(preview.getOverview());
+      content.addView(iv, new android.widget.LinearLayout.LayoutParams(
+          android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+          android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    if (preview.getMosaic() != null)
+    {
+      final android.widget.TextView l = new android.widget.TextView(this);
+      l.setText("\nCorridor mosaic:");
+      content.addView(l);
+      final android.widget.ImageView iv = new android.widget.ImageView(this);
+      iv.setImageBitmap(preview.getMosaic());
+      final android.widget.HorizontalScrollView h = new android.widget.HorizontalScrollView(this);
+      h.addView(iv);
+      content.addView(h);
+    }
+
+    final android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+    scroll.addView(content);
+
+    new android.app.AlertDialog.Builder(this)
+        .setTitle("Map bundle preview")
+        .setView(scroll)
+        .setPositiveButton(android.R.string.ok, null)
+        .show();
+  }
+
+  /** Push a compact POSITION packet to the device, throttled. Called from onLocationUpdated(). */
+  @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+  private void sendPositionToDevice(@NonNull Location location)
+  {
+    final double[] lats = mDeviceRouteLats, lons = mDeviceRouteLons;
+    if (lats == null || lons == null)
+      return;
+    final app.organicmaps.ble.BleMapSender sender = MwmApplication.from(this).getBleMapSender();
+    if (sender == null || !sender.isReady())
+      return;
+    final long now = System.currentTimeMillis();
+    if (now - mLastPositionSentMs < SEND_MAP_POSITION_MIN_INTERVAL_MS)
+      return;
+    mLastPositionSentMs = now;
+
+    final double lat = location.getLatitude(), lon = location.getLongitude();
+    final int nearest = nearestRouteIndex(lat, lon, lats, lons);
+    final int heading = location.hasBearing() ? (int) Math.round(location.getBearing() * 100.0) % 36000 : 0xFFFF;
+
+    final java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(13).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    b.putInt((int) Math.round(lat * app.organicmaps.ble.BleProtocol.COORD_SCALE));
+    b.putInt((int) Math.round(lon * app.organicmaps.ble.BleProtocol.COORD_SCALE));
+    b.putShort((short) heading);
+    b.putShort((short) Math.min(0xFFFF, nearest));
+    b.put((byte) 0); // flags
+    sender.sendMessage(app.organicmaps.ble.BleProtocol.MSG_POSITION, b.array());
+  }
+
+  private static int nearestRouteIndex(double lat, double lon, @NonNull double[] lats, @NonNull double[] lons)
+  {
+    int best = 0;
+    double bestD = Double.MAX_VALUE;
+    final int n = Math.min(lats.length, lons.length);
+    for (int i = 0; i < n; i++)
+    {
+      final double dLat = lats[i] - lat, dLon = lons[i] - lon;
+      final double d = dLat * dLat + dLon * dLon;
+      if (d < bestD)
+      {
+        bestD = d;
+        best = i;
+      }
+    }
+    return best;
   }
 
   private boolean requestBatterySaverPermission()

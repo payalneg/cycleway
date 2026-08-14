@@ -30,8 +30,7 @@ public final class MapFrameCapturer
 
   private int mTargetWidth = 420;
   private int mTargetHeight = 360;
-  private long mIntervalMs = 3000;
-  private int mJpegQuality = 75;
+  private int mJpegQuality = 80;
   private boolean mUsePng = false;
 
   private volatile boolean mRunning = false;
@@ -57,11 +56,11 @@ public final class MapFrameCapturer
     mScratch = null;
   }
 
-  public synchronized void setIntervalMs(long ms)
+  /** Trigger a single on-demand capture. Caller drives one capture per rendered viewport. */
+  public void captureNow()
   {
-    if (ms < 250) ms = 250;
-    if (ms > 60_000) ms = 60_000;
-    mIntervalMs = ms;
+    if (!mRunning) return;
+    mHandler.post(this::captureOnce);
   }
 
   public synchronized void setFormat(boolean usePng)
@@ -69,11 +68,10 @@ public final class MapFrameCapturer
     mUsePng = usePng;
   }
 
+  /** Enable captures. Does not auto-capture; the caller must invoke {@link #captureNow()}. */
   public void start()
   {
-    if (mRunning) return;
     mRunning = true;
-    mHandler.post(this::captureOnce);
   }
 
   public void stop()
@@ -86,6 +84,31 @@ public final class MapFrameCapturer
   {
     stop();
     mThread.quitSafely();
+  }
+
+  private static Rect computeCenterCropRect(int srcW, int srcH, int dstW, int dstH)
+  {
+    // Source aspect vs destination aspect — keep destination ratio, shrink source dimension that overflows.
+    final long srcWxDstH = (long) srcW * dstH;
+    final long srcHxDstW = (long) srcH * dstW;
+    int cropW, cropH;
+    if (srcWxDstH > srcHxDstW)
+    {
+      // Source is wider than destination — crop width.
+      cropH = srcH;
+      cropW = (int) (srcHxDstW / dstH);  // == srcH * dstW / dstH
+    }
+    else
+    {
+      // Source is taller (or equal) — crop height.
+      cropW = srcW;
+      cropH = (int) (srcWxDstH / dstW);  // == srcW * dstH / dstW
+    }
+    if (cropW < 1) cropW = 1;
+    if (cropH < 1) cropH = 1;
+    final int left = (srcW - cropW) / 2;
+    final int top  = (srcH - cropH) / 2;
+    return new Rect(left, top, left + cropW, top + cropH);
   }
 
   private void captureOnce()
@@ -104,7 +127,9 @@ public final class MapFrameCapturer
       mScratch = Bitmap.createBitmap(mTargetWidth, mTargetHeight, Bitmap.Config.ARGB_8888);
 
     final Bitmap dst = mScratch;
-    PixelCopy.request(mSurface, new Rect(0, 0, sw, sh), dst, copyResult -> {
+    // Center-crop the source to the destination aspect ratio so the scaled output isn't squished.
+    final Rect srcRect = computeCenterCropRect(sw, sh, mTargetWidth, mTargetHeight);
+    PixelCopy.request(mSurface, srcRect, dst, copyResult -> {
       if (!mRunning) return;
       if (copyResult == PixelCopy.SUCCESS)
       {
@@ -126,8 +151,6 @@ public final class MapFrameCapturer
       {
         Log.w(TAG, "PixelCopy failed: " + copyResult);
       }
-      if (mRunning)
-        mHandler.postDelayed(this::captureOnce, mIntervalMs);
     }, mHandler);
   }
 }

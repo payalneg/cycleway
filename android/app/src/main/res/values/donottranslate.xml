@@ -9,9 +9,6 @@
   <string name="pref_munits" translatable="false">MeasurementUnits</string>
   <string name="pref_storage" translatable="false">Storage</string>
   <string name="pref_show_zoom_buttons" translatable="false">ZoomButtonsEnabled</string>
-  <string name="pref_ble_stream" translatable="false">BleMapStreamEnabled</string>
-  <string name="pref_ble_stream_title" translatable="false">Stream map frames over BLE</string>
-  <string name="pref_ble_stream_summary" translatable="false">Advertises a GATT service (UUID 0xB13E) that pushes JPEG snapshots of the map to a connected central. For DIY bike-computer displays.</string>
   <string name="pref_play_services" translatable="false">PlayServicesEnabled</string>
   <string name="pref_enable_logging" translatable="false">EnableLogging</string>
   <string name="pref_emulate_bad_external_storage" translatable="false">EmulateBadExternalStorage</string>
@@ -84,6 +81,13 @@
   <string name="placepage_behavior" translatable="false">com.google.android.material.bottomsheet.BottomSheetBehavior</string>
 
   <string name="car_notification_channel_name" translatable="false">Car</string>
+
+  <!-- "Send map to device" (BLE map bundle) -->
+  <string name="send_map_to_device" translatable="false">Send map to device</string>
+  <string name="send_map_progress" translatable="false">Sending map… %1$d / %2$d</string>
+  <string name="send_map_done" translatable="false">Map sent to device</string>
+  <string name="send_map_no_route" translatable="false">Plan a route first</string>
+  <string name="send_map_ble_unavailable" translatable="false">Bluetooth unavailable or permission denied</string>
 
   <string name="google_play_tts_link" translatable="false">https://play.google.com/store/apps/details?id=com.google.android.tts</string>
 

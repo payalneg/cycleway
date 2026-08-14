@@ -180,6 +180,17 @@ final class RoutingBottomMenuController implements View.OnClickListener
 
     Button saveButton = altitudeChartFrame.findViewById(R.id.btn__save);
     saveButton.setOnClickListener(this);
+
+    Button sendToDeviceButton = altitudeChartFrame.findViewById(R.id.btn__send_to_device);
+    if (sendToDeviceButton != null)
+    {
+      sendToDeviceButton.setOnClickListener(this);
+      // Long-press = debug preview of the bundle (render only, no BLE).
+      sendToDeviceButton.setOnLongClickListener(v -> {
+        mListener.onPreviewMapToDevice();
+        return true;
+      });
+    }
   }
 
   void showAltitudeChartAndRoutingDetails()
@@ -320,6 +331,12 @@ final class RoutingBottomMenuController implements View.OnClickListener
         // https://github.com/organicmaps/organicmaps/issues/6628
         if (mListener != null && RoutingController.get().isPlanning())
           mListener.onRoutingStart();
+      });
+      // Debug: long-press = start navigation and simulate riding along the route.
+      mStart.setOnLongClickListener(v -> {
+        if (mListener != null)
+          mListener.onSimulateRide();
+        return true;
       });
     }
 
@@ -492,6 +509,8 @@ final class RoutingBottomMenuController implements View.OnClickListener
     }
     else if (id == R.id.btn__manage_route)
       mListener.onManageRouteOpen();
+    else if (id == R.id.btn__send_to_device)
+      mListener.onSendMapToDevice();
     else if (id == R.id.btn__save)
     {
       // Clear elevation preview marker before saving.

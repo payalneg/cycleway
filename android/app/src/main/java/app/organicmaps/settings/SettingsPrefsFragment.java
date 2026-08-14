@@ -74,24 +74,6 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     initScreenSleepEnabledPrefsCallbacks();
     initShowOnLockScreenPrefsCallbacks();
     initNightNavigationPrefsCallbacks();
-    initBleStreamPrefsCallbacks();
-  }
-
-  private void initBleStreamPrefsCallbacks()
-  {
-    final androidx.preference.Preference pref = getPreference(getString(R.string.pref_ble_stream));
-    if (pref == null) return;
-    pref.setOnPreferenceChangeListener((p, newValue) -> {
-      final boolean enabled = Boolean.TRUE.equals(newValue);
-      if (!enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
-      {
-        final app.organicmaps.ble.BleMapStreamer s =
-            app.organicmaps.MwmApplication.from(requireContext()).getBleMapStreamer();
-        if (s != null) s.stop();
-      }
-      // Enabling takes effect on next MwmActivity.onResume() (it requests runtime permissions).
-      return true;
-    });
   }
 
   private void updateVoiceInstructionsPrefsSummary()

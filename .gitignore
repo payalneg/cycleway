@@ -194,3 +194,6 @@ iphone/metadata/**/keywords.txt
 .cache/clangd/
 cycleway-release*.jks
 bikemaps-release*.jks
+
+# Local debug dump of pre-rendered map bundle (adb pull target)
+tools/ble/preview_dump/
