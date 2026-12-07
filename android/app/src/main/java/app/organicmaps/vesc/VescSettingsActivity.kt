@@ -1,9 +1,13 @@
 package app.organicmaps.vesc
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -48,16 +52,26 @@ class VescSettingsActivity : AppCompatActivity() {
         sendNavigation.setOnCheckedChangeListener { _, checked ->
             VescSettings.get(this).sendNavigation = checked
         }
-        val picked = VescSettings.get(this).vehicle ?: VescVehicle.of(Router.get())
+        // The routing controller owns the profile: it is what the route screen
+        // checks and what native code remembers between launches. The pref only
+        // distinguishes the car cell from the motorcycle one, which are the same
+        // profile in Organic Maps.
+        val controller = RoutingController.get()
+        val current = controller.getLastRouterType()
+        val saved = VescSettings.get(this).vehicle
+        val picked = if (current == Router.Vehicle && saved == VescVehicle.MOTORCYCLE) {
+            VescVehicle.MOTORCYCLE
+        } else {
+            VescVehicle.of(current)
+        }
         vehicle.check(checkedId(picked))
         vehicle.setOnCheckedChangeListener { _, id ->
             val option = VescVehicle.entries.firstOrNull { checkedId(it) == id }
                 ?: return@setOnCheckedChangeListener
             VescSettings.get(this).vehicle = option
-            Router.set(option.router)
-            // Re-plan the route on screen, if there is one, for the new profile.
-            val controller = RoutingController.get()
-            if (controller.isPlanning()) controller.setRouterType(option.router)
+            // Same call the route screen makes: sets the profile and re-plans the
+            // route on screen, if there is one, for it.
+            controller.setRouterType(option.router)
         }
     }
 
@@ -66,6 +80,25 @@ class VescSettingsActivity : AppCompatActivity() {
         VescPermissions.request(this)
         VescLinkService.startIfPermitted(this)
         refresh.post(tick)
+        askForBatteryExemption()
+    }
+
+    /**
+     * One-time, Android's own dialog: without the exemption the system freezes
+     * the app between location fixes in a pocket and the panel stops following.
+     */
+    private fun askForBatteryExemption() {
+        val pm = getSystemService(PowerManager::class.java) ?: return
+        if (pm.isIgnoringBatteryOptimizations(packageName)) return
+        val intent = Intent(
+            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            Uri.parse("package:$packageName"),
+        )
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            // Some OEM builds hide the dialog; the ride still works, just later.
+        }
     }
 
     override fun onPause() {

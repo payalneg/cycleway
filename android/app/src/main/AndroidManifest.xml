@@ -54,6 +54,10 @@
     tools:targetApi="31" />
   <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+  <!-- Asking once, from the pairing screen, for a ride-long exemption: with
+       the phone in a pocket Android otherwise freezes the app between fixes
+       and the panel stops following. -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
   <queries>
     <!-- Navigator's settings entry opens VESC Display Lite, which owns pairing
