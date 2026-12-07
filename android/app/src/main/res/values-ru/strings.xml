@@ -889,19 +889,8 @@
     <string name="toast_bookmarks_color_changed">Цвет меток изменён</string>
     <!-- Toast message shown when track colors are changed in category settings -->
     <string name="toast_tracks_color_changed">Цвет треков изменён</string>
-    <!-- Экран настроек дисплея VESC -->
+    <!-- Пункт настроек дисплея VESC -->
     <string name="vesc_settings_title">Дисплей VESC</string>
-    <string name="vesc_settings_summary">Сопряжение с велодисплеем, BLE-связь и передача манёвров</string>
-    <string name="vesc_status_label">Связь</string>
-    <string name="vesc_state_idle">не запущено</string>
-    <string name="vesc_state_scanning">ищу дисплей…</string>
-    <string name="vesc_state_connecting">подключение…</string>
-    <string name="vesc_state_ready">подключено</string>
-    <string name="vesc_state_disconnected">связь потеряна</string>
-    <string name="vesc_connect">Найти дисплей</string>
-    <string name="vesc_forget">Забыть дисплей</string>
-    <string name="vesc_send_navigation">Передавать навигацию на дисплей</string>
-    <string name="vesc_send_navigation_summary">Манёвры, позиция и линия маршрута во время ведения — даже с погашенным экраном</string>
-    <string name="vesc_device_none">Дисплей ещё не сопряжён</string>
-    <string name="vesc_display_hint">Яркость и поворот экрана настраиваются на самом дисплее, в его Настройках.</string>
+    <string name="vesc_settings_summary">Сопряжение и настройки дисплея — в приложении VESC Display Lite</string>
+    <string name="vesc_lite_missing">VESC Display Lite не установлен</string>
 </resources>

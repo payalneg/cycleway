@@ -166,7 +166,7 @@
     </PreferenceScreen>
   </androidx.preference.PreferenceCategory>
   <androidx.preference.PreferenceCategory
-    android:key="@string/pref_vesc_group"
+    android:key="vesc_display_group"
     android:title="@string/vesc_settings_title"
     android:order="4">
     <Preference

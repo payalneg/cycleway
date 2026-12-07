@@ -57,6 +57,9 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
   <queries>
+    <!-- Navigator's settings entry opens VESC Display Lite, which owns pairing
+         and every device setting. -->
+    <package android:name="com.vescdisplay.lite" />
     <intent>
       <action android:name="android.intent.action.TTS_SERVICE"/>
     </intent>
@@ -585,11 +588,7 @@
         android:enabled="true"
         android:stopWithTask="false"/>
 
-    <activity
-        android:name=".vesc.VescSettingsActivity"
-        android:exported="false"
-        android:label="@string/vesc_settings_title"
-        android:theme="@style/MwmTheme"/>
+
 
     <provider
       android:name="androidx.core.content.FileProvider"

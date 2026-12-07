@@ -5,8 +5,11 @@ with an 800×480 panel that shows the dashboard and the navigation screen. The
 phone keeps doing what it is good at (routing, map data, GPS); the head unit
 draws the map, the route line and the next turn from what the phone sends.
 
-Work in progress: **stage 1 (navigation) only**. Notifications, media and the
-pairing/settings UI are the next stages; see the bottom of this file.
+Scope: **navigation only**. Notification and media forwarding, the bike
+battery, pairing and firmware maintenance live in the companion **VESC Display
+Lite** app; Settings → VESC Display here just opens it. See the bottom of this
+file for the one firmware detail that makes running both apps on the same ride
+a bad idea.
 
 ## What it does
 
@@ -98,11 +101,21 @@ Two Windows-specific gotchas, both unrelated to this feature:
   symlink privileges, merge `libs/*/include/boost` into that directory with
   real copies instead.
 
-## Not done yet
+## What this app deliberately does not do
 
-- **Stage 2** — notification and media forwarding (`NotificationListenerService`
-  + MediaSession, the TLV/chunked PDU protocol from the NotifBridge service),
-  and the bike battery / VESC telemetry chip.
-- **Stage 3** — device picker, link status, display preferences. Brightness and
-  rotation stay on the head unit's own Settings screen; there is no BLE
-  characteristic for them.
+Navigator is the riding app: routing, the map and the BLE feed that puts the
+line, the turn and the position on the panel. The head unit's *service* side —
+notification and media forwarding, the bike battery, pairing, firmware updates
+over Wi-Fi/BLE/USB, the file manager, the LISP editor, the ESP32-C3 helper —
+lives in the companion **VESC Display Lite** app, not here. The Settings entry
+"VESC Display" opens that app; if it is not installed the entry says so.
+
+That split has one firmware consequence worth knowing: NotifBridge has a single
+writer binding and navigator writes preempt it (`bridge_bind` in
+`main/notif_bridge.c`). While Navigator is actively feeding the panel, Lite's
+notification writes come back with `INSUFFICIENT_AUTHOR`; they resume about five
+seconds after navigation stops. Use Lite for maintenance and Navigator for the
+ride.
+
+Brightness and rotation are not on either app's list: they are set on the display
+itself and there is no BLE characteristic for them.

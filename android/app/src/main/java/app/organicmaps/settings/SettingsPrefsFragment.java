@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.ListPreference;
@@ -33,7 +34,6 @@ import app.organicmaps.sdk.util.SharedPropertiesUtils;
 import app.organicmaps.sdk.util.log.LogsManager;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
-import app.organicmaps.vesc.VescSettingsActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -122,11 +122,23 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     final Preference pref = findPreference(getString(R.string.pref_vesc_display));
     if (pref == null)
       return;
+    // Settings and pairing for the head unit live in VESC Display Lite; the
+    // riding app only needs to know how to open it.
     pref.setOnPreferenceClickListener(p -> {
-      startActivity(new Intent(requireContext(), VescSettingsActivity.class));
+      final Intent intent = requireContext().getPackageManager()
+                               .getLaunchIntentForPackage(VESC_LITE_PACKAGE);
+      if (intent == null)
+      {
+        Toast.makeText(requireContext(), R.string.vesc_lite_missing, Toast.LENGTH_LONG).show();
+        return true;
+      }
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      startActivity(intent);
       return true;
     });
   }
+
+  private static final String VESC_LITE_PACKAGE = "com.vescdisplay.lite";
 
   @Override
   public boolean onPreferenceTreeClick(Preference preference)
