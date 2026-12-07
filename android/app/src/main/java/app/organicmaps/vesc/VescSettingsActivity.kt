@@ -1,0 +1,183 @@
+package app.organicmaps.vesc
+
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import app.organicmaps.R
+
+/**
+ * Pairing and link state for the head unit.
+ *
+ * Navigator has to be usable on its own: pairing, re-scanning and forgetting
+ * the display are here, not delegated to the companion app. Everything that is
+ * *not* about this ride — notification forwarding, the bike battery, firmware
+ * updates, files, LISP — is VESC Display Lite's job, and the last button opens
+ * it when it is installed.
+ */
+class VescSettingsActivity : AppCompatActivity() {
+    private val refresh = Handler(Looper.getMainLooper())
+    private lateinit var status: TextView
+    private lateinit var device: TextView
+    private lateinit var sendNavigation: Switch
+
+    private val tick = object : Runnable {
+        override fun run() {
+            render()
+            refresh.postDelayed(this, 1000)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(buildLayout())
+        sendNavigation.isChecked = VescSettings.get(this).sendNavigation
+        sendNavigation.setOnCheckedChangeListener { _, checked ->
+            VescSettings.get(this).sendNavigation = checked
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        VescPermissions.request(this)
+        VescLinkService.startIfPermitted(this)
+        refresh.post(tick)
+    }
+
+    override fun onPause() {
+        refresh.removeCallbacks(tick)
+        super.onPause()
+    }
+
+    private fun buildLayout(): LinearLayout {
+        val pad = (24 * resources.displayMetrics.density).toInt()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+        }
+
+        root.addView(
+            TextView(this).apply {
+                text = getString(R.string.vesc_settings_title)
+                textSize = 22f
+            },
+        )
+        status = TextView(this).apply {
+            textSize = 16f
+            setPadding(0, pad / 2, 0, 0)
+        }
+        root.addView(status)
+        device = TextView(this).apply {
+            textSize = 14f
+            alpha = 0.8f
+            setPadding(0, pad / 4, 0, 0)
+        }
+        root.addView(device)
+
+        root.addView(
+            Button(this).apply {
+                text = getString(R.string.vesc_connect)
+                setOnClickListener { findDisplay() }
+            },
+            params(pad),
+        )
+        root.addView(
+            Button(this).apply {
+                text = getString(R.string.vesc_forget)
+                setOnClickListener { forgetDisplay() }
+            },
+            params(pad / 2),
+        )
+
+        sendNavigation = Switch(this).apply {
+            text = getString(R.string.vesc_send_navigation)
+        }
+        root.addView(sendNavigation, params(pad))
+        root.addView(
+            TextView(this).apply {
+                text = getString(R.string.vesc_send_navigation_summary)
+                textSize = 13f
+                alpha = 0.6f
+                setPadding(0, pad / 4, 0, pad)
+            },
+        )
+
+        root.addView(
+            Button(this).apply {
+                text = getString(R.string.vesc_open_lite)
+                setOnClickListener { openLite() }
+            },
+            params(0),
+        )
+        root.addView(
+            TextView(this).apply {
+                text = getString(R.string.vesc_display_hint)
+                textSize = 13f
+                alpha = 0.6f
+                setPadding(0, pad / 4, 0, 0)
+            },
+        )
+
+        return root
+    }
+
+    private fun params(top: Int): LinearLayout.LayoutParams = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply { topMargin = top }
+
+    private fun findDisplay() {
+        VescSettings.get(this).rememberDevice(null, null)
+        VescLinkService.restart(this)
+        refresh.postDelayed({ render() }, 500)
+    }
+
+    private fun forgetDisplay() {
+        VescSettings.get(this).rememberDevice(null, null)
+        VescLinkService.restart(this)
+        device.text = getString(R.string.vesc_device_none)
+    }
+
+    /** Everything that is not this ride lives in the companion app. */
+    private fun openLite() {
+        val intent = packageManager.getLaunchIntentForPackage(VESC_LITE_PACKAGE)
+        if (intent == null) {
+            Toast.makeText(this, R.string.vesc_lite_missing, Toast.LENGTH_LONG).show()
+            return
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    private fun render() {
+        val settings = VescSettings.get(this)
+        status.text = getString(R.string.vesc_status_label) + ": " + stateText(VescLinkService.currentState())
+        val name = settings.deviceName
+        val address = settings.deviceAddress
+        device.text = if (address.isNullOrEmpty()) {
+            getString(R.string.vesc_device_none)
+        } else {
+            (name ?: getString(R.string.vesc_settings_title)) + " · " + address
+        }
+    }
+
+    private fun stateText(state: VescLink.State): String = getString(
+        when (state) {
+            VescLink.State.IDLE -> R.string.vesc_state_idle
+            VescLink.State.SCANNING -> R.string.vesc_state_scanning
+            VescLink.State.CONNECTING -> R.string.vesc_state_connecting
+            VescLink.State.READY -> R.string.vesc_state_ready
+            VescLink.State.DISCONNECTED -> R.string.vesc_state_disconnected
+        },
+    )
+
+    companion object {
+        private const val VESC_LITE_PACKAGE = "com.vescdisplay.lite"
+    }
+}

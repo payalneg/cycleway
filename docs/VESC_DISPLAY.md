@@ -5,11 +5,11 @@ with an 800×480 panel that shows the dashboard and the navigation screen. The
 phone keeps doing what it is good at (routing, map data, GPS); the head unit
 draws the map, the route line and the next turn from what the phone sends.
 
-Scope: **navigation only**. Notification and media forwarding, the bike
-battery, pairing and firmware maintenance live in the companion **VESC Display
-Lite** app; Settings → VESC Display here just opens it. See the bottom of this
-file for the one firmware detail that makes running both apps on the same ride
-a bad idea.
+Scope: **navigation only**, but self-contained: pairing (find / forget / link
+state) and the "send navigation" switch are in Navigator's own Settings → VESC
+Display, so it works without the companion app installed. Notification and media
+forwarding, the bike battery, firmware updates, files and the LISP editor live in
+**VESC Display Lite**; the same settings screen has a button that opens it.
 
 ## What it does
 
@@ -104,11 +104,13 @@ Two Windows-specific gotchas, both unrelated to this feature:
 ## What this app deliberately does not do
 
 Navigator is the riding app: routing, the map and the BLE feed that puts the
-line, the turn and the position on the panel. The head unit's *service* side —
-notification and media forwarding, the bike battery, pairing, firmware updates
-over Wi-Fi/BLE/USB, the file manager, the LISP editor, the ESP32-C3 helper —
-lives in the companion **VESC Display Lite** app, not here. The Settings entry
-"VESC Display" opens that app; if it is not installed the entry says so.
+line, the turn and the position on the panel. It pairs the display itself
+(Settings → VESC Display), so it does not depend on the companion app.
+
+The head unit's *service* side — notification and media forwarding, the bike
+battery, firmware updates over Wi-Fi/BLE/USB, the file manager, the LISP editor,
+the ESP32-C3 helper — lives in **VESC Display Lite**. The button at the bottom
+of the pairing screen opens it; without it Navigator still routes and guides.
 
 That split has one firmware consequence worth knowing: NotifBridge has a single
 writer binding and navigator writes preempt it (`bridge_bind` in

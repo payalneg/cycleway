@@ -9,7 +9,9 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -71,6 +73,7 @@ class VescLinkService :
     }
 
     override fun onLinkState(state: VescLink.State) {
+        lastState = state
         if (shuttingDown) {
             return
         }
@@ -143,6 +146,13 @@ class VescLinkService :
         private const val CHANNEL_ID = "VESC_LINK"
         private const val NOTIFICATION_ID = 0x5E5C
 
+        /** Last state the link reported, for the pairing screen. */
+        @Volatile
+        private var lastState: VescLink.State = VescLink.State.IDLE
+
+        @JvmStatic
+        fun currentState(): VescLink.State = lastState
+
         private val SERVICE_TYPE = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         } else {
@@ -170,6 +180,18 @@ class VescLinkService :
         @JvmStatic
         fun stop(context: Context) {
             context.stopService(Intent(context, VescLinkService::class.java))
+        }
+
+        /**
+         * Drop the current link and start over: used after pairing changes so
+         * the scan runs again instead of sitting on a stale address.
+         */
+        @JvmStatic
+        fun restart(context: Context) {
+            stop(context)
+            Handler(Looper.getMainLooper()).postDelayed({
+                startIfPermitted(context)
+            }, 500)
         }
     }
 }

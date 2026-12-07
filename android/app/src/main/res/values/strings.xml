@@ -904,7 +904,26 @@
     <!-- Title of the VESC Display settings entry -->
     <string name="vesc_settings_title">VESC Display</string>
     <!-- Summary of the VESC Display settings entry -->
-    <string name="vesc_settings_summary">Pairing and device settings live in the VESC Display Lite app</string>
+    <string name="vesc_settings_summary">Pair the display, check the link and send turns</string>
+    <!-- Label before the current BLE link state -->
+    <string name="vesc_status_label">Link</string>
+    <string name="vesc_state_idle">not started</string>
+    <string name="vesc_state_scanning">looking for the display…</string>
+    <string name="vesc_state_connecting">connecting…</string>
+    <string name="vesc_state_ready">connected</string>
+    <string name="vesc_state_disconnected">link lost</string>
+    <!-- Button: scan for the head unit again -->
+    <string name="vesc_connect">Find the display</string>
+    <!-- Button: drop the saved address and scan from scratch -->
+    <string name="vesc_forget">Forget the display</string>
+    <!-- Switch: stream turns, position and the route to the panel -->
+    <string name="vesc_send_navigation">Send navigation to the display</string>
+    <string name="vesc_send_navigation_summary">Turns, position and the route line while guiding, even with the screen off</string>
+    <!-- Shown when no head unit has been paired yet -->
+    <string name="vesc_device_none">No display paired yet</string>
+    <!-- Button: everything that is not about this ride lives in the companion app -->
+    <string name="vesc_open_lite">Other settings — VESC Display Lite</string>
+    <string name="vesc_display_hint">Brightness and rotation are set on the display itself; firmware, files and notifications live in VESC Display Lite.</string>
     <!-- Shown when the companion app is not installed -->
     <string name="vesc_lite_missing">VESC Display Lite is not installed</string>
 </resources>
