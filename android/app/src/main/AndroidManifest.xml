@@ -48,6 +48,14 @@
   //-->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+  <!-- VESC Display head unit: BLE link to the ESP32-P4 bike display. Scans are
+       filtered by the service UUID and never used for location. -->
+  <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+    android:usesPermissionFlags="neverForLocation"
+    tools:targetApi="31" />
+  <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+
   <queries>
     <intent>
       <action android:name="android.intent.action.TTS_SERVICE"/>
@@ -564,6 +572,15 @@
     <service
         android:name=".downloader.DownloaderService"
         android:foregroundServiceType="dataSync"
+        android:exported="false"
+        android:enabled="true"
+        android:stopWithTask="false"/>
+
+    <!-- Holds the BLE link to the ESP32-P4 head unit and streams turns to it
+         with the phone's screen off. -->
+    <service
+        android:name=".vesc.VescLinkService"
+        android:foregroundServiceType="connectedDevice"
         android:exported="false"
         android:enabled="true"
         android:stopWithTask="false"/>

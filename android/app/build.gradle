@@ -288,6 +288,10 @@ def allowedPermissions = [
     "name='android.permission.FOREGROUND_SERVICE_DATA_SYNC'",
     // notifications
     "name='android.permission.POST_NOTIFICATIONS'",
+    // VESC Display head unit over BLE
+    "name='android.permission.BLUETOOTH_SCAN' usesPermissionFlags='neverForLocation'",
+    "name='android.permission.BLUETOOTH_CONNECT'",
+    "name='android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE'",
     // wake lock
     "name='android.permission.WAKE_LOCK'",
     // Android Auto
@@ -300,11 +304,11 @@ def allowedPermissions = [
     "name='android.permission.RECEIVE_BOOT_COMPLETED'",
     // comes from androidx.core:core:1.17.0
     // Regex to allow it for the following app packages:
-    // app.organicmaps
-    // app.organicmaps.(debug|beta)
-    // app.organicmaps.web
-    // app.organicmaps.web.(debug|beta)
-    ~/name='app\.organicmaps(\.web)?(\.debug|\.beta)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
+    // com.vescdisplay.navigator
+    // com.vescdisplay.navigator.(debug|beta)
+    // com.vescdisplay.navigator.web
+    // com.vescdisplay.navigator.web.(debug|beta)
+    ~/name='com\.vescdisplay\.navigator(\.web)?(\.debug|\.beta)?\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'/
 ]
 registerCheckApkPermissionsTasks(project, allowedPermissions)
 

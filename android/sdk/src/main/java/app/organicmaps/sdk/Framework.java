@@ -186,6 +186,16 @@ public class Framework
   @Nullable
   public static native RoutingInfo nativeGetRouteFollowingInfo();
 
+  /**
+   * The route being followed as flat [lat, lon, lat, lon, ...] degrees, at
+   * most 2000 points, or null when no route is active.
+   *
+   * Streamed to the ESP32-P4 head unit, which draws the line itself; see
+   * VescNavFeed and the firmware's main/nav_route.h.
+   */
+  @Nullable
+  public static native double[] nativeGetRoutePolyline();
+
   @Nullable
   /// @param[in] maxDistM Max distance between points in meters.
   public static native JunctionInfo[] nativeGetRouteJunctionPoints(double maxDistM);

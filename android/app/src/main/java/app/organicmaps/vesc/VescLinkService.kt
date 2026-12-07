@@ -1,0 +1,174 @@
+package app.organicmaps.vesc
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import app.organicmaps.MwmActivity
+import app.organicmaps.MwmApplication
+import app.organicmaps.R
+import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.routing.RoutingController
+import app.organicmaps.sdk.util.log.Logger
+
+/**
+ * Keeps the head unit's BLE link alive while the app is in the background.
+ *
+ * This is what makes the panel work with the phone's screen off: Android
+ * reclaims GATT connections of background apps unless a foreground service
+ * with the `connectedDevice` type holds them. The service also owns the
+ * [VescLink] and listens for fixes itself, so turns keep flowing even when
+ * the phone's navigation notification is not what is driving the ride.
+ */
+class VescLinkService :
+    Service(),
+    VescLink.Listener,
+    LocationListener {
+    private lateinit var link: VescLink
+    private var shuttingDown = false
+
+    override fun onCreate() {
+        super.onCreate()
+        createChannel()
+        startForegroundWith(getString(R.string.vesc_link_connecting))
+        link = VescLink(applicationContext, this)
+        VescNavFeed.attach(this, link)
+        MwmApplication.from(this).locationHelper.addListener(this)
+        link.start(VescSettings.get(this).deviceAddress)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+    override fun onDestroy() {
+        Logger.i(TAG, "service destroyed")
+        shuttingDown = true
+        MwmApplication.from(this).locationHelper.removeListener(this)
+        link.close()
+        VescNavFeed.detach()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onLocationUpdated(location: Location) {
+        // The same snapshot the phone's own guidance uses, so the panel can
+        // never drift from it. Null while no route is being followed; the JNI
+        // call is skipped then as well.
+        val navigating = RoutingController.get().isNavigating()
+        val info = if (navigating) Framework.nativeGetRouteFollowingInfo() else null
+        VescNavFeed.onLocation(location, info)
+    }
+
+    override fun onLinkState(state: VescLink.State) {
+        if (shuttingDown) {
+            return
+        }
+        val text = when (state) {
+            VescLink.State.READY -> getString(R.string.vesc_link_connected)
+            VescLink.State.SCANNING -> getString(R.string.vesc_link_scanning)
+            VescLink.State.CONNECTING -> getString(R.string.vesc_link_connecting)
+            VescLink.State.DISCONNECTED -> getString(R.string.vesc_link_lost)
+            VescLink.State.IDLE -> getString(R.string.vesc_link_idle)
+        }
+        startForegroundWith(text)
+    }
+
+    override fun onNavNotification(data: ByteArray) {
+        VescNavFeed.onNavNotification(data)
+    }
+
+    private fun startForegroundWith(text: String) {
+        val notification = buildNotification(text)
+        try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification,
+                SERVICE_TYPE,
+            )
+        } catch (e: Exception) {
+            // Android 14 refuses a connectedDevice service without the matching
+            // permission; the app is still usable, it just cannot hold the link.
+            Logger.w(TAG, "startForeground failed", e)
+        }
+    }
+
+    private fun buildNotification(text: String): android.app.Notification {
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MwmActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(app.organicmaps.branding.R.drawable.ic_splash)
+            .setContentTitle(getString(R.string.vesc_link_title))
+            .setContentText(text)
+            .setContentIntent(contentIntent)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .build()
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return
+        }
+        val manager = NotificationManagerCompat.from(this)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.vesc_link_channel),
+            NotificationManager.IMPORTANCE_LOW,
+        )
+        channel.setShowBadge(false)
+        manager.createNotificationChannel(channel)
+    }
+
+    companion object {
+        private const val TAG = "VescLinkService"
+        private const val CHANNEL_ID = "VESC_LINK"
+        private const val NOTIFICATION_ID = 0x5E5C
+        private val SERVICE_TYPE = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        } else {
+            0
+        }
+
+        /** Start unless it is already up; safe to call from onResume. */
+        @JvmStatic
+        fun startIfPermitted(context: Context) {
+            if (!VescPermissions.has(context)) {
+                return
+            }
+            try {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, VescLinkService::class.java),
+                )
+            } catch (e: Exception) {
+                // Android 12+ refuses foreground-service starts from the
+                // background; the next resume (app in front) tries again.
+                Logger.w(TAG, "cannot start the link service", e)
+            }
+        }
+
+        @JvmStatic
+        fun stop(context: Context) {
+            context.stopService(Intent(context, VescLinkService::class.java))
+        }
+    }
+}

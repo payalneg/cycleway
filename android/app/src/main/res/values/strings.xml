@@ -882,4 +882,20 @@
     <string name="toast_bookmarks_color_changed">Bookmarks color changed</string>
     <!-- Toast message shown when track colors are changed in category settings -->
     <string name="toast_tracks_color_changed">Tracks color changed</string>
+
+    <!-- SECTION: VESC Display head unit link -->
+    <!-- Notification channel for the BLE link to the ESP32-P4 bike display -->
+    <string name="vesc_link_channel">VESC Display connection</string>
+    <!-- Title of the persistent notification while the link is held -->
+    <string name="vesc_link_title">VESC Display</string>
+    <!-- Link state: the phone is connecting to the head unit -->
+    <string name="vesc_link_connecting">Connecting to the display…</string>
+    <!-- Link state: the phone is looking for the head unit -->
+    <string name="vesc_link_scanning">Looking for the display…</string>
+    <!-- Link state: the head unit answered, turns are being sent -->
+    <string name="vesc_link_connected">Connected — sending turns</string>
+    <!-- Link state: the head unit went away, a reconnect is scheduled -->
+    <string name="vesc_link_lost">Link lost — reconnecting…</string>
+    <!-- Link state: no head unit has been paired yet -->
+    <string name="vesc_link_idle">Waiting for the display</string>
 </resources>

@@ -1235,6 +1235,45 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteFollowingInfo
   return CreateRoutingInfo(env, info, rm);
 }
 
+/**
+ * The followed route as flat [lat, lon, ...] degrees for the ESP32-P4 head unit.
+ *
+ * The panel draws the line itself and holds at most 2000 points, so a long
+ * ride is decimated by a stride; both ends are always kept. The phone's own
+ * rendering does not use this — it goes through the drape frontend.
+ */
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePolyline(JNIEnv * env, jclass)
+{
+  RoutingManager const & rm = frm()->GetRoutingManager();
+  if (!rm.IsRoutingFollowing())
+    return nullptr;
+
+  std::vector<m2::PointD> const & points = rm.GetRoutePolyline().GetPolyline().GetPoints();
+  if (points.size() < 2)
+    return nullptr;
+
+  constexpr size_t kMaxPoints = 2000;
+  size_t const step = (points.size() + kMaxPoints - 1) / kMaxPoints;
+
+  std::vector<double> flat;
+  flat.reserve(2 * (points.size() / step + 2));
+  for (size_t i = 0; i < points.size(); i += step)
+  {
+    ms::LatLon const ll = mercator::ToLatLon(points[i]);
+    flat.push_back(ll.m_lat);
+    flat.push_back(ll.m_lon);
+  }
+  ms::LatLon const last = mercator::ToLatLon(points.back());
+  flat.push_back(last.m_lat);
+  flat.push_back(last.m_lon);
+
+  jdoubleArray const result = env->NewDoubleArray(static_cast<jsize>(flat.size()));
+  if (result == nullptr)
+    return nullptr;
+  env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(flat.size()), flat.data());
+  return result;
+}
+
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteJunctionPoints(JNIEnv * env, jclass,
                                                                                        jdouble maxDistM)
 {
@@ -1844,6 +1883,8 @@ namespace
 JNINativeMethod const frameworkMethods[] = {
     {"nativeGetRouteFollowingInfo", "()Lapp/organicmaps/sdk/routing/RoutingInfo;",
      reinterpret_cast<void *>(&Java_app_organicmaps_sdk_Framework_nativeGetRouteFollowingInfo)},
+    {"nativeGetRoutePolyline", "()[D",
+     reinterpret_cast<void *>(&Java_app_organicmaps_sdk_Framework_nativeGetRoutePolyline)},
 };
 }
 

@@ -123,6 +123,9 @@ import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
+import app.organicmaps.vesc.VescLinkService;
+import app.organicmaps.vesc.VescNavFeed;
+import app.organicmaps.vesc.VescPermissions;
 import app.organicmaps.widget.menu.MainMenu;
 import app.organicmaps.widget.placepage.PlacePageController;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
@@ -501,6 +504,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
   protected void onSafeCreate(@Nullable Bundle savedInstanceState)
   {
     super.onSafeCreate(savedInstanceState);
+
+    // Android 12+ wants BLUETOOTH_SCAN/CONNECT before anything can scan or
+    // connect; the link itself starts from onResume once the grant lands.
+    VescPermissions.request(this);
 
     if (savedInstanceState != null)
       mIntentConsumed = savedInstanceState.getBoolean(EXTRA_CONSUMED, false);
@@ -1074,6 +1081,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   protected void onResume()
   {
     super.onResume();
+    // A granted Bluetooth permission starts the head-unit link; the call is a
+    // no-op while the service is already up.
+    VescLinkService.startIfPermitted(this);
     ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     refreshSearchToolbar();
@@ -1570,6 +1580,9 @@ public class MwmActivity extends BaseMwmFragmentActivity
   public void onNavigationCancelled()
   {
     closeFloatingToolbarsAndPanels(true);
+    // Clear the head unit's line and manoeuvre plate right away; the phone's
+    // own route UI is already gone at this point.
+    VescNavFeed.onNavigationStopped();
     ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     if (mRoutingPlanInplaceController == null)
@@ -1591,6 +1604,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.navigation);
     refreshLightStatusBar();
+
+    // The panel follows the same ride: it needs the BLE link and the route.
+    VescNavFeed.onNavigationStarted();
+    VescLinkService.startIfPermitted(this);
 
     // Don't start the background navigation service without fine location.
     if (!LocationUtils.checkFineLocationPermission(this))
