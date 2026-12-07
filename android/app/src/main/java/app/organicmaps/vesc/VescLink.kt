@@ -355,6 +355,11 @@ class VescLink(private val context: Context, private val listener: Listener) {
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
+            // The scanner keeps delivering the same advertisement until
+            // stopScan() lands; connecting once is enough.
+            if (state != State.SCANNING) {
+                return
+            }
             val name = result.scanRecord?.deviceName ?: result.device.name
             Logger.d(TAG, "scan hit ${result.device.address} name=$name")
             if (name != VescUuids.DEVICE_NAME) {
