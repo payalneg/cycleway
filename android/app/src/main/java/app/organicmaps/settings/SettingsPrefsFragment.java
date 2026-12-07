@@ -33,6 +33,7 @@ import app.organicmaps.sdk.util.SharedPropertiesUtils;
 import app.organicmaps.sdk.util.log.LogsManager;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
+import app.organicmaps.vesc.VescSettingsActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,6 +61,7 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
     initTransliterationPrefsCallbacks();
     init3dModePrefsCallbacks();
     initPerspectivePrefsCallbacks();
+    initVescPrefsCallbacks();
     initAutoZoomPrefsCallbacks();
     initLoggingEnabledPrefsCallbacks();
     initEmulationBadStorage();
@@ -110,10 +112,20 @@ public class SettingsPrefsFragment extends BaseXmlSettingsFragment implements La
   {
     super.onResume();
 
-    updateProfileSettingsPrefsSummary();
-    updateVoiceInstructionsPrefsSummary();
+    updateProfileSettingsPrefsSummary();    updateVoiceInstructionsPrefsSummary();
     updateRoutingSettingsPrefsSummary();
     updateMapLanguageCodeSummary();
+  }
+
+  private void initVescPrefsCallbacks()
+  {
+    final Preference pref = findPreference(getString(R.string.pref_vesc_display));
+    if (pref == null)
+      return;
+    pref.setOnPreferenceClickListener(p -> {
+      startActivity(new Intent(requireContext(), VescSettingsActivity.class));
+      return true;
+    });
   }
 
   @Override

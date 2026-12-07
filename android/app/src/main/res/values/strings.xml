@@ -898,4 +898,31 @@
     <string name="vesc_link_lost">Link lost — reconnecting…</string>
     <!-- Link state: no head unit has been paired yet -->
     <string name="vesc_link_idle">Waiting for the display</string>
+
+    <!-- Preference category key -->
+    <string name="pref_vesc_group" translatable="false">vesc_display_group</string>
+    <!-- Preference key for the head unit settings entry -->
+    <string name="pref_vesc_display" translatable="false">vesc_display_settings</string>
+    <!-- Title of the VESC Display settings screen -->
+    <string name="vesc_settings_title">VESC Display</string>
+    <!-- Summary of the VESC Display settings entry -->
+    <string name="vesc_settings_summary">Pair with the bike display, keep the BLE link and send turns</string>
+    <!-- Label before the current BLE link state -->
+    <string name="vesc_status_label">Link</string>
+    <string name="vesc_state_idle">not started</string>
+    <string name="vesc_state_scanning">looking for the display…</string>
+    <string name="vesc_state_connecting">connecting…</string>
+    <string name="vesc_state_ready">connected</string>
+    <string name="vesc_state_disconnected">link lost</string>
+    <!-- Button: scan for the head unit again -->
+    <string name="vesc_connect">Find the display</string>
+    <!-- Button: drop the saved address and scan from scratch -->
+    <string name="vesc_forget">Forget the display</string>
+    <!-- Switch: stream turns, position and the route to the panel -->
+    <string name="vesc_send_navigation">Send navigation to the display</string>
+    <string name="vesc_send_navigation_summary">Turns, position and the route line while guiding, even with the screen off</string>
+    <!-- Shown when no head unit has been paired yet -->
+    <string name="vesc_device_none">No display paired yet</string>
+    <!-- Brightness and rotation are not controlled over BLE -->
+    <string name="vesc_display_hint">Brightness and screen rotation are set on the display itself, in its own Settings screen.</string>
 </resources>

@@ -585,6 +585,12 @@
         android:enabled="true"
         android:stopWithTask="false"/>
 
+    <activity
+        android:name=".vesc.VescSettingsActivity"
+        android:exported="false"
+        android:label="@string/vesc_settings_title"
+        android:theme="@style/MwmTheme"/>
+
     <provider
       android:name="androidx.core.content.FileProvider"
       android:authorities="${FILE_PROVIDER_PLACEHOLDER}"

@@ -166,6 +166,17 @@
     </PreferenceScreen>
   </androidx.preference.PreferenceCategory>
   <androidx.preference.PreferenceCategory
+    android:key="@string/pref_vesc_group"
+    android:title="@string/vesc_settings_title"
+    android:order="4">
+    <Preference
+      android:key="@string/pref_vesc_display"
+      android:title="@string/vesc_settings_title"
+      app:singleLineTitle="false"
+      android:summary="@string/vesc_settings_summary"
+      android:order="0" />
+  </androidx.preference.PreferenceCategory>
+  <androidx.preference.PreferenceCategory
     android:key="@string/pref_privacy"
     android:title="@string/privacy"
     android:order="6">
