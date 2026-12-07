@@ -298,6 +298,9 @@ def allowedPermissions = [
     "name='android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE'",
     // wake lock
     "name='android.permission.WAKE_LOCK'",
+    // VESC Display: the ride must keep feeding the panel with the screen off,
+    // so the pairing screen asks once for a battery-optimisation exemption.
+    "name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'",
     // Android Auto
     "name='androidx.car.app.NAVIGATION_TEMPLATES'",
     "name='androidx.car.app.ACCESS_SURFACE'",
