@@ -1,10 +1,15 @@
 extension NavigationDashboard {
+  protocol Rendering: AnyObject {
+    func render(_ viewModel: ViewModel)
+    func updateElevationActivePoint(_ distance: Double?)
+  }
+
   final class Presenter: NSObject {
-    private weak var view: NavigationDashboardViewController?
+    private weak var view: Rendering?
     private var viewModel: ViewModel = .initial
     private var isSearchOpened: Bool = false
 
-    init(view: NavigationDashboardViewController) {
+    init(view: Rendering) {
       self.view = view
       super.init()
     }
@@ -14,8 +19,18 @@ extension NavigationDashboard {
       let newViewModel = resolve(action: response, with: viewModel)
       if viewModel != newViewModel {
         viewModel = newViewModel
-        view?.render(newViewModel)
+        if case .updateElevationActivePoint = response {
+          view?.updateElevationActivePoint(viewModel.routeElevationActivePointDistance)
+        } else {
+          view?.render(newViewModel)
+        }
       }
+    }
+
+    /// The chart has already moved its own cursor before delivering a drag callback.
+    func recordElevationActivePoint(_ distance: Double) {
+      guard viewModel.dashboardState != .closed else { return }
+      viewModel = resolve(action: .updateElevationActivePoint(distance), with: viewModel)
     }
 
     private func resolve(action: Response, with previousViewModel: ViewModel) -> ViewModel {
@@ -27,8 +42,8 @@ extension NavigationDashboard {
       case .updateState(let state):
         viewModel.dashboardState = state
         viewModel.navigationInfo.state = state.navigationInfo
-        if state == .error {
-          viewModel.routeElevationPreviewData = nil
+        if state == .planning {
+          viewModel.progress = 0
         }
 
       case .close:
@@ -63,6 +78,7 @@ extension NavigationDashboard {
 
       case .updateRouteBuildingProgress(let progress, routerType: let routerType):
         viewModel.routerType = routerType
+        viewModel.routingOptions = RoutingOptions(routerType: routerType)
         viewModel.progress = progress
 
       case .updateNavigationInfo(let entity):
@@ -74,14 +90,18 @@ extension NavigationDashboard {
       case .updateTrackRecordingState(let state):
         viewModel.trackRecordingState = state
 
-      case .updateElevationInfo(let elevationInfo):
+      case .updateElevationInfo(let elevationInfo, let activePointDistance):
         viewModel.routeElevationPreviewData = elevationInfo
+        viewModel.routeElevationActivePointDistance = activePointDistance
+
+      case .updateElevationActivePoint(let distance):
+        viewModel.routeElevationActivePointDistance = distance
 
       case .updateNavigationInfoAvailableArea(let rect):
         viewModel.navigationInfo.availableArea = rect
 
       case .updateSearchState(let state):
-        isSearchOpened = state == .searching
+        isSearchOpened = state == .searching || state == .mapPointPicker
         switch state {
         case .closed:
           viewModel = resolve(action: .setHidden(false), with: viewModel)
@@ -89,7 +109,7 @@ extension NavigationDashboard {
         case .hidden:
           viewModel = resolve(action: .setHidden(PlacePageData.hasData), with: viewModel)
           viewModel.navigationSearchState = .minimizedNormal
-        case .searching:
+        case .mapPointPicker, .searching:
           viewModel = resolve(action: .setHidden(true), with: viewModel)
           viewModel.navigationSearchState = .minimizedNormal
         @unknown default:
@@ -100,13 +120,14 @@ extension NavigationDashboard {
         viewModel.routingOptions = routingOptions
 
       case .show(let points, let routerType):
-        var canSaveRouteAsTrack = points.count > 1
+        var canSaveRouteAsTrack = points.points.count > 1
         if !viewModel.canSaveRouteAsTrack { // track was saved in the previous session
-          canSaveRouteAsTrack = points.count > 1 && (viewModel.routePoints.points != points || viewModel.routerType != routerType)
+          canSaveRouteAsTrack = points.points.count > 1 && (viewModel.routePoints.points != points.points || viewModel.routerType != routerType)
         }
-        viewModel.routePoints = RoutePoints(points: points)
+        viewModel.routePoints = points
         viewModel.routerType = routerType
-        viewModel.canSaveRouteAsTrack = canSaveRouteAsTrack
+        viewModel.routingOptions = RoutingOptions(routerType: routerType)
+        viewModel.canSaveRouteAsTrack = points.planningMode == .default && canSaveRouteAsTrack
         if !isSearchOpened, viewModel.presentationStep == .hidden {
           let step = viewModel.latestVisiblePresentationStep.forNavigationState(viewModel.dashboardState)
           viewModel.presentationStep = step
@@ -117,6 +138,11 @@ extension NavigationDashboard {
 
       case .showError(let errorMessage):
         viewModel.errorMessage = errorMessage
+      }
+      if viewModel.dashboardState == .error || !viewModel.supportsElevationProfile ||
+        (viewModel.dashboardState == .prepare && !viewModel.routePoints.hasStartAndFinish) {
+        viewModel.routeElevationPreviewData = nil
+        viewModel.routeElevationActivePointDistance = nil
       }
       return viewModel
     }

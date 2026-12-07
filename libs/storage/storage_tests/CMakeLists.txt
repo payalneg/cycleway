@@ -9,8 +9,11 @@ set(SRC
   fake_map_files_downloader.hpp
   helpers.cpp
   helpers.hpp
+  routing_helpers_tests.cpp
   simple_tree_test.cpp
+  storage_download_tests.cpp
   storage_tests.cpp
+  storage_terrain_tests.cpp
   task_runner.cpp
   task_runner.hpp
   test_map_files_downloader.cpp
@@ -24,5 +27,4 @@ target_link_libraries(${PROJECT_NAME}
     platform_tests_support
     generator_tests_support
     storage
-    cppjansson
 )

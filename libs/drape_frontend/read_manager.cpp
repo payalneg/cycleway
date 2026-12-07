@@ -3,6 +3,8 @@
 #include "drape_frontend/metaline_manager.hpp"
 #include "drape_frontend/visual_params.hpp"
 
+#include "platform/platform.hpp"
+
 #include "base/buffer_vector.hpp"
 
 #include <algorithm>
@@ -25,6 +27,11 @@ struct LessCoverageCell
 };
 }  // namespace
 
+uint8_t GetReadingThreadsCount()
+{
+  return Platform::CpuCores() >= 6 ? 3 : 2;
+}
+
 bool ReadManager::LessByTileInfo::operator()(std::shared_ptr<TileInfo> const & l,
                                              std::shared_ptr<TileInfo> const & r) const
 {
@@ -32,7 +39,8 @@ bool ReadManager::LessByTileInfo::operator()(std::shared_ptr<TileInfo> const & l
 }
 
 ReadManager::ReadManager(ref_ptr<ThreadsCommutator> commutator, MapDataProvider & model, bool allow3dBuildings,
-                         bool trafficEnabled, bool isolinesEnabled, dp::BackgroundMode backgroundMode)
+                         bool trafficEnabled, bool isolinesEnabled, dp::BackgroundMode backgroundMode,
+                         float areaOpacity)
   : m_commutator(commutator)
   , m_model(model)
   , m_have3dBuildings(false)
@@ -42,6 +50,7 @@ ReadManager::ReadManager(ref_ptr<ThreadsCommutator> commutator, MapDataProvider 
   , m_modeChanged(false)
   , m_mapLangIndex(StringUtf8Multilang::kDefaultCode)
   , m_backgroundMode(backgroundMode)
+  , m_areaOpacity(areaOpacity)
   , m_tasksPool(64, ReadMWMTaskFactory(m_model))
   , m_counter(0)
   , m_generationCounter(0)
@@ -57,7 +66,7 @@ void ReadManager::Start()
 
   ASSERT_EQUAL(m_counter, 0, ());
 
-  m_pool = make_unique_dp<base::ThreadPool>(kReadingThreadsCount,
+  m_pool = make_unique_dp<base::ThreadPool>(GetReadingThreadsCount(),
                                             std::bind(&ReadManager::OnTaskFinished, this, std::placeholders::_1));
 }
 
@@ -201,11 +210,18 @@ bool ReadManager::CheckTileKey(TileKey const & tileKey) const
   return false;
 }
 
+#ifdef SCENARIO_ENABLE
+bool ReadManager::IsReadingFinished()
+{
+  std::lock_guard lock(m_finishedTilesMutex);
+  return m_counter == 0;
+}
+#endif
+
 bool ReadManager::MustDropAllTiles(ScreenBase const & screen) const
 {
-  int const oldScale = df::GetDrawTileScale(m_currentViewport);
-  int const newScale = df::GetDrawTileScale(screen);
-  return (oldScale != newScale) || !m_currentViewport.GlobalRect().IsIntersect(screen.GlobalRect());
+  return GetStyleZoom(m_currentViewport) != GetStyleZoom(screen) ||
+         !m_currentViewport.GlobalRect().IsIntersect(screen.GlobalRect());
 }
 
 void ReadManager::PushTaskBackForTileKey(TileKey const & tileKey, ref_ptr<dp::TextureManager> texMng,
@@ -215,7 +231,7 @@ void ReadManager::PushTaskBackForTileKey(TileKey const & tileKey, ref_ptr<dp::Te
   auto context = make_unique_dp<EngineContext>(TileKey(tileKey, m_generationCounter, m_userMarksGenerationCounter),
                                                m_commutator, texMng, metalineMng, m_customFeaturesContext,
                                                m_have3dBuildings && m_allow3dBuildings, m_trafficEnabled,
-                                               m_isolinesEnabled, m_mapLangIndex, m_backgroundMode);
+                                               m_isolinesEnabled, m_mapLangIndex, m_backgroundMode, m_areaOpacity);
   std::shared_ptr<TileInfo> tileInfo = std::make_shared<TileInfo>(std::move(context));
   m_tileInfos.insert(tileInfo);
 
@@ -272,6 +288,7 @@ void ReadManager::CancelTileInfo(std::shared_ptr<TileInfo> const & tileToCancel)
   std::lock_guard<std::mutex> lock(m_finishedTilesMutex);
   m_activeTiles.erase(tileToCancel->GetTileKey());
   tileToCancel->Cancel();
+  ++m_cancellationRevision;
 }
 
 void ReadManager::ClearTileInfo(std::shared_ptr<TileInfo> const & tileToClear)
@@ -327,12 +344,13 @@ void ReadManager::SetIsolinesEnabled(bool isolinesEnabled)
   }
 }
 
-void ReadManager::SetBackgroundMode(dp::BackgroundMode mode)
+void ReadManager::SetBackgroundMode(dp::BackgroundMode mode, float areaOpacity)
 {
-  if (m_backgroundMode != mode)
+  if (m_backgroundMode != mode || m_areaOpacity != areaOpacity)
   {
     m_modeChanged = true;
     m_backgroundMode = mode;
+    m_areaOpacity = areaOpacity;
   }
 }
 

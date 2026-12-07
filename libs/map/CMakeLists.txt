@@ -12,12 +12,8 @@ set(SRC
   bookmark_manager.cpp
   bookmark_manager.hpp
   bookmarks_search_params.hpp
-  chart_generator.cpp
-  chart_generator.hpp
   elevation_info.cpp
   elevation_info.hpp
-  everywhere_search_callback.cpp
-  everywhere_search_callback.hpp
   everywhere_search_params.hpp
   extrapolation/extrapolator.cpp
   extrapolation/extrapolator.hpp
@@ -41,15 +37,19 @@ set(SRC
   mwm_url.hpp
   place_page_info.cpp
   place_page_info.hpp
+  share.cpp
+  share.hpp
   selection_processor.cpp
   selection_processor.hpp
-  position_provider.hpp
   relation_track.cpp
   relation_track.hpp
   power_management/power_manager.cpp
   power_management/power_manager.hpp
   power_management/power_management_schemas.cpp
   power_management/power_management_schemas.hpp
+  raster_tile_provider.cpp
+  raster_tile_provider.hpp
+  road_warning_spans.hpp
   routing_manager.cpp
   routing_manager.hpp
   routing_mark.cpp
@@ -58,9 +58,10 @@ set(SRC
   search_api.hpp
   search_mark.cpp
   search_mark.hpp
-  search_product_info.hpp
   track.cpp
   track.hpp
+  track_follow_data.cpp
+  track_follow_data.hpp
   track_statistics.cpp
   track_statistics.hpp
   track_mark.cpp
@@ -92,8 +93,10 @@ omim_add_library(${PROJECT_NAME} ${SRC})
 
 target_link_libraries(${PROJECT_NAME}
   PUBLIC
+    glaze::glaze
     routing
     indexer
+    terrain
     search
     storage
     descriptions
@@ -101,7 +104,8 @@ target_link_libraries(${PROJECT_NAME}
     kml
     ge0
     drape_frontend
-    agg
+  PRIVATE
+    stb_image
 )
 
 omim_add_test_subdirectory(map_integration_tests)

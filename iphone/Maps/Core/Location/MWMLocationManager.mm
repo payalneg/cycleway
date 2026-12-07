@@ -1,7 +1,6 @@
 #import "MWMLocationManager.h"
 #import "MWMAlertViewController.h"
 #import "MWMLocationObserver.h"
-#import "MWMLocationPredictor.h"
 #import "MWMRouter.h"
 #import "SwiftBridge.h"
 #import "location_util.h"
@@ -135,6 +134,7 @@ BOOL keepRunningInBackground()
 
 NSString * const kLocationPermissionRequestedKey = @"kLocationPermissionRequestedKey";
 NSString * const kLocationAlertNeedShowKey = @"kLocationAlertNeedShowKey";
+NSString * const kNavigationOtherLocationActivityKey = @"kNavigationOtherLocationActivityKey";
 
 BOOL needShowLocationAlert()
 {
@@ -159,9 +159,8 @@ void setShowLocationAlert(BOOL needShow)
 @property(nonatomic) CLHeading * lastHeadingInfo;
 @property(nonatomic) CLLocation * lastLocationInfo;
 @property(nonatomic) MWMLocationStatus lastLocationStatus;
-@property(nonatomic) MWMLocationPredictor * predictor;
+@property(nonatomic) BOOL useNavigationOtherLocationActivity;
 @property(nonatomic) Observers * observers;
-@property(nonatomic) location::TLocationSource locationSource;
 
 @end
 
@@ -181,7 +180,11 @@ void setShowLocationAlert(BOOL needShow)
 {
   self = [super init];
   if (self)
+  {
     _observers = [Observers weakObjectsHashTable];
+    _useNavigationOtherLocationActivity =
+        [NSUserDefaults.standardUserDefaults boolForKey:kNavigationOtherLocationActivityKey];
+  }
   return self;
 }
 
@@ -213,7 +216,8 @@ void setShowLocationAlert(BOOL needShow)
   dispatch_async(dispatch_get_main_queue(), ^{
     MWMLocationManager * manager = [self manager];
     [manager.observers addObject:observer];
-    [manager processLocationUpdate:manager.lastLocationInfo];
+    if (CLLocation * location = manager.lastLocationInfo)
+      [manager processLocationUpdates:@[location]];
   });
 }
 
@@ -259,7 +263,7 @@ void setShowLocationAlert(BOOL needShow)
 + (CLHeading *)lastHeading
 {
   MWMLocationManager * manager = [self manager];
-  if (!manager.started || !manager.lastHeadingInfo || manager.lastHeadingInfo.headingAccuracy < 0)
+  if (!manager.started || !location_util::isValidHeading(manager.lastHeadingInfo))
     return nil;
   return manager.lastHeadingInfo;
 }
@@ -279,30 +283,33 @@ void setShowLocationAlert(BOOL needShow)
 
 - (void)processHeadingUpdate:(CLHeading *)headingInfo
 {
+  // Stored first, so +lastHeading keeps reflecting the latest (possibly invalid) state.
   self.lastHeadingInfo = headingInfo;
+  if (!location_util::isValidHeading(headingInfo))
+    return;
   GetFramework().OnCompassUpdate(location_util::compassInfoFromHeading(headingInfo));
   for (Observer observer in self.observers)
     if ([observer respondsToSelector:@selector(onHeadingUpdate:)])
       [observer onHeadingUpdate:headingInfo];
 }
 
-- (void)processLocationUpdate:(CLLocation *)locationInfo
+- (void)processLocationUpdates:(NSArray<CLLocation *> *)locations
 {
-  if (!locationInfo || self.lastLocationStatus != MWMLocationStatusNoError)
+  ASSERT_GREATER(locations.count, 0, ());
+  if (self.lastLocationStatus != MWMLocationStatusNoError)
     return;
-  [self onLocationUpdate:locationInfo source:self.locationSource];
-  if (![self.lastLocationInfo isEqual:locationInfo])
-    [self.predictor reset:locationInfo];
-}
 
-- (void)onLocationUpdate:(CLLocation *)locationInfo source:(location::TLocationSource)source
-{
-  location::GpsInfo const gpsInfo = location_util::gpsInfoFromLocation(locationInfo, source);
-  GpsTracker::Instance().OnLocationUpdated(gpsInfo);
+  location::GpsInfo gpsInfo;
+  for (CLLocation * location in locations)
+  {
+    gpsInfo = location_util::gpsInfoFromLocation(location);
+    GpsTracker::Instance().OnLocationUpdated(gpsInfo);
+  }
   GetFramework().OnLocationUpdate(gpsInfo);
 
+  CLLocation * locationInfo = locations.lastObject;
   self.lastLocationInfo = locationInfo;
-  self.locationSource = source;
+  [MWMRouter playGuidance];
   for (Observer observer in self.observers)
     if ([observer respondsToSelector:@selector(onLocationUpdate:)])
       [observer onLocationUpdate:locationInfo];
@@ -343,11 +350,11 @@ void setShowLocationAlert(BOOL needShow)
 {
   LOG(LINFO, ("MyPositionMode updated to", DebugPrint(mode)));
   MWMLocationManager * manager = [self manager];
-  [manager.predictor setMyPositionMode:mode];
   [manager processLocationStatus:manager.lastLocationStatus];
   if ([MWMRouter isRoutingActive])
   {
-    switch ([MWMRouter type])
+    // The render type resolves a followed track to its follow profile (never ruler/transit).
+    switch ([MWMRouter renderType])
     {
     case MWMRouterTypeVehicle: manager.geoMode = GeoMode::VehicleRouting; break;
     case MWMRouterTypePublicTransport:
@@ -369,24 +376,15 @@ void setShowLocationAlert(BOOL needShow)
   }
 }
 
++ (void)setUseNavigationOtherLocationActivity:(BOOL)enabled
+{
+  [self manager].useNavigationOtherLocationActivity = enabled;
+}
+
 + (void)checkLocationStatus
 {
   setShowLocationAlert(YES);
   [self.manager processLocationStatus:self.manager.lastLocationStatus];
-}
-
-#pragma mark - Prediction
-
-- (MWMLocationPredictor *)predictor
-{
-  if (!_predictor)
-  {
-    __weak MWMLocationManager * weakSelf = self;
-    _predictor = [[MWMLocationPredictor alloc] initWithOnPredictionBlock:^(CLLocation * location) {
-      [weakSelf onLocationUpdate:location source:location::EPredictor];
-    }];
-  }
-  return _predictor;
 }
 
 #pragma mark - Device notifications
@@ -410,19 +408,40 @@ void setShowLocationAlert(BOOL needShow)
     return;
   _geoMode = geoMode;
 
+  [self refreshLocationActivityType];
+  [MWMLocationManager refreshGeoModeSettingsFor:self.locationManager geoMode:self.geoMode];
+}
+
+- (void)setUseNavigationOtherLocationActivity:(BOOL)enabled
+{
+  if (_useNavigationOtherLocationActivity == enabled)
+    return;
+  _useNavigationOtherLocationActivity = enabled;
+  [NSUserDefaults.standardUserDefaults setBool:enabled forKey:kNavigationOtherLocationActivityKey];
+  NSString * text =
+      [NSString stringWithFormat:@"NavigationOther location activity type is %@", enabled ? @"enabled" : @"disabled"];
+  [Toast showWithText:text alignment:AlignmentTop];
+  [self refreshLocationActivityType];
+}
+
+- (void)refreshLocationActivityType
+{
   CLLocationManager * locationManager = self.locationManager;
-  switch (geoMode)
+  switch (self.geoMode)
   {
   case GeoMode::Pending:
   case GeoMode::InPosition:
   case GeoMode::NotInPosition:
-  case GeoMode::FollowAndRotate: locationManager.activityType = CLActivityTypeOther; break;
+  case GeoMode::FollowAndRotate:
+    locationManager.activityType =
+        self.useNavigationOtherLocationActivity ? CLActivityTypeOtherNavigation : CLActivityTypeOther;
+    break;
   case GeoMode::VehicleRouting: locationManager.activityType = CLActivityTypeAutomotiveNavigation; break;
   case GeoMode::PedestrianRouting:
   case GeoMode::BicycleRouting: locationManager.activityType = CLActivityTypeOtherNavigation; break;
   }
 
-  [MWMLocationManager refreshGeoModeSettingsFor:self.locationManager geoMode:self.geoMode];
+  LOG(LINFO, ("Location activity type updated to", static_cast<int>(locationManager.activityType)));
 }
 
 + (void)refreshGeoModeSettingsFor:(CLLocationManager *)locationManager geoMode:(GeoMode)geoMode
@@ -456,18 +475,24 @@ void setShowLocationAlert(BOOL needShow)
   [self processHeadingUpdate:heading];
 }
 
+// The calibration HUD is the only way back to valid headings, which are otherwise skipped, but it
+// must not cover the map while driving, where the arrow follows the route rather than the compass.
+- (BOOL)locationManagerShouldDisplayHeadingCalibration:(CLLocationManager *)manager
+{
+  return self.geoMode != GeoMode::VehicleRouting;
+}
+
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations
 {
-  CLLocation * location = locations.lastObject;
-  // According to documentation, lat and lon are valid only if horizontalAccuracy is non-negative.
-  // So we filter out such events completely.
-  if (location.horizontalAccuracy < 0.)
-    return;
-
-#if TARGET_OS_SIMULATOR
-  // There is no simulator < 15.0 in the new XCode.
-  if (@available(iOS 15.0, *))
+  NSMutableArray<CLLocation *> * validLocations = [NSMutableArray arrayWithCapacity:locations.count];
+  for (CLLocation * update in locations)
   {
+    // Latitude and longitude are valid only with a non-negative horizontal accuracy.
+    if (update.horizontalAccuracy < 0.)
+      continue;
+
+    CLLocation * location = update;
+#if TARGET_OS_SIMULATOR
     // iOS Simulator doesn't provide any elevation in its locations. Mock it.
     static MountainElevationGenerator generator;
     location = [[CLLocation alloc] initWithCoordinate:location.coordinate
@@ -480,12 +505,16 @@ void setShowLocationAlert(BOOL needShow)
                                         speedAccuracy:location.speedAccuracy
                                             timestamp:location.timestamp
                                            sourceInfo:location.sourceInformation];
-  }
 #endif
 
+    [validLocations addObject:location];
+  }
+
+  if (validLocations.count == 0)
+    return;
+
   self.lastLocationStatus = MWMLocationStatusNoError;
-  self.locationSource = location::EAppleNative;
-  [self processLocationUpdate:location];
+  [self processLocationUpdates:validLocations];
 }
 
 - (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error

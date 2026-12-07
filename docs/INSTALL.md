@@ -9,13 +9,15 @@
 
 ## System requirements
 
-To build and run Organic Maps you'll need a machine with at least 4Gb of RAM and 20-30Gb of disk space depending on your target platform. Expect to download 5-10Gb of files.
+To build and run Organic Maps you'll need a machine with at least 4GB of RAM. Download and disk requirements depend
+on the target platform, build type, and selected clone options.
 
 For _Windows_ you need to have [Git for Windows](https://git-scm.com/download/win) installed and Git bash available in the PATH.
 
 ## Getting sources
 
-First of all get the source code. The full Organic Maps sources repository is ~10Gb in size, there are various [clone options](#special-cases-options) to reduce the download size to suit your needs.
+First get the source code. The repository and its submodules are large, so use the
+[clone options](#special-cases-options) that suit your bandwidth and disk space.
 
 For _Windows_, it's necessary to enable symlink support:
 1. Activate _Windows Development Mode_ to enable symlinks globally:
@@ -40,53 +42,29 @@ Go into the cloned repository:
 cd organicmaps
 ```
 
-Configure the repository (make sure you have a working C++ build environment):
-
-(if you plan to publish the app privately in stores check [special options](#special-cases-options))
-
-```bash
-bash ./configure.sh
-```
-
-For _Windows 10_:  You should be able to build the project by following either of these setup methods:
-
-**Setup 1: Using WSL**
-1. Install [WSL](https://learn.microsoft.com/en-us/windows/wsl/install) on your machine.
-2. Install g++ by running the following command in WSL: `sudo apt install g++`
-3. Run `./configure.sh` in WSL.
-
-**Setup 2: Using Visual Studio Developer Command Prompt**
-1. Install the [Visual Studio Developer Command Prompt](https://docs.microsoft.com/en-us/visualstudio/ide/reference/command-prompt-powershell?view=vs-2022) (make sure to choose the latest MSVC x64/x86 build tool and Windows 10/11 SDK as individual components while installing Visual Studio).
-2. Run the following command and follow instructions:
-
-```bash
-"C:\Program Files\Git\bin\bash.exe" configure.sh # execute the script by using Developer Command Prompt
-```
-
 ### Special cases options
 
 If you're only doing a one-off build or your internet bandwidth or disk space is limited, add following options to the `git clone` command:
 
-- a `--filter=blob:limit=128k` option to make a _partial clone_ (saves ~4Gb), i.e. blob files over 128k in size will be excluded from the history and downloaded on-demand - is suitable for generic development.
+- a `--filter=blob:limit=128k` option to make a _partial clone_. Blob files over 128KB are downloaded on demand;
+  this is suitable for general development.
 
-- a `--depth=1` option to make a _shallow copy_ (and possibly a `--no-single-branch` to have all branches not just `master`), i.e. omit history while retaining current commits only (saves ~4.5Gb) - suitable for one-off builds.
+- a `--depth=1` option to make a _shallow copy_ (and possibly `--no-single-branch` to retain all branches rather
+  than only `master`). This omits history and is suitable for one-off builds.
 
 If you mistakenly did a `git clone` without checking out submodules, you can run `git submodule update --init --recursive`. If you don't want to clone complete submodules, you can add `--depth=1` to the update command.
-
-To be able to publish the app in stores e.g. in Google Play its necessary to populate some configs with private keys, etc.
-Check `./configure.sh --help` to see how to copy the configs automatically from a private repository.
 
 ## Desktop app
 
 ### Preparing
 
-You need a Linux or a MacOS machine to build a desktop version of Organic Maps. [Windows](#windows) users can use the [WSL](https://learn.microsoft.com/en-us/windows/wsl/) (Windows Subsystem for Linux) and follow ["Linux or Mac"](#linux-or-mac) steps described below.
+You need a Linux or a macOS machine to build a desktop version of Organic Maps. [Windows](#windows) users can use the [WSL](https://learn.microsoft.com/en-us/windows/wsl/) (Windows Subsystem for Linux) and follow ["Linux or Mac"](#linux-or-mac) steps described below.
 
-### Linux or MacOS
+### Linux or macOS
 
 Ensure that you have at least 20GB of free space.
 
-Install Cmake (**3.22.1** minimum), Boost, Qt 6 and other dependencies.
+Install CMake (**3.22.1** minimum), Python **3.11+**, Qt 6, and the other dependencies.
 
 Installing *ccache* can speed up active development.
 
@@ -103,7 +81,10 @@ sudo apt update && sudo apt install -y \
     ninja-build \
     python3 \
     qt6-base-dev \
+    qt6-l10n-tools \
     qt6-positioning-dev \
+    qt6-tools-dev \
+    qt6-translations-l10n \
     libc++-dev \
     libfreetype-dev \
     libglvnd-dev \
@@ -112,10 +93,6 @@ sudo apt update && sudo apt install -y \
     libicu-dev \
     libqt6svg6-dev \
     libsqlite3-dev \
-    libxrandr-dev \
-    libxinerama-dev \
-    libxcursor-dev \
-    libxi-dev \
     zlib1g-dev
 ```
 
@@ -124,14 +101,10 @@ sudo apt update && sudo apt install -y \
 | Software  | Minimum version | Impacted Ubuntu release | Workaround                                                  |
 | --------- | --------------- | ----------------------- | ----------------------------------------------------------- |
 | CMake     | `3.22.1`        | `20.04` and older       | Install newer `cmake` from [PPA](https://apt.kitware.com/) or from `snap`<br> with `sudo snap install --classic cmake` |
+| Python    | `3.11`          | `22.04` and older       | Install Python 3.11+ and activate a virtual environment created with it |
 | FreeType  | `2.13.1`        | `22.04` and older       | Install newer `libfreetype6` and `libfreetype-dev` from [PPA](https://launchpad.net/~reviczky/+archive/ubuntu/freetype) |
 | GeoClue   | `2.5.7`         | `20.04` and older       | Install newer `geoclue-2.0` from [PPA](https://launchpad.net/~savoury1/+archive/ubuntu/backports) |
 | Qt 6      | `6.4.0`         | `22.04` and older       | Build and install Qt 6.4 manually |
-
-
-```bash
-sudo add-apt-repository -y ppa:savoury1/qt-6-2
-```
 
 #### Linux Mint
 
@@ -155,6 +128,8 @@ sudo dnf install -y \
     qt6-qtpositioning \
     qt6-qtpositioning-devel \
     qt6-qtsvg-devel \
+    qt6-qttools-devel \
+    qt6-qttranslations \
     sqlite-devel
 ```
 
@@ -171,6 +146,8 @@ sudo apk add \
     qt6-qtbase-dev \
     qt6-qtpositioning-dev \
     qt6-qtsvg-dev \
+    qt6-qttools-dev \
+    qt6-qttranslations \
     samurai \
     sqlite-dev
 ```
@@ -180,6 +157,24 @@ sudo apk add \
 ```bash
 brew install cmake ninja qt@6
 ```
+
+#### Optional developer sandbox
+
+The developer graphics sandbox is enabled by default. Qt-only and command-line
+builds can omit it and its GLFW/ImGui dependencies with `-DBUILD_DEV_SANDBOX=OFF`.
+Selecting `--target desktop` alone does not skip CMake's dependency discovery.
+
+On Linux the sandbox currently uses X11. Install these additional development
+packages only when building it:
+
+| Distribution | Packages |
+| --- | --- |
+| Ubuntu | `libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev` |
+| Fedora | `libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel` |
+| Alpine | `libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev` |
+
+To enable the sandbox again in an existing build directory, configure with
+`-DBUILD_DEV_SANDBOX=ON` and build the `dev_sandbox` target.
 
 #### Note: Homebrew (Linuxbrew) Qt6 on Linux with NVIDIA
 
@@ -194,18 +189,17 @@ Prefer the distribution's Qt6 packages listed in the sections above. If
 Linuxbrew's Qt6 must be used, preload the system libGL at runtime:
 
 ```bash
-LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libGL.so.1 ./OMaps   # Debian/Ubuntu
-LD_PRELOAD=/usr/lib64/libGL.so.1 ./OMaps                  # Fedora/RHEL
+LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libGL.so.1 ./OrganicMaps   # Debian/Ubuntu
+LD_PRELOAD=/usr/lib64/libGL.so.1 ./OrganicMaps                  # Fedora/RHEL
 ```
 
 ### Windows
 
-We haven't compiled Organic Maps on Windows *natively* in a long time, though it is possible.
-Some files should be updated. There is a work in progress on [windows](https://github.com/organicmaps/organicmaps/tree/windows) branch.
-Please contribute if you have time.
-You'll need to have python3, cmake, ninja, and QT6 in the PATH, and Visual Studio 2022 or Visual Studio 2022 Build Tools installed. Use [Visual Studio Developer Command Prompt](https://learn.microsoft.com/en-us/visualstudio/ide/reference/command-prompt-powershell?view=vs-2022) or generate Visual Studio project files with CMake to build the project.
+Native Windows builds are compiled and unit-tested by CI with MSVC (see the `windows-2025-vs2026` in `.github/workflows/build-cmake.yaml` and `ci-windows` presets in `CMakePresets.json`). Contributions are welcome.
 
-However, it is possible to use the WSL (Windows Subsystem for Linux) to run GUI applications.
+You'll need to have Python 3.11+ (`python3`), cmake, ninja, and Qt 6 in the PATH, and Visual Studio 2022 or newer (or its Build Tools) installed. Use [Visual Studio Developer Command Prompt](https://learn.microsoft.com/en-us/visualstudio/ide/reference/command-prompt-powershell?view=vs-2022) or generate Visual Studio project files with CMake to build the project.
+
+Alternatively, WSL (Windows Subsystem for Linux) can be used to run GUI applications.
 
 #### Windows 11 (WSL)
 
@@ -237,19 +231,34 @@ Running X Server is also required to run `generate_symbols.sh` script when you c
 
 ### Building
 
-To build a desktop app:
+The recommended way to configure and build is with [CMake presets](https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html),
+run from the repository root. List configure/build/test presets with
+`cmake --list-presets=all`; list only test presets with `ctest --list-presets`.
+
+To configure and build the desktop app in Debug (binaries go into `build/debug`):
+
 ```bash
-tools/unix/build_omim.sh -r desktop
+cmake --preset debug -DBUILD_DEV_SANDBOX=OFF
+cmake --build --preset debug --target desktop
 ```
 
-The output binary will go into `../omim-build-release`.
+Use `--preset release` for an optimized build (binaries in `build/release`). Other
+presets include `relwithdebinfo`, `debug-no-unity` (disables Unity batching for
+lower peak memory), `coverage`, and `xcode` (macOS only; generates an Xcode
+project, needed for `dev_sandbox` and Metal shader development).
 
-Check `tools/unix/build_omim.sh -h` for more build options, e.g. to build a debug version.
+On macOS `dev_sandbox` also needs Xcode's separately downloaded Metal toolchain.
+Install it with `xcodebuild -downloadComponent MetalToolchain`, otherwise CMake
+skips the target with a warning and the rest of the build proceeds as usual.
 
-Besides _desktop_ there are other targets like _generator_tool_, to see a full list execute:
+Besides _desktop_ there are other targets like _generator_tool_; pass them to
+`--target`, or omit `--target` to build everything.
+
+Alternatively, the `tools/unix/build_omim.sh` wrapper builds into
+`../omim-build-<buildtype>` (run with `-h` for options, `-d`/`-r` for Debug/Release):
 
 ```bash
-tools/unix/build_omim.sh -d help
+tools/unix/build_omim.sh -r desktop
 ```
 
 #### Build issues
@@ -262,94 +271,96 @@ tools/unix/build_omim.sh -d help
 
 ### Running
 
-The generated binaries appear in `../omim-build-<buildtype>`.
+A preset build puts binaries in `build/<preset>` (e.g. `build/release`); the
+`build_omim.sh` wrapper uses `../omim-build-<buildtype>` instead.
 
-A desktop app binary is `OMaps`. To run e.g. a release version:
+A desktop app binary is `OrganicMaps`. To run e.g. a release version built with the
+`release` preset:
 
 _Linux:_
 
 ```bash
-../omim-build-release/OMaps
+build/release/OrganicMaps
 ```
 
 _macOS:_
 
 ```bash
-../omim-build-release/OMaps.app/Contents/MacOS/OMaps
+build/release/OrganicMaps.app/Contents/MacOS/OrganicMaps
 ```
+
+On Linux, close older `OMaps` instances before the first `OrganicMaps` launch.
+It moves legacy directories under the XDG config and data roots to
+`OrganicMaps`. Populated destinations, symlinked legacy directories, and
+failed moves leave the old data intact for manual recovery.
 
 ### Testing
 
-Compile all unit tests in Debug mode:
+Configure and compile all unit tests in Debug mode:
 
 ```bash
-cmake . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build --target all
+cmake --preset debug -DBUILD_DEV_SANDBOX=OFF
+cmake --build --preset debug
 ```
 
-Run all unit tests:
+Run the unit tests (the `debug` test preset filters to the `omim-test` label and
+excludes the suites that are [known to be broken](https://github.com/organicmaps/organicmaps/issues?q=is%3Aissue+is%3Aopen+label%3ATests) on CI):
 
 ```bash
-cd build
-ctest -L "omim-test" --output-on-failure
+ctest --preset debug
+```
+
+Rendering tests need offscreen GL, so they are run via a separate preset:
+
+```bash
+ctest --preset drape-debug
+```
+
+OpenGL tests are enabled by default and fail if a working context is unavailable.
+Configure with `-DBUILD_OPENGL_TESTS=OFF` to exclude them while keeping CPU tests and offline shader compilation tests.
+Windows CI disables GL tests until a suitable rendering backend is configured; see [#14007](https://github.com/organicmaps/organicmaps/issues/14007).
+On macOS, use the native Cocoa platform (`QT_QPA_PLATFORM=cocoa`). On headless Linux, install `xvfb`,
+`xauth`, and Mesa's software drivers, then run:
+
+```bash
+QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=true \
+  xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ctest --preset drape-debug
 ```
 
 To run a limited set of tests, use `-R <regex>` flag. To exclude some tests, use `-E <regex>` flag:
 
 ```bash
-cd build
+cd build/debug
 ctest -R "base_tests|coding_tests" --output-on-failure
 ctest -L "omim-test" -E "base_tests|coding_tests" --output-on-failure
 ```
 
 Some tests [are known to be broken](https://github.com/organicmaps/organicmaps/issues?q=is%3Aissue+is%3Aopen+label%3ATests) and disabled on CI.
 
+To skip building tests, configure with `-DBUILD_TESTING=OFF`.
+
 ### Test Coverage
 
 To generate a test coverage report you'll need [gcovr](https://gcovr.com) and gcov tools installed.
 
-Installing gcovr on Linux:
-```bash
-pip3 install gcovr
-```
-
-Installing gcovr on MacOS:
-```bash
-brew install gcovr
-```
-
-Installing gcov on Linux:
-```bash
-# If you're using GCC compiler
-sudo apt-get install cpp
-
-# If you're using Clang compiler
-sudo apt-get install llvm
-```
-
-Installing gcov on MacOS:
-```bash
-# If you're using AppleClang compiler it should already be installed
-
-# If you're using Clang compiler
-brew install llvm
-```
+| Platform | `gcovr` | `gcov` tools |
+|----------|---------|--------------|
+| **Linux** | `pip3 install gcovr` | **GCC:** `sudo apt install gcc`<br>**Clang:** `sudo apt install llvm` |
+| **macOS** | `brew install gcovr` | **Apple Clang:** already included with Xcode Command Line Tools.<br>**LLVM Clang:** `brew install llvm` |
 
 Steps to generate coverage report:
 
-1. Configure cmake with `-DCOVERAGE_REPORT=ON` flag:
+1. Configure with the `coverage` preset (enables `COVERAGE_REPORT`):
    ```bash
-   cmake . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug \
-           -DCMAKE_CXX_FLAGS=-g1 -DCOVERAGE_REPORT=ON
+   cmake --preset coverage
    ```
-2. Compile unit tests.
-3. Run unit tests.
+2. Compile unit tests: `cmake --build --preset coverage`.
+3. Run unit tests: `ctest --preset coverage`.
 4. Run coverage report generation:
    ```bash
-   cd build
-   cmake --build . --target omim_coverage
+   cmake --build --preset coverage --target omim_coverage
    ```
-5. Report can be found in the `build/coverage_report` folder.
+5. Report can be found in the `build/coverage/coverage_report` folder.
 
 ### Debug commands
 
@@ -371,16 +382,16 @@ There are also other commands for turning on/off isolines, anti-aliasing, etc. C
 To make the desktop app display maps in a different language add a `-lang` option, e.g. for the Russian language:
 
 ```bash
-../omim-build-release/OMaps -lang ru
+build/release/OrganicMaps -lang ru
 ```
 
-By default `OMaps` expects a repository's `data` folder to be present in the current working directory, add a `-data_path` option to override it.
+By default `OrganicMaps` expects a repository's `data` folder to be present in the current working directory, add a `-data_path` option to override it.
 
-Check `OMaps -help` for a list of all run-time options.
+Check `OrganicMaps -help` for a list of all run-time options.
 
-When running the desktop app with lots of maps, increase the open files limit. In MacOS the default value is only 256.
+When running the desktop app with lots of maps, increase the open files limit. In macOS the default value is only 256.
 Use `ulimit -n 2000`, put it into `~/.bash_profile` to apply it to all new sessions.
-In MacOS to increase this limit globally, add `limit maxfiles 2048 2048` to `/etc/launchd.conf`
+In macOS to increase this limit globally, add `limit maxfiles 2048 2048` to `/etc/launchd.conf`
 and run
 
 ```bash
@@ -388,7 +399,7 @@ echo 'ulimit -n 2048' | sudo tee -a /etc/profile
 ```
 
 If you have Qt installed in an unusual directory, use `QT_PATH` variable (`SET (QT_PATH "your-path-to-qt")`). You can skip building tests
-with `CMAKE_CONFIG=-DSKIP_TESTS` variable. You would need 1.5 GB of memory
+with `-DBUILD_TESTING=OFF`. You would need 1.5 GB of memory
 to compile the `stats` module.
 
 The `build_omim.sh` script basically runs these commands:
@@ -401,9 +412,9 @@ The `build_omim.sh` script basically runs these commands:
 
 ### Preparing
 
-Linux, MacOS, or Windows should work to build Organic Maps for Android.
+Linux, macOS, or Windows should work to build Organic Maps for Android.
 
-Ensure that you have at least 30GB of free space and Python 3 installed.
+Ensure that you have at least 30GB of free space and Python 3.11+ installed.
 
 Install [Android Studio](https://developer.android.com/studio).
 
@@ -465,7 +476,7 @@ There is a matrix of different build variants:
   - ...and other flavors like `Huawei`.
 
 You can choose a build variant in Android Studio's "Build > Select Build Variant..." menu. There you can also choose a target architecture (Active ABI) like _x86_64_ (for e.g. emulator) or _arm64-v8a_ (many modern devices).
-In order to build the Google variant, you need a special key which only the core developers have. For community members who want to contribute, the best selection is "fdroidBeta" or "fdroidDebug" depending on the use case.
+In order to build the "googleBeta" variant, you need a special key which only the core developers have. For community members who want to contribute, the best selection is "googleDebug", "fdroidDebug" or "fdroidBeta" depending on the use case.
 The Active ABI can be set to "arm64-v8a".
 
 To build and run the app in the emulator or on a hardware device use a "Run > Run (android)" menu item or press the Play / Debug button on the top right of the IDE.
@@ -530,7 +541,7 @@ Check if you have a system-wide Java Runtime Environment (JRE) installed:
 java -version
 ```
 
-If your system doesn't have a JRE installed or Java version is less than 17 (OpenJDK)
+If your system doesn't have a JRE installed or Java version is less than 21 (OpenJDK)
 or you want command line builds to use a JRE version bundled with the Studio
 then set the `JAVA_HOME` environment variable:
 
@@ -607,26 +618,30 @@ Android Studio has issues in parsing the C++ part of the project, please let us 
 - [Xcode](https://developer.apple.com/xcode/)
 - [CLion](https://www.jetbrains.com/clion/)
 
-For Xcode it is required to run `cmake . -g Xcode` to generate project files, while CLion and QT Creator can import CMakeLists.txt.
+For Xcode, run `cmake --preset xcode` to generate the project (`build/xcode/omim.xcodeproj`); CLion and Qt Creator read `CMakePresets.json` directly (pick the `debug` preset).
 
 #### Enable Vulkan Validation
 
-1. Download Vulkan Validation Layers
-```bash
-./tools/android/download_vulkan_validation_layers.py
-```
+Set `app.organicmaps.enableVulkanDiagnostics=ON` in `gradle.properties`. Validation layers are
+downloaded automatically and packed into the app.
 
-2. Set `enableVulkanDiagnostics=ON` in `gradle.properties`.
+Gradle supplies the validation libraries. Remove any `libVkLayer_khronos_validation.so` files from
+`android/app/src/main/jniLibs/` so source-set copies do not override the selected dependency.
+Keep all other JNI libraries in place.
+
+```bash
+find android/app/src/main/jniLibs -name libVkLayer_khronos_validation.so -delete 2>/dev/null
+```
 
 If you build the app from command line, the parameter can be passed via command line.
 
 E.g.
 ```
-./gradlew -Parm64 -PenableVulkanDiagnostics=ON runGoogleDebug
+./gradlew -Parm64 -Papp.organicmaps.enableVulkanDiagnostics=ON runGoogleDebug
 ```
 
 #### Enable tracing
-1. Set `enableTrace=ON` in `gradle.properties`.
+1. Set `app.organicmaps.enableTrace=ON` in `gradle.properties`.
 2. Follow the guide https://perfetto.dev/docs/quickstart/android-tracing to set-up Perfetto
 Example of command line for running system tracing:
 ```

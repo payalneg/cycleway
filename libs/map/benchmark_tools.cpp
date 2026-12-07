@@ -16,14 +16,47 @@
 
 #include "base/file_name_utils.hpp"
 
+#include <glaze/json.hpp>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstdint>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
 
-#include "cppjansson/cppjansson.hpp"
+namespace benchmark_json
+{
+struct BenchmarkCenterJson
+{
+  double lat = 0.0;
+  double lon = 0.0;
+};
+
+struct BenchmarkStepJson
+{
+  std::string actionType;
+  int64_t time = 0;
+  std::optional<int64_t> timeMs;
+  std::optional<BenchmarkCenterJson> center;
+  int64_t zoomLevel = -1;
+  bool animated = true;
+  bool waitForReady = false;
+};
+
+struct BenchmarkScenarioJson
+{
+  std::string name;
+  std::vector<BenchmarkStepJson> steps;
+};
+
+struct BenchmarkDataJson
+{
+  std::vector<BenchmarkScenarioJson> scenarios;
+};
+}  // namespace benchmark_json
 
 namespace
 {
@@ -32,7 +65,6 @@ struct BenchmarkHandle
   std::vector<df::ScenarioManager::ScenarioData> m_scenariosToRun;
   size_t m_currentScenario = 0;
   std::vector<storage::CountryId> m_regionsToDownload;
-  size_t m_regionsToDownloadCounter = 0;
 
 #ifdef DRAPE_MEASURER_BENCHMARK
   std::vector<std::pair<std::string, df::DrapeMeasurer::DrapeStatistic>> m_drapeStatistic;
@@ -43,6 +75,7 @@ void RunScenario(Framework * framework, std::shared_ptr<BenchmarkHandle> handle)
 {
   if (handle->m_currentScenario >= handle->m_scenariosToRun.size())
   {
+    LOG(LINFO, ("Drape benchmark finished"));
 #ifdef DRAPE_MEASURER_BENCHMARK
     for (auto const & it : handle->m_drapeStatistic)
     {
@@ -58,11 +91,13 @@ void RunScenario(Framework * framework, std::shared_ptr<BenchmarkHandle> handle)
   framework->GetDrapeEngine()->RunScenario(std::move(scenarioData),
                                            [handle](std::string const & name)
   {
+    LOG(LINFO, ("Drape scenario started:", name));
 #ifdef DRAPE_MEASURER_BENCHMARK
     df::DrapeMeasurer::Instance().Start();
 #endif
   }, [framework, handle](std::string const & name)
   {
+    LOG(LINFO, ("Drape scenario finished:", name));
 #ifdef DRAPE_MEASURER_BENCHMARK
     df::DrapeMeasurer::Instance().Stop();
     auto const drapeStatistic = df::DrapeMeasurer::Instance().GetDrapeStatistic();
@@ -102,65 +137,52 @@ void RunGraphicsBenchmark(Framework * framework)
 
   std::shared_ptr<BenchmarkHandle> handle = std::make_shared<BenchmarkHandle>();
 
-  // Parse scenarios.
   std::vector<m2::PointD> points;
-  try
+  benchmark_json::BenchmarkDataJson benchmarkJson;
   {
-    base::Json root(benchmarkData.c_str());
-    json_t * scenariosNode = json_object_get(root.get(), "scenarios");
-    if (scenariosNode == nullptr || !json_is_array(scenariosNode))
+    glz::opts constexpr opts{.error_on_unknown_keys = false, .error_on_missing_keys = false};
+    if (auto const error = glz::read<opts>(benchmarkJson, benchmarkData); error)
       return;
-    size_t const sz = json_array_size(scenariosNode);
-    handle->m_scenariosToRun.resize(sz);
-    for (size_t i = 0; i < sz; ++i)
+  }
+
+  // Parse scenarios.
+  handle->m_scenariosToRun.reserve(benchmarkJson.scenarios.size());
+  for (auto const & scenarioJson : benchmarkJson.scenarios)
+  {
+    ScenarioManager::ScenarioData scenarioData;
+    scenarioData.m_name = scenarioJson.name;
+    scenarioData.m_scenario.reserve(scenarioJson.steps.size());
+
+    for (auto const & stepJson : scenarioJson.steps)
     {
-      auto scenarioElem = json_array_get(scenariosNode, i);
-      if (scenarioElem == nullptr)
-        return;
-      FromJSONObject(scenarioElem, "name", handle->m_scenariosToRun[i].m_name);
-      json_t * stepsNode = json_object_get(scenarioElem, "steps");
-      if (stepsNode != nullptr && json_is_array(stepsNode))
+      if (stepJson.actionType == "waitForTime")
       {
-        size_t const stepsCount = json_array_size(stepsNode);
-        auto & scenario = handle->m_scenariosToRun[i].m_scenario;
-        scenario.reserve(stepsCount);
-        for (size_t j = 0; j < stepsCount; ++j)
+        auto const duration = stepJson.timeMs ? std::chrono::milliseconds(*stepJson.timeMs)
+                                              : std::chrono::milliseconds(std::chrono::seconds(stepJson.time));
+        scenarioData.m_scenario.push_back(
+            std::unique_ptr<ScenarioManager::Action>(new ScenarioManager::WaitForTimeAction(duration)));
+      }
+      else if (stepJson.actionType == "centerViewport")
+      {
+        if (!stepJson.center)
+          return;
+        if (stepJson.waitForReady && stepJson.animated)
         {
-          auto stepElem = json_array_get(stepsNode, j);
-          if (stepElem == nullptr)
-            return;
-          std::string actionType;
-          FromJSONObject(stepElem, "actionType", actionType);
-          if (actionType == "waitForTime")
-          {
-            json_int_t timeInSeconds = 0;
-            FromJSONObject(stepElem, "time", timeInSeconds);
-            scenario.push_back(std::unique_ptr<ScenarioManager::Action>(
-                new ScenarioManager::WaitForTimeAction(std::chrono::seconds(timeInSeconds))));
-          }
-          else if (actionType == "centerViewport")
-          {
-            json_t * centerNode = json_object_get(stepElem, "center");
-            if (centerNode == nullptr)
-              return;
-            double lat = 0.0, lon = 0.0;
-            FromJSONObject(centerNode, "lat", lat);
-            FromJSONObject(centerNode, "lon", lon);
-            json_int_t zoomLevel = -1;
-            FromJSONObject(stepElem, "zoomLevel", zoomLevel);
-            m2::PointD const pt = mercator::FromLatLon(lat, lon);
-            points.push_back(pt);
-            scenario.push_back(std::unique_ptr<ScenarioManager::Action>(
-                new ScenarioManager::CenterViewportAction(pt, static_cast<int>(zoomLevel))));
-          }
+          LOG(LERROR, ("Drape scenario failed:", scenarioJson.name, "waitForReady requires animated:false"));
+          return;
         }
+
+        m2::PointD const pt = mercator::FromLatLon(stepJson.center->lat, stepJson.center->lon);
+        points.push_back(pt);
+        scenarioData.m_scenario.push_back(
+            std::unique_ptr<ScenarioManager::Action>(new ScenarioManager::CenterViewportAction(
+                pt, static_cast<int>(stepJson.zoomLevel), stepJson.animated, stepJson.waitForReady)));
       }
     }
+
+    handle->m_scenariosToRun.push_back(std::move(scenarioData));
   }
-  catch (base::Json::Exception const & e)
-  {
-    return;
-  }
+
   if (handle->m_scenariosToRun.empty())
     return;
 
@@ -169,32 +191,31 @@ void RunGraphicsBenchmark(Framework * framework)
   for (m2::PointD const & pt : points)
     regions.insert(framework->GetCountryInfoGetter().GetRegionCountryId(pt));
 
+  // The scenarios need the maps only, not their terrain.
   for (auto const & countryId : regions)
-  {
-    storage::NodeStatuses statuses;
-    framework->GetStorage().GetNodeStatuses(countryId, statuses);
-    if (statuses.m_status != storage::NodeStatus::OnDisk)
+    if (!framework->GetStorage().HasLatestVersion(countryId))
       handle->m_regionsToDownload.push_back(countryId);
-  }
 
   // Download regions and run scenarios after downloading.
   if (!handle->m_regionsToDownload.empty())
   {
     framework->GetStorage().Subscribe([framework, handle](storage::CountryId const & countryId)
     {
-      if (base::IsExist(handle->m_regionsToDownload, countryId))
-      {
-        handle->m_regionsToDownloadCounter++;
-        if (handle->m_regionsToDownloadCounter == handle->m_regionsToDownload.size())
-        {
-          handle->m_regionsToDownload.clear();
-          RunScenario(framework, handle);
-        }
-      }
-    }, [](storage::CountryId const &, downloader::Progress const &) {});
+      auto & regions = handle->m_regionsToDownload;
+      auto const it = std::find(regions.begin(), regions.end(), countryId);
+      if (it == regions.end())
+        return;
+
+      if (!framework->GetStorage().HasLatestVersion(countryId))
+        return;
+
+      regions.erase(it);
+      if (regions.empty())
+        RunScenario(framework, handle);
+    }, [](storage::CountryId const &, storage::Progress const &) {});
 
     for (auto const & countryId : handle->m_regionsToDownload)
-      framework->GetStorage().DownloadNode(countryId);
+      framework->GetStorage().DownloadNode(countryId, false /* isUpdate */, false /* withTerrain */);
     return;
   }
 

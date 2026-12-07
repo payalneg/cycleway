@@ -1,9 +1,9 @@
-• Selecteer wandel- en fietsroutes om hun hoogtekaarten te bekijken
-• Juiste kaartweergave bij de antimeridiaan (±180° lengtegraad)
-• Verander alle bookmark- en trackkleuren in een categorie in één keer
-• Beter zoeken naar huisnummers, meer Amerikaanse adressen gedekt
-• OSM-gegevens vanaf 4 april
-• Geplande weergavemodus in Instellingen
-• Delen van bladwijzers/tracks met andere apps is opgelost
-• Uploaden van kaartbewerkingen naar OSM is opgelost
-…meer op omaps.org/nl/news
+• Kies het startpunt op de kaart of het hoogteprofiel en volg een opgeslagen track in beide richtingen
+• Beter zoeken naar adressen in de VS en Canada. Overal sneller zoeken
+• OpenStreetMap-gegevens van 2 december
+• Vermijd trappen te voet of op de fiets, en onverharde wegen op de fiets
+• Moeilijke paden staan op wandelroutes aangegeven en zijn te vermijden
+• Verbeterde trackopname en GPS-herstel
+• Oplossingen voor Android Auto
+• Snellere, vloeiendere kaartanimaties
+Meer op omaps.org/nl/news

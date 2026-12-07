@@ -1,56 +1,39 @@
-## Térkép
-
-- ÚJ! A térkép most már helyesen jelenik meg az antimeridiánnál húzás és forgatás közben
-- Az OpenStreetMap adatok frissítése április 4-i állapot szerint
-- A Wikipedia adatok frissítése április 1-i állapot szerint
-- Ikonokat adtunk hozzá ételudvarokhoz és városkapukhoz
-- Ruházati üzletek alkategóriáinak hozzáadása: női, férfi, gyermek, esküvői, sport, fehérnemű, valamint irodai ruházat
-- Javítottuk a sydney-i metróvonalak színeit
-- Javítottuk a nyitvatartási idők megjelenítését azoknál a helyeknél, ahol napkelte-/napnyugta-eltolás van
+## Nyomvonalak és könyvjelzők
+• ÚJ! Kövessen egy mentett nyomvonalat. Érintse meg a „Navigáció” gombot, és válassza ki a kiindulási pontját a térképen vagy a magassági ábrán
+• Fordítsa meg az irányt a tervezőben, és tekintse meg az előtte lévő szakasz magasságnyereségét és -veszteségét
+• Érintse meg a térképen megjelenő túra- vagy kerékpáros útvonalat, hogy kövesse azt anélkül, hogy előbb elmentené
+• Az iránynyilak csak a kiválasztott nyomvonalon vagy túraútvonalon jelennek meg
+• Húzza az emelkedési diagramot, hogy a kiválasztott pont a térképen látható maradjon, még hosszú nyomvonalak és útvonalak esetén is
+• A rögzített nyomvonalakkal kapcsolatos problémák kijavítása
+• Az importált nyomvonalak akkor is megőrzik a használható szakaszokat, ha az időbélyegek hiányosak
+• Ha egy földrajzi linkről megnyitott helyet jelöl meg könyvjelzővel, a könyvjelző megtartja a linkből származó egyéni nevet
 
 ## Útvonaltervezés és navigáció
+• ÚJ! A gyalogos útvonalak jelzik a nehezen észrevehető, nehéz ösvényeket és utakat. Érintse meg a figyelmeztetést, hogy megnézze, milyen hosszú az adott szakasz, vagy kapcsolja be a „Nehéz túraösvények elkerülése” funkciót
+• Gyaloglás vagy kerékpározás közben kapcsolja be a „Lépcsők elkerülése” funkciót. A kerékpárosok elkerülhetik a burkolatlan utakat is
+• A magassági diagram látható marad, amíg az alkalmazás újraszámolja a gyalogos vagy kerékpáros útvonalat
+• A KML formátumban mentett vagy KMZ formátumban megosztott útvonalak megőrzik a kiszámításukhoz használt útvonaltervezési beállításokat
+• Kijavítottuk azt a hibát, amely a térkép teljes nagyításakor a CarPlay-re való átváltáskor összeomlást okozott
+• A navigáció véget ér, ha törli a követett nyomvonalat vagy azt tartalmazó könyvjelzőlistát
+• Kijavítottuk az útvonal-számításokat, amikor az útvonal egy feltételes sebességkorlátozású út mentén félúton kezdődik vagy végződik
+• Eltávolítottuk a vezetés közbeni magassági vonalak frissítésére vonatkozó felesleges felhívást
 
-- ÚJ! Érintse meg a kerékpáros vagy túraútvonalat a kiválasztáshoz és a magassági diagram megtekintéséhez
-- Javítottuk a túra- és kerékpáros útvonalak többszínű megjelenítését
-- A kerékpáros navigáció alacsony sebességnél mostantól az iránytű irányát használja
-- Javítva lett egy rendszerhiba, amely egyes regionális határok közelében történő útvonaltervezéskor jelentkezett
-- Mostantól akkor is elindíthat érvényes útvonalat, ha a rendszer további térképek letöltésére szólít fel
+## Térkép, keresés és letöltések
+• OpenStreetMap-adatok december 2-i állapot szerint
+• Továbbfejlesztett címkeresés az Egyesült Államokban és Kanadában. A keresés mindenhol gyorsabb
+• Gyorsabb térképanimációk
+• Javítva lett a térkép görgetése a sarkok közelében, valamint akkor, amikor közvetlenül egy összecsípő mozdulat után csúsztatnak
+• Ha olyan régióban választ ki egy nyomvonalat, amelyet még nem töltött le, egy gomb segítségével letöltheti a térképet
+• Ha a letöltés nem indítható újra, az alkalmazás megmagyarázza az okát, és szükség esetén felajánlja a mobiladat-kapcsolat engedélyezését
+• Kijavítottuk azt a programleállást, amely a térkép frissítésekor vagy törlésekor előfordulhatott
+• Ha a térkép letöltése közben egy szerver nem válaszol, az alkalmazás hamarabb megpróbálja a következő szervert
+• Javítottuk a kabinos és ülőliftek, valamint más felvonók perzsa, arab, orosz és ukrán elnevezését
 
-## Könyvjelzők és nyomvonalak
+## Helyek és szerkesztés
+• A heti nyitvatartási idő mostantól a mai naptól kezdődik, és külön időtartományokat jelenít meg azoknál a helyeknél, amelyek ebédszünetre zárnak
+• A térkép most már megjeleníti a parkolóházak nevét
+• A könyvjelző szerkesztése után a hely neve látható marad az adatlapon
+• A „Szint” mező most már azt jelzi, hogy a földszint 0
+• Kijavítottuk az összeomlásokat, amikor olyan helyet adtak hozzá, amelyhez térképletöltés szükséges, valamint amikor a Rétegek bezárása után megnyitották a menüt
 
-- ÚJ! Egy kategórián belül egyszerre módosíthatja az összes könyvjelző és nyomvonal színét
-- Kiigazítottuk a magasságnyereség és -veszteség becslését a nyomvonal-grafikonokon, hogy jobban illeszkedjen más alkalmazásokhoz
-- Javítottuk a táblázatokkal és képekkel ellátott HTML-tartalom megjelenítését a könyvjelzők részleteiben
-- Függőleges elválasztókat adtunk hozzá a többszakaszos nyomvonalakhoz a magassági grafikonon
-- Javítottuk a pontok kiválasztását a magassági grafikonon az interpolált pontok esetében
-- Javítottuk a GPS-nyomvonal rögzítését, amelynél pontok maradtak ki a szakaszok között
-- Javítottuk a GeoJSON importálását
-- Javítottuk a nyomvonalak exportálásakor fellépő összeomlást
-
-## Keresés
-
-- Jobb keresés az USA-ban, kétmillió további címmel, amelyeket a TIGER népszámlálási adatokból nyertünk ki
-- Frissített keresési kategóriák: hozzáadtuk a „Bread” kifejezést a pékségekhez, a „Shawarma” konyhát, valamint további szinonimajavításokat
-- Javítottuk a házszám szerinti címkeresést
-- Hozzáadtuk az amerikai utcanevek szinonimáit: highway, hwy, freeway, fwy
-- Javítottuk a keresési eredményeket, amikor a város- és államnevek megegyeznek
-
-## Szerkesztő / OpenStreetMap
-
-- Mostantól új helyet adhat hozzá az OpenStreetMap-hez, miután kiválasztotta a jelenlegi pozícióját a térképen
-- Javítottuk a szerkesztő célkeresztjének eltolódását az „Add Place” gomb megnyomásakor
-- Növeltük a gombok érintési területét az „Add Place” navigációs sávban
-
-## Felhasználói felület és felhasználói élmény
-
-- Javított modális gesztusok: rögzítés a legközelebbi lépéshez, bezárás a szélén történő elmozduláskor és az előző állapot visszaállítása újbóli megnyitáskor
-- Javítottuk a nyári időszámítás kezelését az időzónáknál
-
-## Stabilitás és lokalizáció
-
-- Javítottuk a stabilitást és a teljesítményt, csökkentettük az akkumulátor-fogyasztást
-- Frissítettük a fordításokat
-
-## Platformtámogatás
-
-- A TestFlight és az App Store változásai miatt ez a kiadás csak az iOS 15-öt és az azt követő verziókat támogatja. Az iOS 12, 13 és 14 már nem támogatott.
+Részletes kiadási megjegyzések az organicmaps.app/hu/news oldalon

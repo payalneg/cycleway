@@ -1,56 +1,39 @@
-## Karte
+## Tracks & Lesezeichen
+• NEU! Folge einem gespeicherten Track. Tippe auf „Navigieren“ und wähle deinen Einstiegspunkt auf der Karte oder im Höhenprofil
+• Im Routenplaner kannst du die Richtung umkehren und sehen, wie viele Höhenmeter es auf dem Abschnitt vor dir bergauf und bergab geht
+• Tippe auf eine Wander- oder Radroute auf der Karte, um ihr zu folgen, ohne sie vorher zu speichern
+• Richtungspfeile erscheinen nur auf dem ausgewählten Track oder Wanderweg
+• Fahre mit dem Finger über das Höhenprofil. Der ausgewählte Punkt bleibt auch bei langen Tracks und Routen auf der Karte sichtbar
+• Probleme mit aufgezeichneten Tracks behoben
+• Importierte Tracks behalten nutzbare Abschnitte auch dann bei, wenn Zeitstempel unvollständig sind
+• Wenn du einen Ort über einen Geo-Link öffnest und als Lesezeichen speicherst, bleibt der Name aus dem Link erhalten
 
-- NEU! Korrekte Kartenanpassung am Antimeridian beim Ziehen und Drehen
-- OpenStreetMap-Daten aktualisiert (Stand: 4. April)
-- Wikipedia-Daten aktualisiert (Stand: 1. April)
-- Symbole für Food Courts und Stadttore hinzugefügt
-- Unterkategorien für Bekleidungsgeschäfte hinzugefügt: Damen, Herren, Kinder, Hochzeit, Sport, Unterwäsche sowie Bürokleidung
-- Farben der U-Bahn-Linien in Sydney korrigiert
-- Anzeige der Öffnungszeiten für Orte mit Sonnenaufgangs-/Sonnenuntergangsversatz korrigiert
+## Routenplanung & Navigation
+• NEU! Auf Wanderrouten sind schwierige und schwer erkennbare Pfade markiert. Tippe auf eine Warnung, um die Länge des Abschnitts zu sehen, oder aktiviere „Schwierige Pfade vermeiden“
+• Zu Fuß und mit dem Rad kannst du „Treppen vermeiden“ aktivieren. Mit dem Rad kannst du auch unbefestigte Wege meiden
+• Das Höhenprofil bleibt sichtbar, während die App eine Wander- oder Fahrradroute neu berechnet
+• Routen, die als KML gespeichert oder als KMZ geteilt werden, behalten die bei ihrer Berechnung verwendeten Routeneinstellungen bei
+• Absturz beim Wechsel zu CarPlay bei maximalem Kartenzoom behoben
+• Die Navigation endet, wenn du den Track löschst, dem du folgst, oder die Liste, in der er gespeichert ist
+• Routenberechnungen wurden korrigiert, wenn eine Route auf einer Straße mit bedingter Geschwindigkeitsbegrenzung beginnt oder endet
+• Eine unnötige Aufforderung zur Aktualisierung der Höhenlinien während der Fahrt wurde entfernt
 
-## Routenplanung und Navigation
+## Karte, Suche & Downloads
+• OpenStreetMap-Daten vom 2. Dezember
+• Verbesserte Adresssuche in den USA und Kanada. Die Suche ist überall schneller
+• Schnellere Kartenanimationen
+• Die Karte lässt sich in Polnähe und unmittelbar nach dem Zoomen mit zwei Fingern wieder richtig verschieben
+• Wählst du einen Track in einem Gebiet ohne heruntergeladene Karte aus, kannst du die fehlende Karte direkt herunterladen
+• Wenn ein Download nicht neu gestartet werden kann, erklärt die App den Grund dafür und bietet bei Bedarf an, mobile Daten zu aktivieren
+• Ein Absturz wurde behoben, der beim Aktualisieren oder Löschen einer Karte auftreten konnte
+• Wenn ein Server während eines Kartendownloads nicht mehr reagiert, versucht die App früher, den nächsten Server zu nutzen
+• Verbesserte Bezeichnungen für Gondeln, Sessellifte und andere Liftanlagen auf Persisch, Arabisch, Russisch und Ukrainisch
 
-- NEU! Tippen Sie auf eine Rad- oder Wanderroute, um sie auszuwählen und das Höhenprofil anzuzeigen
-- Verbesserte mehrfarbige Darstellung für Wander- und Radrouten
-- Die Radnavigation verwendet bei niedrigen Geschwindigkeiten nun die Kompassrichtung
-- Ein Systemfehler bei der Routenplanung in der Nähe einiger regionaler Grenzen wurde behoben
-- Sie können nun eine gültige Route starten, auch wenn Sie zum Herunterladen zusätzlicher Karten aufgefordert werden
+## Orte & Bearbeitung
+• Die Wochenübersicht der Öffnungszeiten beginnt mit dem heutigen Tag. Bei einer Mittagspause sind die Öffnungszeiten davor und danach getrennt aufgeführt
+• Die Karte zeigt jetzt die Namen von Garagenanlagen an
+• Der Ortsname bleibt in der Detailansicht sichtbar, nachdem du ein Lesezeichen bearbeitet hast
+• Das Feld „Stockwerk“ erklärt nun, dass das Erdgeschoss 0 ist
+• Abstürze beim Hinzufügen eines Ortes, für den ein Kartendownload erforderlich ist, sowie beim Öffnen des Menüs nach dem Schließen von „Ebenen“ wurden behoben
 
-## Lesezeichen und Tracks
-
-- NEU! Ändern Sie alle Lesezeichen- und Trackfarben einer Kategorie auf einmal
-- Angepasste Annäherung an Höhengewinne und -verluste in Trackdiagrammen, um eine bessere Übereinstimmung mit anderen Apps zu erzielen
-- Verbesserte Darstellung von HTML-Inhalten mit Tabellen und Bildern in den Lesezeichendetails
-- Vertikale Trennlinien für mehrsegmentige Tracks im Höhenprofil hinzugefügt
-- Punkteselektion im Höhenprofil für interpolierte Punkte korrigiert
-- Fehler behoben, bei dem bei der GPS-Trackaufzeichnung Punkte zwischen Segmenten fehlten
-- GeoJSON-Import korrigiert
-- Absturz beim Exportieren von Tracks behoben
-
-## Suche
-
-- Bessere Suche in den USA mit zwei Millionen zusätzlichen Adressen, die aus TIGER-Volkszählungsdaten extrahiert wurden
-- Aktualisierte Suchkategorien: „Brot“ für Bäckereien, „Shawarma“ für die Küche sowie weitere Verbesserungen bei Synonymen hinzugefügt
-- Verbesserte Suche nach Hausnummern
-- US-Straßensynonyme hinzugefügt: highway, hwy, freeway, fwy
-- Suchergebnisse korrigiert, wenn Stadt- und Bundesstaatsnamen identisch sind
-
-## Editor / OpenStreetMap
-
-- Sie können nun einen neuen Ort zu OpenStreetMap hinzufügen, nachdem Sie Ihre aktuelle Position auf der Karte ausgewählt haben
-- Fehlerbehebung bei der Fehlausrichtung des Fadenkreuzes im Editor beim Drücken von „Ort hinzufügen“
-- Vergrößerung der Berührungsfläche der Schaltflächen in der Navigationsleiste „Ort hinzufügen“
-
-## UI und UX
-
-- Verbesserte Modal-Gesten: Ausrichten am nächsten Schritt, Schließen beim Schwenken am Rand und Wiederherstellen des vorherigen Zustands beim erneuten Öffnen
-- Fehlerbehebung bei der Behandlung der Sommerzeit für Zeitzonen
-
-## Stabilität und Lokalisierung
-
-- Verbesserte Stabilität und Leistung, reduzierter Akkuverbrauch
-- Aktualisierte Übersetzungen
-
-## Plattformunterstützung
-
-- Aufgrund von Änderungen bei TestFlight und im App Store unterstützt diese Version nur noch iOS 15 und höher. iOS 12, 13 und 14 werden nicht mehr unterstützt.
+Vollständige Versionshinweise unter organicmaps.app/de/news

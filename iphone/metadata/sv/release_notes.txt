@@ -1,56 +1,39 @@
-## Karta
-
-- NYTT! Korrekt kartanpassning vid antimeridianen vid dragning och rotation
-- OpenStreetMap-data uppdaterade per den 4 april
-- Wikipedia-data uppdaterade per den 1 april
-- Ikoner för matställen och stadsportar har lagts till
-- Underkategorier för klädbutiker har lagts till: dam, herr, barn, bröllop, sport, underkläder samt kontorskläder
-- Färgerna på tunnelbanelinjerna i Sydney har korrigerats
-- Visningen av öppettider för platser med avvikelser för soluppgång/solnedgång har korrigerats
+## Spår och bokmärken
+• NYTT! Följ ett sparat spår. Tryck på ”Navigera” och välj din startpunkt på kartan eller höjddiagrammet
+• Vänd riktningen i planeraren och se höjdökningen och höjdförlusten för den kommande sträckan
+• Tryck på en kartlagd vandrings- eller cykelrutt för att följa den utan att spara den först
+• Riktningspilar visas bara på det valda spåret eller den valda leden
+• Dra längs höjddiagrammet för att hålla den valda punkten synlig på kartan, även på långa spår och rutter
+• Problem med inspelade spår har åtgärdats
+• Importerade spår behåller användbara avsnitt även när tidsstämplarna är ofullständiga
+• När du bokmärker en plats som öppnats från en geolänk behåller bokmärket det anpassade namnet från länken
 
 ## Ruttplanering och navigering
+• NYTT! Vandringsrutter markerar svåra stigar och vägar som är svåra att se. Tryck på en varning för att se hur lång sträckan är, eller aktivera ”Undvik svåra stigar”
+• Aktivera ”Undvik trappor” när du går eller cyklar. Cyklister kan också undvika oasfalterade vägar
+• Höjddiagrammet förblir synligt medan appen beräknar om en vandrings- eller cykelrutt
+• Rutter som sparats som KML eller delats som KMZ behåller de ruttinställningar som använts för att beräkna dem
+• Åtgärdat ett kraschat när man byter till CarPlay med kartan helt inzoomad
+• Vägledningen avslutas om du raderar spåret du följer eller bokmärkeslistan som innehåller det
+• Korrigerade ruttberäkningar när en rutt börjar eller slutar mitt på en väg med villkorlig hastighetsbegränsning
+• En onödig uppmaning att uppdatera konturlinjerna under körning har tagits bort
 
-- NYTT! Tryck på en cykel- eller vandringsrutt för att välja den och visa höjddiagrammet
-- Förbättrad flerfärgsrendering för vandrings- och cykelrutter
-- Cykelnavigeringen använder nu kompassriktning vid låga hastigheter
-- Systemfel vid ruttplanering nära vissa regionsgränser har åtgärdats
-- Du kan nu starta en giltig rutt även när du uppmanas att ladda ner ytterligare kartor
+## Karta, sökning och nedladdningar
+• OpenStreetMap-data per den 2 december
+• Förbättrad adresssökning i USA och Kanada. Sökningen går snabbare överallt
+• Snabbare kartanimationer
+• Korrigering av kartrullning nära polerna och vid svepning direkt efter en nypgest
+• När du väljer ett spår i en region som du inte har laddat ner kan du ladda ner kartan med hjälp av en knapp
+• Om en nedladdning inte kan startas om förklarar appen varför och erbjuder att aktivera mobildata vid behov
+• Ett kraschfel som kunde uppstå vid uppdatering eller radering av en karta har åtgärdats
+• Om en server slutar svara under en kartnedladdning försöker appen med nästa server tidigare
+• Förbättrade namn för gondoler, stolliftar och andra liftar på persiska, arabiska, ryska och ukrainska
 
-## Bokmärken och spår
+## Platser och redigering
+• Veckans öppettider börjar nu med idag och visar separata tidsintervall för platser som stänger för lunch
+• Kartan visar nu namn på garageområden
+• Platsens namn syns fortfarande i platsinformationen efter att du har redigerat ett bokmärke
+• Fältet ”Våningsplan” förklarar nu att bottenvåningen är 0
+• Krascher vid tillägg av en plats som kräver nedladdning av karta och vid öppning av menyn efter stängning av Lager har åtgärdats
 
-- NYTT! Ändra alla bokmärkes- och spårfärger i en kategori på en gång
-- Justerad uppskattning av höjdökning och höjdförlust på spårdiagram för att bättre matcha andra appar
-- Förbättrad visning av HTML-innehåll med tabeller och bilder i bokmärkesdetaljer
-- Vertikala avgränsare har lagts till för spår med flera segment i höjddiagrammet
-- Punktvalet i höjddiagrammet för interpolerade punkter har åtgärdats
-- GPS-spårinspelningen som tappade punkter mellan segment har åtgärdats
-- GeoJSON-import har åtgärdats
-- En krasch vid export av spår har åtgärdats
-
-## Sökning
-
-- Bättre sökning i USA, med två miljoner ytterligare adresser som hämtats från TIGER-folkräkningsdata
-- Uppdaterade sökkategorier: lagt till "Bread" för bagerier, "Shawarma" för mat och andra synonymförbättringar
-- Förbättrad sökning efter husnummer
-- Lagt till amerikanska synonymer för gator: highway, hwy, freeway, fwy
-- Fixat sökresultat när stads- och delstatsnamn är desamma
-
-## Redigerare / OpenStreetMap
-
-- Du kan nu lägga till en ny plats i OpenStreetMap efter att ha valt din aktuella position på kartan
-- Fixat feljustering av redigerarens hårkors när du trycker på "Lägg till plats"
-- Ökat tryckområdet för knapparna i navigeringsfältet "Lägg till plats"
-
-## UI och UX
-
-- Förbättrade modala gester: snäpp till närmaste steg, stäng vid kantpanorering och återställ tidigare tillstånd när du öppnar igen
-- Fixat hantering av sommartid för tidszoner
-
-## Stabilitet och lokalisering
-
-- Förbättrad stabilitet och prestanda, minskad batteriförbrukning
-- Uppdaterade översättningar
-
-## Plattformsstöd
-
-- På grund av ändringar i TestFlight och App Store stöder denna version endast iOS 15 och senare. iOS 12, 13 och 14 stöds inte längre.
+Se de detaljerade releaseanteckningarna på organicmaps.app/sv/news

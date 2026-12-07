@@ -10,6 +10,9 @@
 
 #include "indexer/map_style_reader.hpp"
 
+#include "coding/string_utf8_multilang.hpp"
+
+#include "platform/preferred_languages.hpp"
 #include "platform/settings.hpp"
 
 #include <unordered_map>
@@ -35,6 +38,12 @@ DrapeEngine::DrapeEngine(Params && params)
   SetFontScaleFactor(params.m_fontsScaleFactor);
 
   gui::DrapeGui::Instance().SetSurfaceSize(m2::PointF(m_viewport.GetWidth(), m_viewport.GetHeight()));
+
+  // DrapeGui is a process-wide singleton; call unconditionally so a recreated engine under an
+  // unsupported locale cannot inherit a previous engine's UI lang. GetLangIndex returns
+  // kUnsupportedLanguageCode for unknown locales, which short-circuits to HB_LANGUAGE_INVALID
+  // in the shaper -- no locl hint, same outcome as before for these cases.
+  gui::DrapeGui::Instance().SetUILang(StringUtf8Multilang::GetLangIndex(languages::GetCurrentNorm()));
 
   m_textureManager = make_unique_dp<dp::TextureManager>();
   m_threadCommutator = make_unique_dp<ThreadsCommutator>();
@@ -92,11 +101,11 @@ DrapeEngine::DrapeEngine(Params && params)
       params.m_onGraphicsContextInitialized, std::move(params.m_renderInjectionHandler),
       params.m_model.ReadTileBackgroundFn(), params.m_model.CancelTileBackgroundReadingFn());
 
-  BackendRenderer::Params brParams(params.m_apiVersion, frParams.m_commutator, frParams.m_oglContextFactory,
-                                   frParams.m_texMng, params.m_model, params.m_model.UpdateCurrentCountryFn(),
-                                   make_ref(m_requestedTiles), params.m_allow3dBuildings, params.m_trafficEnabled,
-                                   params.m_isolinesEnabled, params.m_simplifiedTrafficColors, params.m_backgroundMode,
-                                   std::move(params.m_arrow3dCustomDecl), params.m_onGraphicsContextInitialized);
+  BackendRenderer::Params brParams(
+      params.m_apiVersion, frParams.m_commutator, frParams.m_oglContextFactory, frParams.m_texMng, params.m_model,
+      params.m_model.UpdateCurrentCountryFn(), make_ref(m_requestedTiles), params.m_allow3dBuildings,
+      params.m_trafficEnabled, params.m_isolinesEnabled, params.m_simplifiedTrafficColors, params.m_backgroundMode,
+      params.m_satelliteAreaOpacity, std::move(params.m_arrow3dCustomDecl), params.m_onGraphicsContextInitialized);
 
   m_backend = make_unique_dp<BackendRenderer>(std::move(brParams));
   m_frontend = make_unique_dp<FrontendRenderer>(std::move(frParams));
@@ -151,8 +160,6 @@ void DrapeEngine::RecoverSurface(int w, int h, bool recreateContextDependentReso
 
 void DrapeEngine::Resize(int w, int h)
 {
-  ASSERT_GREATER(w, 0, ());
-  ASSERT_GREATER(h, 0, ());
   if (m_viewport.GetHeight() != static_cast<uint32_t>(h) || m_viewport.GetWidth() != static_cast<uint32_t>(w))
     ResizeImpl(w, h);
 }
@@ -191,7 +198,7 @@ void DrapeEngine::Scroll(double distanceX, double distanceY)
 
 void DrapeEngine::Rotate(double azimuth, bool isAnim)
 {
-  AddUserEvent(make_unique_dp<RotateEvent>(azimuth, isAnim, nullptr /* parallelAnimCreator */));
+  AddUserEvent(make_unique_dp<RotateEvent>(azimuth, isAnim));
 }
 
 void DrapeEngine::MakeFrameActive()
@@ -199,24 +206,15 @@ void DrapeEngine::MakeFrameActive()
   AddUserEvent(make_unique_dp<ActiveFrameEvent>());
 }
 
-void DrapeEngine::ScaleAndSetCenter(m2::PointD const & centerPt, double scaleFactor, bool isAnim,
-                                    bool trackVisibleViewport)
-{
-  PostUserEvent(make_unique_dp<SetCenterEvent>(scaleFactor, centerPt, isAnim, trackVisibleViewport,
-                                               nullptr /* parallelAnimCreator */));
-}
-
 void DrapeEngine::SetModelViewCenter(m2::PointD const & centerPt, int zoom, bool isAnim, bool trackVisibleViewport)
 {
-  PostUserEvent(
-      make_unique_dp<SetCenterEvent>(centerPt, zoom, isAnim, trackVisibleViewport, nullptr /* parallelAnimCreator */));
+  PostUserEvent(make_unique_dp<SetCenterEvent>(centerPt, zoom, isAnim, trackVisibleViewport));
 }
 
 void DrapeEngine::SetModelViewRect(m2::RectD const & rect, bool applyRotation, int zoom, bool isAnim,
                                    bool useVisibleViewport)
 {
-  PostUserEvent(make_unique_dp<SetRectEvent>(rect, applyRotation, zoom, isAnim, useVisibleViewport,
-                                             nullptr /* parallelAnimCreator */));
+  PostUserEvent(make_unique_dp<SetRectEvent>(rect, applyRotation, zoom, isAnim, useVisibleViewport));
 }
 
 void DrapeEngine::SetModelViewAnyRect(m2::AnyRectD const & rect, bool isAnim, bool useVisibleViewport)
@@ -251,7 +249,7 @@ void DrapeEngine::UpdateBookmarksTextPlacement(UserMarksProvider * provider)
   {
     m_bookmarksTextPlacement = s;
 
-    UpdateUserMarks(provider, true /* firstTime */);
+    PostUserMarksUpdate(CollectUserMarksUpdate(provider, UserMarksUpdateMode::Titles, s));
 
     InvalidateUserMarks();
   }
@@ -259,45 +257,75 @@ void DrapeEngine::UpdateBookmarksTextPlacement(UserMarksProvider * provider)
 
 void DrapeEngine::UpdateUserMarks(UserMarksProvider * provider, bool firstTime)
 {
-  auto const updatedGroupIds = firstTime ? provider->GetAllGroupIds() : provider->GetUpdatedGroupIds();
-  if (updatedGroupIds.empty())
-    return;
+  PostUserMarksUpdate(CollectUserMarksUpdate(
+      provider, firstTime ? UserMarksUpdateMode::All : UserMarksUpdateMode::Changes, m_bookmarksTextPlacement));
+}
 
-  auto marksRenderCollection = make_unique_dp<UserMarksRenderCollection>();
-  auto linesRenderCollection = make_unique_dp<UserLinesRenderCollection>();
-  auto justCreatedIdCollection = make_unique_dp<IDCollections>();
-  auto removedIdCollection = make_unique_dp<IDCollections>();
+void DrapeEngine::PostUserMarksUpdate(UserMarksUpdate && update)
+{
+  if (!update.m_marks->empty() || !update.m_lines->empty() || !update.m_areas->empty() ||
+      !update.m_removedIds->IsEmpty())
+  {
+    m_threadCommutator->PostMessage(
+        ThreadsCommutator::ResourceUploadThread,
+        make_unique_dp<UpdateUserMarksMessage>(std::move(update.m_removedIds), std::move(update.m_marks),
+                                               std::move(update.m_lines), std::move(update.m_areas)),
+        MessagePriority::Normal);
+  }
 
-  std::unordered_map<kml::MarkGroupId, drape_ptr<IDCollections>> groupsVisibleIds;
+  for (auto & v : update.m_groups)
+  {
+    m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
+                                    make_unique_dp<UpdateUserMarkGroupMessage>(v.first, std::move(v.second)),
+                                    MessagePriority::Normal);
+  }
+}
+
+DrapeEngine::UserMarksUpdate DrapeEngine::CollectUserMarksUpdate(UserMarksProvider const * provider,
+                                                                 UserMarksUpdateMode mode,
+                                                                 settings::Placement textPlacement)
+{
+  UserMarksUpdate update;
+  auto const updatedGroupIds =
+      mode == UserMarksUpdateMode::Changes ? provider->GetUpdatedGroupIds() : provider->GetAllGroupIds();
+  // Deleted groups aren't updated, but their marks, lines and areas must be removed.
+  if (updatedGroupIds.empty() && provider->GetRemovedGroupIds().empty())
+    return update;
+
+  auto & marksRenderCollection = update.m_marks;
+  auto & linesRenderCollection = update.m_lines;
+  auto & areasRenderCollection = update.m_areas;
+  auto & removedIdCollection = update.m_removedIds;
+  auto & groupsVisibleIds = update.m_groups;
 
   auto const groupFilter = [&](kml::MarkGroupId groupId)
   { return provider->IsGroupVisible(groupId) && (provider->GetBecameVisibleGroupIds().count(groupId) == 0); };
 
   using GroupFilter = std::function<bool(kml::MarkGroupId groupId)>;
 
-  auto const collectIds = [&](kml::MarkIdSet const & markIds, kml::TrackIdSet const & lineIds,
-                              GroupFilter const & filter, IDCollections & collection)
+  auto const collectIds = [](kml::MarkIdSet const & markIds, kml::TrackIdSet const & lineIds,
+                             kml::AreaIdSet const & areaIds, IDCollections & collection)
   {
-    for (auto const markId : markIds)
-      if (filter == nullptr || filter(provider->GetUserPointMark(markId)->GetGroupId()))
-        collection.m_markIds.push_back(markId);
-
-    for (auto const lineId : lineIds)
-      if (filter == nullptr || filter(provider->GetUserLineMark(lineId)->GetGroupId()))
-        collection.m_lineIds.push_back(lineId);
+    collection.m_markIds.insert(collection.m_markIds.end(), markIds.begin(), markIds.end());
+    collection.m_lineIds.insert(collection.m_lineIds.end(), lineIds.begin(), lineIds.end());
+    collection.m_areaIds.insert(collection.m_areaIds.end(), areaIds.begin(), areaIds.end());
   };
 
   auto const outlineColor =
       MapStyleIsDark(GetStyleReader().GetCurrentStyle()) ? dp::Color::Black() : dp::Color::White();
 
-  auto const collectRenderData =
-      [&](kml::MarkIdSet const & markIds, kml::TrackIdSet const & lineIds, GroupFilter const & filter)
+  auto const collectRenderData = [&](kml::MarkIdSet const & markIds, kml::TrackIdSet const & lineIds,
+                                     GroupFilter const & filter, bool created = false)
   {
     for (auto const markId : markIds)
     {
       auto const mark = provider->GetUserPointMark(markId);
       if (filter == nullptr || filter(mark->GetGroupId()))
-        marksRenderCollection->emplace(markId, GenerateMarkRenderInfo(mark, outlineColor));
+      {
+        auto renderInfo = GenerateMarkRenderInfo(mark, outlineColor, textPlacement);
+        renderInfo->m_animateCreation = created && mark->HasCreationAnimation();
+        marksRenderCollection->emplace(markId, std::move(renderInfo));
+      }
     }
 
     for (auto const lineId : lineIds)
@@ -308,7 +336,20 @@ void DrapeEngine::UpdateUserMarks(UserMarksProvider * provider, bool firstTime)
     }
   };
 
-  if (firstTime)
+  auto const collectAreaRenderData = [&](kml::AreaIdSet const & areaIds, kml::AreaIdSet const * createdIds)
+  {
+    for (auto const areaId : areaIds)
+      if (createdIds == nullptr || createdIds->contains(areaId))
+        areasRenderCollection->emplace(areaId, GenerateAreaRenderInfo(*provider->GetUserArea(areaId)));
+  };
+
+  if (mode == UserMarksUpdateMode::Titles)
+  {
+    for (auto groupId : provider->GetAllGroupIds())
+      if (provider->IsGroupVisible(groupId))
+        collectRenderData(provider->GetGroupPointIds(groupId), {} /* lineIds */, nullptr /* filter */);
+  }
+  else if (mode == UserMarksUpdateMode::All)
   {
     for (auto groupId : provider->GetAllGroupIds())
     {
@@ -316,10 +357,11 @@ void DrapeEngine::UpdateUserMarks(UserMarksProvider * provider, bool firstTime)
 
       if (provider->IsGroupVisible(groupId))
       {
-        collectIds(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId), nullptr /* filter */,
-                   *visibleIdCollection);
+        collectIds(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId),
+                   provider->GetGroupAreaIds(groupId), *visibleIdCollection);
         collectRenderData(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId),
                           nullptr /* filter */);
+        collectAreaRenderData(provider->GetGroupAreaIds(groupId), nullptr /* createdIds */);
       }
       groupsVisibleIds.emplace(groupId, std::move(visibleIdCollection));
     }
@@ -331,45 +373,38 @@ void DrapeEngine::UpdateUserMarks(UserMarksProvider * provider, bool firstTime)
       auto visibleIdCollection = make_unique_dp<IDCollections>();
       if (provider->IsGroupVisible(groupId))
       {
-        collectIds(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId), nullptr /* filter */,
-                   *visibleIdCollection);
+        collectIds(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId),
+                   provider->GetGroupAreaIds(groupId), *visibleIdCollection);
+        // Areas are created only within their groups, so they are filtered by the updated groups.
+        if (groupFilter(groupId))
+          collectAreaRenderData(provider->GetGroupAreaIds(groupId), &provider->GetCreatedAreaIds());
       }
       groupsVisibleIds.emplace(groupId, std::move(visibleIdCollection));
     }
 
-    collectIds(provider->GetCreatedMarkIds(), provider->GetCreatedLineIds(), groupFilter, *justCreatedIdCollection);
-    collectIds(provider->GetRemovedMarkIds(), provider->GetRemovedLineIds(), nullptr /* filter */,
+    collectIds(provider->GetRemovedMarkIds(), provider->GetRemovedLineIds(), provider->GetRemovedAreaIds(),
                *removedIdCollection);
 
-    collectRenderData(provider->GetCreatedMarkIds(), provider->GetCreatedLineIds(), groupFilter);
+    collectRenderData(provider->GetCreatedMarkIds(), provider->GetCreatedLineIds(), groupFilter, true /* created */);
     collectRenderData(provider->GetUpdatedMarkIds(), provider->GetUpdatedLineIds(), groupFilter);
 
     for (auto const groupId : provider->GetBecameVisibleGroupIds())
+    {
+      // A category reloaded as hidden stays pending as shown.
+      if (!provider->IsGroupVisible(groupId))
+        continue;
       collectRenderData(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId), nullptr /* filter */);
+      collectAreaRenderData(provider->GetGroupAreaIds(groupId), nullptr /* createdIds */);
+    }
 
     for (auto const groupId : provider->GetBecameInvisibleGroupIds())
     {
-      collectIds(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId), nullptr /* filter */,
-                 *removedIdCollection);
+      collectIds(provider->GetGroupPointIds(groupId), provider->GetGroupLineIds(groupId),
+                 provider->GetGroupAreaIds(groupId), *removedIdCollection);
     }
   }
 
-  if (!marksRenderCollection->empty() || !linesRenderCollection->empty() || !removedIdCollection->IsEmpty() ||
-      !justCreatedIdCollection->IsEmpty())
-  {
-    m_threadCommutator->PostMessage(
-        ThreadsCommutator::ResourceUploadThread,
-        make_unique_dp<UpdateUserMarksMessage>(std::move(justCreatedIdCollection), std::move(removedIdCollection),
-                                               std::move(marksRenderCollection), std::move(linesRenderCollection)),
-        MessagePriority::Normal);
-  }
-
-  for (auto & v : groupsVisibleIds)
-  {
-    m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
-                                    make_unique_dp<UpdateUserMarkGroupMessage>(v.first, std::move(v.second)),
-                                    MessagePriority::Normal);
-  }
+  return update;
 }
 
 void DrapeEngine::SetRenderingEnabled(ref_ptr<dp::GraphicsContextFactory> contextFactory)
@@ -461,6 +496,8 @@ void DrapeEngine::UserPositionChanged(m2::PointD const & position, bool hasPosit
 
 void DrapeEngine::ResizeImpl(int w, int h)
 {
+  CHECK(w > 0 && h > 0, (w, h));
+
   gui::DrapeGui::Instance().SetSurfaceSize(m2::PointF(w, h));
   m_viewport.SetViewport(0, 0, w, h);
   PostUserEvent(make_unique_dp<ResizeEvent>(w, h));
@@ -537,12 +574,12 @@ void DrapeEngine::SetUserPositionListener(UserPositionChangedHandler && fn)
 }
 
 void DrapeEngine::SelectObject(SelectionShape::ESelectedObject obj, m2::PointD const & pt, FeatureID const & featureId,
-                               bool isAnim, bool isGeometrySelectionAllowed, bool isSelectionShapeVisible)
+                               bool isGeometrySelectionAllowed, bool animateSelection, bool keepInView)
 {
-  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
-                                  make_unique_dp<SelectObjectMessage>(
-                                      obj, pt, featureId, isAnim, isGeometrySelectionAllowed, isSelectionShapeVisible),
-                                  MessagePriority::Normal);
+  m_threadCommutator->PostMessage(
+      ThreadsCommutator::RenderThread,
+      make_unique_dp<SelectObjectMessage>(obj, pt, featureId, isGeometrySelectionAllowed, animateSelection, keepInView),
+      MessagePriority::Normal);
 }
 
 void DrapeEngine::DeselectObject(bool restoreViewport)
@@ -573,6 +610,15 @@ void DrapeEngine::RemoveSubroute(dp::DrapeID subrouteId, bool deactivateFollowin
   m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
                                   make_unique_dp<RemoveSubrouteMessage>(subrouteId, deactivateFollowing),
                                   MessagePriority::Normal);
+}
+
+void DrapeEngine::RemoveAlternativeSubroutes()
+{
+  // UberHighSingleton so this is processed before any pending High-priority UpdateMapStyle
+  // message. Otherwise UpdateContextDependentResources would iterate m_subroutes while it
+  // still has alternatives and re-issue AddSubroute for them — defeating the clear.
+  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<RemoveAlternativeSubroutesMessage>(),
+                                  MessagePriority::UberHighSingleton);
 }
 
 void DrapeEngine::DeactivateRouteFollowing()
@@ -647,6 +693,13 @@ void DrapeEngine::SetMapLangIndex(int8_t mapLangIndex)
                                   MessagePriority::Normal);
 }
 
+void DrapeEngine::SetTerrainLight(double azimuthDeg, double altitudeDeg, double shadowGamma)
+{
+  m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread,
+                                  make_unique_dp<SetTerrainLightMessage>(azimuthDeg, altitudeDeg, shadowGamma),
+                                  MessagePriority::Normal);
+}
+
 void DrapeEngine::EnablePerspective()
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::RenderThread, make_unique_dp<EnablePerspectiveMessage>(),
@@ -667,7 +720,7 @@ void DrapeEngine::ClearGpsTrackPoints()
 }
 
 void DrapeEngine::EnableChoosePositionMode(bool enable, std::vector<m2::TriangleD> && boundAreaTriangles,
-                                           m2::PointD const * optionalPosition)
+                                           m2::PointD const * optionalPosition, bool shouldChangeViewport)
 {
   m_choosePositionMode = enable;
   bool kineticScroll = m_kineticScrollEnabled;
@@ -684,7 +737,8 @@ void DrapeEngine::EnableChoosePositionMode(bool enable, std::vector<m2::Triangle
   }
   m_threadCommutator->PostMessage(
       ThreadsCommutator::RenderThread,
-      make_unique_dp<SetAddNewPlaceModeMessage>(enable, std::move(boundAreaTriangles), kineticScroll, optionalPosition),
+      make_unique_dp<SetAddNewPlaceModeMessage>(enable, std::move(boundAreaTriangles), kineticScroll, optionalPosition,
+                                                shouldChangeViewport),
       MessagePriority::Normal);
 }
 
@@ -884,8 +938,8 @@ void DrapeEngine::EnableDebugRectRendering(bool enabled)
                                   make_unique_dp<EnableDebugRectRenderingMessage>(enabled), MessagePriority::Normal);
 }
 
-drape_ptr<UserMarkRenderParams> DrapeEngine::GenerateMarkRenderInfo(UserPointMark const * mark,
-                                                                    dp::Color outlineColor) const
+drape_ptr<UserMarkRenderParams> DrapeEngine::GenerateMarkRenderInfo(UserPointMark const * mark, dp::Color outlineColor,
+                                                                    settings::Placement textPlacement)
 {
   auto renderInfo = make_unique_dp<UserMarkRenderParams>();
   renderInfo->m_markId = mark->GetId();
@@ -897,25 +951,25 @@ drape_ptr<UserMarkRenderParams> DrapeEngine::GenerateMarkRenderInfo(UserPointMar
     renderInfo->m_customDepth = true;
   }
   renderInfo->m_depthLayer = mark->GetDepthLayer();
-  renderInfo->m_titleDepthLayer = mark->GetDepthLayerEx(m_bookmarksTextPlacement);
+  renderInfo->m_titleDepthLayer = mark->GetDepthLayerEx(textPlacement);
   renderInfo->m_minZoom = mark->GetMinZoom();
   renderInfo->m_minTitleZoom = mark->GetMinTitleZoom();
   renderInfo->m_isVisible = mark->IsVisible();
   renderInfo->m_pivot = mark->GetPivot();
   renderInfo->m_pixelOffset = mark->GetPixelOffset();
-  renderInfo->m_titleDecl = mark->GetTitleDeclEx(m_bookmarksTextPlacement, outlineColor);
+  renderInfo->m_titleDecl = mark->GetTitleDeclEx(textPlacement, outlineColor);
   renderInfo->m_symbolNames = mark->GetSymbolNames();
   renderInfo->m_coloredSymbols = mark->GetColoredSymbols();
   renderInfo->m_symbolSizes = mark->GetSymbolSizes();
   renderInfo->m_symbolOffsets = mark->GetSymbolOffsets();
   renderInfo->m_color = mark->GetColorConstant();
+  renderInfo->m_customColor = mark->GetCustomColor();
   renderInfo->m_symbolIsPOI = mark->SymbolIsPOI();
   renderInfo->m_hasTitlePriority = mark->HasTitlePriority();
   renderInfo->m_priority = mark->GetPriority();
   renderInfo->m_displacement = mark->GetDisplacement();
   renderInfo->m_index = mark->GetIndex();
   renderInfo->m_featureId = mark->GetFeatureID();
-  renderInfo->m_hasCreationAnimation = mark->HasCreationAnimation();
   renderInfo->m_isMarkAboveText = mark->IsMarkAboveText();
   renderInfo->m_symbolOpacity = mark->GetSymbolOpacity();
   renderInfo->m_isSymbolSelectable = mark->IsSymbolSelectable();
@@ -927,9 +981,9 @@ drape_ptr<UserLineRenderParams> DrapeEngine::GenerateLineRenderInfo(UserLineMark
   auto renderInfo = make_unique_dp<UserLineRenderParams>();
   renderInfo->m_minZoom = mark->GetMinZoom();
   renderInfo->m_depthLayer = mark->GetDepthLayer();
+  renderInfo->m_visible = mark->IsVisible();
 
-  mark->ForEachGeometry([&renderInfo](std::vector<m2::PointD> && points)
-  { renderInfo->m_splines.emplace_back(std::move(points)); });
+  mark->ForEachGeometry([&renderInfo](std::vector<m2::PointD> && points) { renderInfo->AddSpline(points); });
 
   renderInfo->m_layers.reserve(mark->GetLayerCount());
   for (size_t layerIndex = 0, layersCount = mark->GetLayerCount(); layerIndex < layersCount; ++layerIndex)
@@ -968,19 +1022,28 @@ void DrapeEngine::SetCustomArrow3d(std::optional<Arrow3dCustomDecl> arrow3dCusto
                                   MessagePriority::High);
 }
 
-void DrapeEngine::SetTileBackgroundData(df::TileKey const & tileKey, uint32_t width, uint32_t height,
-                                        dp::TextureFormat format, dp::BackgroundMode mode,
-                                        std::vector<uint8_t> && bytes)
+void DrapeEngine::AddTileBackgroundImage(TileKey const & tileKey, std::string const & uid, uint32_t width,
+                                         uint32_t height, dp::TextureFormat format, dp::BackgroundMode mode,
+                                         std::vector<uint8_t> && bytes)
 {
   m_threadCommutator->PostMessage(
       ThreadsCommutator::ResourceUploadThread,
-      make_unique_dp<SetTileBackgroundDataMessage>(tileKey, width, height, format, mode, std::move(bytes)),
+      make_unique_dp<AddTileBackgroundImageMessage>(tileKey, uid, width, height, format, mode, std::move(bytes)),
       MessagePriority::Normal);
 }
 
-void DrapeEngine::SetTileBackgroundMode(dp::BackgroundMode mode)
+void DrapeEngine::SetTileBackgroundData(df::TileKey const & tileKey, std::string const & imageUid,
+                                        m2::RectF const & rect)
 {
   m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
-                                  make_unique_dp<SetTileBackgroundModeMessage>(mode), MessagePriority::Normal);
+                                  make_unique_dp<SetTileBackgroundDataMessage>(tileKey, imageUid, rect),
+                                  MessagePriority::Normal);
+}
+
+void DrapeEngine::SetTileBackgroundMode(dp::BackgroundMode mode, float satelliteAreaOpacity /* = 0.5f */)
+{
+  m_threadCommutator->PostMessage(ThreadsCommutator::ResourceUploadThread,
+                                  make_unique_dp<SetTileBackgroundModeMessage>(mode, satelliteAreaOpacity),
+                                  MessagePriority::Normal);
 }
 }  // namespace df

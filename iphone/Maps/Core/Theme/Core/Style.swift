@@ -12,9 +12,9 @@ class Style: ExpressibleByDictionaryLiteral {
     case clip
     case round
 
-    case font
+    case fontStyle
     case fontColor
-    case fontDetailed
+    case fontDetailedStyle
     case fontColorDetailed
     case tintColor
     case tintColorDisabled
@@ -48,8 +48,6 @@ class Style: ExpressibleByDictionaryLiteral {
     case exclusions
 
     case gridColor
-    case previewSelectorColor
-    case previewTintColor
     case infoBackground
   }
 
@@ -72,7 +70,7 @@ class Style: ExpressibleByDictionaryLiteral {
   func append(_ styles: [Style]) {
     for style in styles {
       params.merge(style.params) { a, _ -> Style.Value in
-        return a
+        a
       }
     }
   }
@@ -148,9 +146,9 @@ extension Style {
     set { params[.round] = newValue }
   }
 
-  var font: UIFont? {
-    get { self[.font] as? UIFont }
-    set { params[.font] = newValue }
+  var fontStyle: FontStyle? {
+    get { self[.fontStyle] as? FontStyle }
+    set { params[.fontStyle] = newValue }
   }
 
   var fontColor: UIColor? {
@@ -158,9 +156,9 @@ extension Style {
     set { params[.fontColor] = newValue }
   }
 
-  var fontDetailed: UIFont? {
-    get { self[.fontDetailed] as? UIFont }
-    set { params[.fontDetailed] = newValue }
+  var fontDetailedStyle: FontStyle? {
+    get { self[.fontDetailedStyle] as? FontStyle }
+    set { params[.fontDetailedStyle] = newValue }
   }
 
   var fontColorDetailed: UIColor? {
@@ -311,16 +309,6 @@ extension Style {
   var gridColor: UIColor? {
     get { self[.gridColor] as? UIColor }
     set { params[.gridColor] = newValue }
-  }
-
-  var previewSelectorColor: UIColor? {
-    get { self[.previewSelectorColor] as? UIColor }
-    set { params[.previewSelectorColor] = newValue }
-  }
-
-  var previewTintColor: UIColor? {
-    get { self[.previewTintColor] as? UIColor }
-    set { params[.previewTintColor] = newValue }
   }
 
   var infoBackground: UIColor? {

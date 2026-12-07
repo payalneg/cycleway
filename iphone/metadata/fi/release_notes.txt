@@ -1,56 +1,39 @@
-## Kartta
-
-- UUTTA! Kartta näkyy oikein antimeridiaanin yli vedettäessä ja käännettäessä
-- OpenStreetMap-tiedot päivitetty 4. huhtikuuta
-- Wikipedia-tiedot päivitetty 1. huhtikuuta
-- Lisätty kuvakkeita ruokatoreille ja kaupunginporteille
-- Lisätty vaatekauppojen alaluokat: naiset, miehet, lapset, häät, urheilu, alusvaatteet sekä toimistovaatteet
-- Korjattu Sydneyn metrolinjojen värit
-- Korjattu aukioloaikojen näyttö paikoissa, joissa on auringonnousu-/auringonlaskuaikojen poikkeama
+## Reitit ja kirjanmerkit
+• UUTTA! Seuraa tallennettua reittiä. Napauta ”Navigoi” ja valitse lähtöpiste kartalta tai korkeusprofiilista
+• Käännä suunnan suunnittelutyökalussa ja katso edessä olevan osuuden korkeusnousu ja -lasku
+• Napauta kartalla näkyvää vaellus- tai pyöräilyreittiä seurataaksesi sitä tallentamatta sitä ensin
+• Suuntanuolet näkyvät vain valitulla reitillä tai polulla
+• Vedä korkeuskaaviota pitkin pitääksesi valitun pisteen näkyvissä kartalla, myös pitkien reittien ja reittisuunnitelmien kohdalla
+• Korjattuja ongelmia tallennettujen reittien kanssa
+• Tuodut reitit säilyttävät käyttökelpoiset osuudet, vaikka aikaleimat olisivat puutteellisia
+• Kun lisäät kirjanmerkin paikalle, joka on avattu geolinkistä, kirjanmerkki säilyttää linkin mukaisen mukautetun nimen
 
 ## Reititys ja navigointi
+• UUTTA! Kävelyreitit merkitsevät vaikeita polkuja ja reittejä, joita on vaikea havaita. Napauta varoitusta nähdäksesi, kuinka pitkä kyseinen osuus on, tai ota käyttöön ”Vältä vaikeita polkuja”
+• Ota ”Vältä portaita” käyttöön kävellessäsi tai pyöräillessäsi. Pyöräilijät voivat myös välttää päällystämättömiä teitä
+• Korkeuskaavio pysyy näkyvissä, kun sovellus laskee kävely- tai pyöräilyreitin uudelleen
+• KML-muodossa tallennetut tai KMZ-muodossa jaetut reitit säilyttävät niiden laskemisessa käytetyt reitityasetukset
+• Korjattu kaatuminen, joka ilmeni vaihdettaessa CarPlay-tilaan, kun kartta oli zoomattu täyteen
+• Ohjaus päättyy, jos poistat seuraamasi reitin tai sen sisältävän kirjanmerkkiluettelon
+• Korjattu reitin laskenta, kun reitti alkaa tai päättyy keskellä tietä, jolla on ehdollinen nopeusrajoitus
+• Poistettu tarpeeton kehotus päivittää korkeuskäyrät ajon aikana
 
-- UUTTA! Napauta pyöräily- tai vaellusreittiä valitaksesi sen ja tarkastellaksesi sen korkeuskaaviota
-- Parannettu monivärinen renderointi vaellus- ja pyöräilyreiteille
-- Pyöräilynavigointi käyttää nyt kompassisuuntaa hitailla nopeuksilla
-- Korjattu järjestelmävirhe reittejä suunniteltaessa joidenkin alueellisten rajojen lähellä
-- Voit nyt aloittaa kelvollisen reitin, vaikka sinua pyydettäisiin lataamaan lisäkarttoja
+## Kartta, haku ja lataukset
+• OpenStreetMap-tiedot joulukuun 2. päivän tilanteen mukaan
+• Parannettu osoitehaku Yhdysvalloissa ja Kanadassa. Haku on nopeampaa kaikkialla
+• Nopeammat kartta-animaatiot
+• Korjattu kartan vieritys napojen lähellä ja pyyhkäisyn yhteydessä heti puristeleikkauksen jälkeen
+• Kun valitset reitin alueelta, jota et ole ladannut, voit ladata kartan painikkeen avulla
+• Jos latausta ei voi käynnistää uudelleen, sovellus selittää syyn ja ehdottaa mobiilidatan käyttöönottoa tarvittaessa
+• Korjattu kaatuminen, joka saattoi ilmetä karttaa päivitettäessä tai poistettaessa
+• Jos palvelin lakkaa vastaamasta kartan latauksen aikana, sovellus yrittää seuraavaa palvelinta aikaisemmin
+• Parannetut nimet gondoleille, tuolihisseille ja muille hisseille persiaksi, arabiaksi, venäjäksi ja ukrainaksi
 
-## Kirjanmerkit ja jäljet
+## Paikat ja muokkaus
+• Viikoittaiset aukioloajat alkavat nyt tänään ja näyttävät erilliset aikavälit paikoille, jotka sulkeutuvat lounastauon ajaksi
+• Kartalla näkyy nyt autotallikompleksien nimet
+• Paikan nimi pysyy näkyvissä paikan tiedoissa kirjanmerkin muokkaamisen jälkeen
+• ”Kerros”-kentässä selitetään nyt, että pohjakerros on 0
+• Korjattu kaatumiset, kun lisätään paikka, joka vaatii kartan lataamista, ja kun avataan valikko kerrosten sulkemisen jälkeen
 
-- UUTTA! Vaihda kaikki kirjanmerkkien ja jälkien värit kategoriassa kerralla
-- Säädetty korkeuserojen arviointia jälkikaavioissa vastaamaan paremmin muita sovelluksia
-- Parannettu HTML-sisällön näyttö taulukoineen ja kuvineen kirjanmerkkien tiedoissa
-- Lisätty pystysuuntaiset erottimet moniosaisille jäljille korkeuskaaviossa
-- Korjattu pisteiden valinta korkeuskaaviossa interpoloitujen pisteiden osalta
-- Korjattu GPS-jäljen tallennuksen pisteiden katoaminen segmenttien välillä
-- Korjattu GeoJSON-tuonti
-- Korjattu kaatuminen jälkiä vietäessä
-
-## Haku
-
-- Parempi haku Yhdysvalloissa, kahden miljoonan lisäosoitteen avulla, jotka on jäsennetty TIGER-väestönlaskentatiedoista
-- Päivitetyt hakukategoriat: lisätty "Bread" leipomoille, "Shawarma" ruokalajille ja muita synonyymiparannuksia
-- Parannettu talonumeroiden hakua
-- Lisätty Yhdysvaltain katujen synonyymejä: highway, hwy, freeway, fwy
-- Korjattiin hakutulokset, kun kaupungin ja osavaltion nimet ovat samat
-
-## Editori / OpenStreetMap
-
-- Voit nyt lisätä uuden paikan OpenStreetMapiin valittuasi nykyisen sijaintisi kartalta
-- Korjattu editorin tähtäimen väärä kohdistus painettaessa "Lisää paikka"
-- Suurennettu painikkeiden kosketusaluetta "Lisää paikka" -navigointipalkissa
-
-## Käyttöliittymä ja käyttökokemus
-
-- Parannetut modaalieleet: kiinnittyminen lähimpään vaiheeseen, sulkeminen reunan panoroinnilla ja edellisen tilan palauttaminen uudelleen avattaessa
-- Korjattu kesäajan käsittely aikavyöhykkeillä
-
-## Vakauden ja lokalisoinnin parannukset
-
-- Parannettu vakautta ja suorituskykyä, pienempi akunkulutus
-- Päivitetyt käännökset
-
-## Alustatuki
-
-- TestFlightin ja App Storen muutosten vuoksi tämä versio tukee vain iOS 15:tä ja uudempia versioita. iOS 12:ta, 13:ta ja 14:ää ei enää tueta.
+Katso yksityiskohtaiset julkaisutiedot osoitteessa organicmaps.app/news

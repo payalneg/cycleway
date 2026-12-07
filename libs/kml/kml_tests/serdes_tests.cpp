@@ -4,11 +4,14 @@
 
 #include "kml/serdes.hpp"
 #include "kml/serdes_binary.hpp"
+#include "kml/serdes_binary_v8.hpp"
 #include "kml/serdes_common.hpp"
 
 #include "coding/text_storage.hpp"
 
 #include "indexer/classificator_loader.hpp"
+
+#include "geometry/mercator.hpp"
 
 #include "platform/platform.hpp"
 
@@ -24,7 +27,9 @@
 
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 namespace
@@ -50,7 +55,6 @@ kml::FileData GenerateKmlFileData()
 {
   kml::FileData result;
   result.m_deviceId = "AAAA";
-  result.m_serverId = "AAAA-BBBB-CCCC-DDDD";
 
   result.m_categoryData.m_name[kDefaultLang] = "Test category";
   result.m_categoryData.m_name[kRuLang] = "Тестовая категория";
@@ -92,7 +96,6 @@ kml::FileData GenerateKmlFileData()
   bookmarkData.m_nearestToponym = "12345";
   bookmarkData.m_minZoom = 10;
   bookmarkData.m_properties = {{"bm_property1", "value1"}, {"bm_property2", "value2"}, {"score", "5"}};
-  bookmarkData.m_compilations = {1, 2, 3, 4, 5};
   result.m_bookmarksData.emplace_back(std::move(bookmarkData));
 
   kml::TrackData trackData;
@@ -106,57 +109,12 @@ kml::FileData GenerateKmlFileData()
   trackData.m_timestamp = kml::TimestampClock::from_time_t(900);
 
   trackData.m_geometry.AddLine({{{45.9242, 56.8679}, 1}, {{45.2244, 56.2786}, 2}, {{45.1964, 56.9832}, 3}});
+  trackData.m_geometry.AddTimestamps({});
 
   trackData.m_visible = false;
   trackData.m_nearestToponyms = {"12345", "54321", "98765"};
   trackData.m_properties = {{"tr_property1", "value1"}, {"tr_property2", "value2"}};
   result.m_tracksData.emplace_back(std::move(trackData));
-
-  kml::CategoryData compilationData1;
-  compilationData1.m_compilationId = 1;
-  compilationData1.m_type = kml::CompilationType::Collection;
-  compilationData1.m_name[kDefaultLang] = "Test collection";
-  compilationData1.m_name[kRuLang] = "Тестовая коллекция";
-  compilationData1.m_description[kDefaultLang] = "Test collection description";
-  compilationData1.m_description[kRuLang] = "Тестовое описание коллекции";
-  compilationData1.m_annotation[kDefaultLang] = "Test collection annotation";
-  compilationData1.m_annotation[kEnLang] = "Test collection annotation";
-  compilationData1.m_imageUrl = "https://localhost/1234.png";
-  compilationData1.m_visible = true;
-  compilationData1.m_authorName = "Organic Maps";
-  compilationData1.m_authorId = "54321";
-  compilationData1.m_rating = 5.9;
-  compilationData1.m_reviewsNumber = 333;
-  compilationData1.m_lastModified = kml::TimestampClock::from_time_t(999);
-  compilationData1.m_accessRules = kml::AccessRules::Public;
-  compilationData1.m_tags = {"mountains", "ski"};
-  compilationData1.m_toponyms = {"8", "9"};
-  compilationData1.m_languageCodes = {1, 2, 8};
-  compilationData1.m_properties = {{"property1", "value1"}, {"property2", "value2"}};
-  result.m_compilationsData.push_back(std::move(compilationData1));
-
-  kml::CategoryData compilationData2;
-  compilationData2.m_compilationId = 4;
-  compilationData2.m_type = kml::CompilationType::Category;
-  compilationData2.m_name[kDefaultLang] = "Test category";
-  compilationData2.m_name[kRuLang] = "Тестовая категория";
-  compilationData2.m_description[kDefaultLang] = "Test category description";
-  compilationData2.m_description[kRuLang] = "Тестовое описание категории";
-  compilationData2.m_annotation[kDefaultLang] = "Test category annotation";
-  compilationData2.m_annotation[kEnLang] = "Test category annotation";
-  compilationData2.m_imageUrl = "https://localhost/134.png";
-  compilationData2.m_visible = false;
-  compilationData2.m_authorName = "Organic Maps";
-  compilationData2.m_authorId = "11111";
-  compilationData2.m_rating = 3.3;
-  compilationData2.m_reviewsNumber = 222;
-  compilationData2.m_lastModified = kml::TimestampClock::from_time_t(323);
-  compilationData2.m_accessRules = kml::AccessRules::Public;
-  compilationData2.m_tags = {"mountains", "bike"};
-  compilationData2.m_toponyms = {"10", "11"};
-  compilationData2.m_languageCodes = {1, 2, 8};
-  compilationData2.m_properties = {{"property1", "value1"}, {"property2", "value2"}};
-  result.m_compilationsData.push_back(std::move(compilationData2));
 
   return result;
 }
@@ -177,15 +135,12 @@ kml::FileData GenerateKmlFileDataForTrackWithTimestamps()
   auto & trackData = data.m_tracksData[0];
   trackData.m_geometry.Clear();
 
-  // track 1 (without timestamps)
-  trackData.m_geometry.AddLine({{{45.9242, 56.8679}, 1}, {{45.2244, 56.2786}, 2}, {{45.1964, 56.9832}, 3}});
-  trackData.m_geometry.AddTimestamps({});
-
-  // track 2
   trackData.m_geometry.AddLine({{{45.9242, 56.8679}, 1}, {{45.2244, 56.2786}, 2}, {{45.1964, 56.9832}, 3}});
   trackData.m_geometry.AddTimestamps({0, 1, 2});
 
-  // track 3
+  trackData.m_geometry.AddLine({{{45.9242, 56.8679}, 1}, {{45.2244, 56.2786}, 2}, {{45.1964, 56.9832}, 3}});
+  trackData.m_geometry.AddTimestamps({0, 1, 2});
+
   trackData.m_geometry.AddLine({{{45.9242, 56.8679}, 1}, {{45.2244, 56.2786}, 2}});
   trackData.m_geometry.AddTimestamps({0, 1});
   return data;
@@ -284,6 +239,22 @@ UNIT_TEST(Kml_Serialization_Bin_Memory)
   }
 
   TEST_EQUAL(data, data2, ());
+}
+
+UNIT_TEST(Kml_Serialization_Bin_V8_Memory)
+{
+  classificator::Load();
+
+  kml::FileData data;
+  kml::binary::DeserializerKml(data).Deserialize(MemReader(kBinKmlV8.data(), kBinKmlV8.size()));
+
+  std::vector<uint8_t> buffer;
+  MemWriter sink(buffer);
+  kml::binary::SerializerKmlV8(data).Serialize(sink);
+
+  kml::FileData reloaded;
+  kml::binary::DeserializerKml(reloaded).Deserialize(MemReader(buffer.data(), buffer.size()));
+  TEST_EQUAL(reloaded, data, ());
 }
 
 // 4. Check deserialization from the text file.
@@ -443,7 +414,12 @@ UNIT_TEST(Kml_Serialization_Text_File_Track_Without_Timestamps)
     kml::SerializerKml ser(dataFromGeneratedFile);
     ser.Serialize(sink);
   }
-  TEST_EQUAL(dataFromFileBuffer, dataFromGeneratedFileBuffer, ());
+  std::string generatedText;
+  FileReader(kmlFile).ReadAsString(generatedText);
+  TEST_EQUAL(generatedText, dataFromGeneratedFileBuffer, ());
+  TEST(dataFromFileBuffer.find("mwm:serverId") == std::string::npos, ());
+  TEST(dataFromFileBuffer.find("mwm:stop") == std::string::npos, ());
+  TEST(dataFromFileBuffer.find("mwm:routerType") == std::string::npos, ());
 }
 
 UNIT_TEST(Kml_Serialization_Text_File_Tracks_With_Timestamps)
@@ -480,7 +456,84 @@ UNIT_TEST(Kml_Serialization_Text_File_Tracks_With_Timestamps)
         des.Deserialize(reader);
       },
       ());
-  TEST_EQUAL(dataFromFile, data, ());
+  kml::NormalizeImportedTracks(dataFromFile);
+  auto expectedMixed = data;
+  expectedMixed.m_tracksData.front().m_geometry.m_timestamps.front().clear();
+  TEST_EQUAL(dataFromFile, expectedMixed, ());
+}
+
+namespace
+{
+std::string WrapKmlDoc(std::string const & body)
+{
+  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>"
+         "<kml xmlns=\"http://earth.google.com/kml/2.2\"><Document>" +
+         body + "</Document></kml>";
+}
+
+kml::FileData ParseKmlText(std::string const & text)
+{
+  kml::FileData data;
+  kml::DeserializerKml des(data);
+  MemReader reader(text.c_str(), text.length());
+  des.Deserialize(reader);
+  return data;
+}
+
+std::string SerializeKmlText(kml::FileData & data)
+{
+  std::string buffer;
+  MemWriter<decltype(buffer)> sink(buffer);
+  kml::SerializerKml ser(data);
+  ser.Serialize(sink);
+  return buffer;
+}
+}  // namespace
+
+// Route stops and the router type stored in a track survive the KML text round-trip. The '&' in
+// the values (cannot come from routing::ToString, but KML files are edited by hand) checks that
+// both fields are escaped on write, so the KML stays well-formed.
+UNIT_TEST(Kml_Serialization_Text_Track_With_Stops)
+{
+  classificator::Load();
+
+  auto data = GenerateKmlFileDataForTrackWithoutTimestamps();
+  auto & trackData = data.m_tracksData[0];
+  trackData.m_routerType = "vehicle & bicycle";
+  trackData.m_properties = {{"custom", "A & B"}};
+  trackData.m_stops = {
+      {m2::PointD(45.5, 56.5), "Stop 1"}, {m2::PointD(45.3, 56.7), "Кафе «Ёлки» & Co"}, {m2::PointD(45.3, 56.7), ""}};
+
+  auto const buffer = SerializeKmlText(data);
+  kml::FileData dataFromText;
+  TEST_NO_THROW(dataFromText = ParseKmlText(buffer), ());
+  TEST_EQUAL(dataFromText, data, ());
+}
+
+// A stop with an unparseable point is skipped, the track itself and its other stops are kept.
+UNIT_TEST(Kml_Deserialization_Track_With_Malformed_Stop)
+{
+  std::string const input = WrapKmlDoc(
+      "<Placemark>"
+      "<name>Track</name>"
+      "<Style><LineStyle><color>ff0000ff</color></LineStyle></Style>"
+      "<LineString><coordinates>45.0,56.0 45.5,56.5 46.0,57.0</coordinates></LineString>"
+      "<ExtendedData xmlns:mwm=\"https://omaps.app\">"
+      "<mwm:routerType>pedestrian</mwm:routerType>"
+      "<mwm:stops>"
+      "<mwm:stop><mwm:point>broken</mwm:point><mwm:name>Broken</mwm:name></mwm:stop>"
+      "<mwm:stop><mwm:point>45.5,56.5</mwm:point><mwm:name>Good</mwm:name></mwm:stop>"
+      "</mwm:stops>"
+      "</ExtendedData>"
+      "</Placemark>");
+
+  kml::FileData data;
+  TEST_NO_THROW(data = ParseKmlText(input), ());
+
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & track = data.m_tracksData[0];
+  TEST_EQUAL(track.m_routerType, "pedestrian", ());
+  TEST_EQUAL(track.m_stops, (std::vector<kml::TrackStopData>{{mercator::FromLatLon(56.5, 45.5), "Good"}}), ());
 }
 
 // 8. Check binary deserialization of v.3 format.
@@ -525,7 +578,115 @@ UNIT_TEST(Kml_Deserialization_From_Bin_V6_And_V7)
         des.Deserialize(reader);
       },
       ());
+  auto const & v6Line = dataFromBinV6.m_tracksData.front().m_geometry.m_lines.front();
+  auto & v7Line = dataFromBinV7.m_tracksData.front().m_geometry.m_lines.front();
+  TEST_EQUAL(v6Line.size(), v7Line.size(), ());
+  for (size_t i = 0; i < v6Line.size(); ++i)
+  {
+    TEST_EQUAL(v6Line[i].GetAltitude(), geometry::kInvalidAltitude, (i));
+    TEST_EQUAL(v7Line[i].GetAltitude(), 0, (i));
+    v7Line[i].SetAltitude(geometry::kInvalidAltitude);
+  }
   TEST_EQUAL(dataFromBinV6, dataFromBinV7, ());
+}
+
+namespace
+{
+std::string PointPlacemark(std::string const & styleInner)
+{
+  return "<Placemark>" + styleInner + "<Point><coordinates>27.55,53.89</coordinates></Point></Placemark>";
+}
+
+void TestBinaryCollectionsDropped(std::vector<uint8_t> const & legacyData)
+{
+  classificator::Load();
+
+  kml::FileData data;
+  TEST_NO_THROW(
+      {
+        MemReader reader(legacyData.data(), legacyData.size());
+        kml::binary::DeserializerKml des(data);
+        des.Deserialize(reader);
+      },
+      ());
+
+  TEST_EQUAL(kml::GetDefaultStr(data.m_categoryData.m_name), "Category", ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_categoryData.m_description), "Category description", ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[0].m_name), "Bookmark", ());
+  TEST_EQUAL(data.m_categoryData.m_unusedCompilationId, kml::kUnusedCompilationId, ());
+  TEST_EQUAL(data.m_categoryData.m_unusedCompilationType, kml::kUnusedCompilationType, ());
+  TEST(data.m_bookmarksData[0].m_unusedCompilations.empty(), ());
+
+  std::vector<uint8_t> serializedData;
+  TEST_NO_THROW(
+      {
+        MemWriter sink(serializedData);
+        kml::binary::SerializerKml ser(data);
+        ser.Serialize(sink);
+      },
+      ());
+  TEST_LESS(serializedData.size(), legacyData.size(), ());
+
+  kml::FileData roundTrippedData;
+  TEST_NO_THROW(
+      {
+        MemReader reader(serializedData.data(), serializedData.size());
+        kml::binary::DeserializerKml des(roundTrippedData);
+        des.Deserialize(reader);
+      },
+      ());
+  TEST_EQUAL(roundTrippedData, data, ());
+  TEST_EQUAL(roundTrippedData.m_categoryData.m_unusedCompilationId, kml::kUnusedCompilationId, ());
+  TEST_EQUAL(roundTrippedData.m_categoryData.m_unusedCompilationType, kml::kUnusedCompilationType, ());
+  TEST(roundTrippedData.m_bookmarksData[0].m_unusedCompilations.empty(), ());
+}
+}  // namespace
+
+// Collections (a MAPS.ME-only feature) are dropped on import: their content must not leak into the
+// enclosing category, and the bookmarks that referenced them must survive untouched.
+UNIT_TEST(Kml_Deserialization_Text_Drops_Collections)
+{
+  std::string const kmlWithCollections = WrapKmlDoc(
+      "<name>Category</name>"
+      "<description>Category description</description>"
+      "<visibility>1</visibility>"
+      "<ExtendedData xmlns:mwm=\"https://omaps.app\">"
+      "<mwm:name><mwm:lang code=\"default\">Category</mwm:lang></mwm:name>"
+      "<mwm:accessRules>Local</mwm:accessRules>"
+      "<mwm:tags><mwm:value>category tag</mwm:value></mwm:tags>"
+      "<mwm:compilation id=\"1\" type=\"Collection\">"
+      "<mwm:name><mwm:lang code=\"default\">Test collection</mwm:lang></mwm:name>"
+      "<mwm:accessRules>Public</mwm:accessRules>"
+      "<mwm:tags><mwm:value>collection tag</mwm:value></mwm:tags>"
+      "</mwm:compilation>"
+      "<mwm:compilation id=\"2\" type=\"Category\">"
+      "<mwm:name><mwm:lang code=\"default\">Test subcategory</mwm:lang></mwm:name>"
+      "</mwm:compilation>"
+      "</ExtendedData>"
+      "<Placemark>"
+      "<name>Bookmark</name>"
+      "<Point><coordinates>27.5,53.9</coordinates></Point>"
+      "<ExtendedData xmlns:mwm=\"https://omaps.app\">"
+      "<mwm:compilations>1,2</mwm:compilations>"
+      "</ExtendedData>"
+      "</Placemark>");
+
+  kml::FileData data;
+  TEST_NO_THROW(data = ParseKmlText(kmlWithCollections), ());
+
+  TEST_EQUAL(kml::GetDefaultStr(data.m_categoryData.m_name), "Category", ());
+  TEST_EQUAL(data.m_categoryData.m_accessRules, kml::AccessRules::Local, ());
+  TEST_EQUAL(data.m_categoryData.m_tags, std::vector<std::string>({"category tag"}), ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[0].m_name), "Bookmark", ());
+  TEST(data.m_bookmarksData[0].m_unusedCompilations.empty(), ());
+}
+
+UNIT_TEST(Kml_Deserialization_Bin_Drops_Collections)
+{
+  TestBinaryCollectionsDropped(kBinKmlV8WithCollections);
+  TestBinaryCollectionsDropped(kBinKmlV9WithCollections);
 }
 
 UNIT_TEST(Kml_Deserialization_From_Bin_V7_And_V8)
@@ -624,9 +785,6 @@ UNIT_TEST(Kml_Deserialization_From_KMB_V8_And_V9MM)
 
   dataFromBinV8.m_tracksData[0].m_id =
       dataFromBinV9MM.m_tracksData[0].m_id;  // V8 and V9MM tracks have different IDs. Fix ID value manually.
-  // V9MM's ConvertToLatestVersion pads m_geometry.m_timestamps to match m_lines (matching
-  // MultiGeometry's own invariant). V8's deserializer does not, so normalize before comparing.
-  dataFromBinV8.m_tracksData[0].m_geometry.m_timestamps.resize(dataFromBinV8.m_tracksData[0].m_geometry.m_lines.size());
   TEST_EQUAL(dataFromBinV8.m_tracksData, dataFromBinV9MM.m_tracksData, ());
 }
 
@@ -756,8 +914,6 @@ UNIT_TEST(Kml_Ver_2_3)
   TEST_EQUAL(lines[0].size(), 7, ());
   TEST_EQUAL(lines[1].size(), 6, ());
   TEST(geom.HasTimestamps(), ());
-  TEST(geom.HasTimestampsFor(0), ());
-  TEST(geom.HasTimestampsFor(1), ());
   TEST_EQUAL(timestamps.size(), 2, ());
   TEST_EQUAL(timestamps[0].size(), 7, ());
   TEST_EQUAL(timestamps[1].size(), 6, ());
@@ -859,14 +1015,17 @@ UNIT_TEST(Kml_Tracks_With_Different_Points_And_Timestamps_Order)
 UNIT_TEST(Kml_Track_Points_And_Timestamps_Sizes_Mismatch)
 {
   kml::FileData dataFromFile;
-  TEST_ANY_THROW(
+  TEST_NO_THROW(
       {
         kml::DeserializerKml des(dataFromFile);
         FileReader reader(GetPlatform().TestsDataPathForFile("test_data/kml/track_with_timestamps_mismatch.kml"));
         des.Deserialize(reader);
       },
       ());
-  TEST_EQUAL(dataFromFile.m_tracksData.size(), 0, ());
+  TEST_EQUAL(dataFromFile.m_tracksData.size(), 1, ());
+  auto const & geometry = dataFromFile.m_tracksData.front().m_geometry;
+  TEST(!geometry.m_lines.empty(), ());
+  TEST(!geometry.HasTimestamps(), ());
 }
 
 UNIT_TEST(Kml_Track_With_Non_Monotonic_Timestamps)
@@ -888,6 +1047,7 @@ UNIT_TEST(Kml_Track_With_Non_Monotonic_Timestamps)
 
   kml::FileData fData;
   TEST_NO_THROW({ kml::DeserializerKml(fData).Deserialize(MemReader(input)); }, ());
+  kml::NormalizeImportedTracks(fData);
 
   TEST_EQUAL(fData.m_tracksData.size(), 1, ());
   auto const & geom = fData.m_tracksData[0].m_geometry;
@@ -903,9 +1063,9 @@ UNIT_TEST(Kml_Import_OpenTracks)
 <kml xmlns="http://earth.google.com/kml/2.2">
     <Placemark>
       <Track>
-        <when>2010-05-28T01:02:00Z</when>
+        <when/>
         <when>2010-05-28T01:02:01Z</when>
-        <when>2010-05-28T01:02:02Z</when>
+        <when>2010-05-28T01:02:59Z</when>
         <when>2010-05-28T01:02:03Z</when>
         <when>2010-05-28T01:02:04Z</when>
         <coord/>
@@ -984,6 +1144,98 @@ UNIT_TEST(Kml_BadTracks)
   }
 }
 
+UNIT_TEST(Kml_InvalidTrackBeforeValidTrack)
+{
+  std::string_view constexpr input = R"(<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Placemark>
+    <gx:MultiTrack>
+      <gx:Track>
+        <when>2026-01-01T00:00:00Z</when>
+        <gx:coord>181 47 0</gx:coord>
+      </gx:Track>
+      <gx:Track>
+        <when>2026-01-01T00:00:01Z</when>
+        <gx:coord>8 47 0</gx:coord>
+        <when>2026-01-01T00:00:02Z</when>
+        <gx:coord>8.1 47.1 0</gx:coord>
+      </gx:Track>
+    </gx:MultiTrack>
+  </Placemark>
+</kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(input)); }, ());
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & geometry = data.m_tracksData[0].m_geometry;
+  TEST_EQUAL(geometry.m_lines.size(), 1, ());
+  TEST_EQUAL(geometry.m_lines[0].size(), 2, ());
+  TEST_EQUAL(geometry.m_timestamps[0].size(), 2, ());
+}
+
+UNIT_TEST(Kml_OriginPointWithInvalidLine)
+{
+  std::string_view constexpr input = R"(<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Placemark>
+    <name>origin</name>
+    <MultiGeometry>
+      <Point><coordinates>0,0</coordinates></Point>
+      <LineString><coordinates>181,47 182,48</coordinates></LineString>
+    </MultiGeometry>
+  </Placemark>
+</kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(input)); }, ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(data.m_bookmarksData[0].m_point, mercator::FromLatLon(0, 0), ());
+}
+
+UNIT_TEST(Kml_ToAltitude)
+{
+  std::pair<double, geometry::Altitude> constexpr kCases[] = {
+      {0.0, 0},           {0.5, 1},           {-0.5, -1},     {12.4, 12},       {12.5, 13},       {12.6, 13},
+      {-12.4, -12},       {-12.5, -13},       {-12.6, -13},   {32767.4, 32767}, {32767.6, 32767}, {-32767.4, -32767},
+      {-32767.6, -32767}, {-32768.0, -32767}, {1e300, 32767}, {-1e300, -32767}};
+  for (auto const & [altitude, expected] : kCases)
+    TEST_EQUAL(kml::ToAltitude(altitude), expected, (altitude));
+}
+
+UNIT_TEST(Kml_AltitudeClamping)
+{
+  std::string_view constexpr input = R"(<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Placemark>
+    <LineString><coordinates>8.0,47.0,1e300 8.1,47.1,-1e300</coordinates></LineString>
+  </Placemark>
+</kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(input)); }, ());
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  auto const & line = data.m_tracksData[0].m_geometry.m_lines[0];
+  TEST_EQUAL(line[0].GetAltitude(), std::numeric_limits<geometry::Altitude>::max(), ());
+  TEST_EQUAL(line[1].GetAltitude(), geometry::kInvalidAltitude + 1, ());
+}
+
+UNIT_TEST(Kml_InvalidPointCoordinates)
+{
+  // Only placemarks with valid WGS84 coordinates produce bookmarks.
+  std::string_view constexpr input = R"(<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Placemark><name>far</name><Point><coordinates>181.0,47.0</coordinates></Point></Placemark>
+  <Placemark><name>north</name><Point><coordinates>8.0,91.0</coordinates></Point></Placemark>
+  <Placemark><name>ok</name><Point><coordinates>8.0,47.0</coordinates></Point></Placemark>
+</kml>)";
+
+  kml::FileData data;
+  TEST_NO_THROW({ kml::DeserializerKml(data).Deserialize(MemReader(input)); }, ());
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData[0].m_name), "ok", ());
+  TEST_EQUAL(data.m_bookmarksData[0].m_point, mercator::FromLatLon(47.0, 8.0), ());
+}
+
 namespace
 {
 std::string WriteCDATA(std::string const & input)
@@ -1010,6 +1262,20 @@ UNIT_TEST(SaveStringWithCDATA_SpecialCharsWrappedInCDATA)
   TEST_EQUAL(WriteCDATA("a < b"), "<![CDATA[a < b]]>", ());
   TEST_EQUAL(WriteCDATA("Tom & Jerry"), "<![CDATA[Tom & Jerry]]>", ());
   TEST_EQUAL(WriteCDATA("<tag>"), "<![CDATA[<tag>]]>", ());
+}
+
+UNIT_TEST(SaveStringWithCDATA_TerminatorRoundTrip)
+{
+  TEST_EQUAL(WriteCDATA("a]]>b"), "<![CDATA[a]]]]><![CDATA[>b]]>", ());
+  TEST_EQUAL(WriteCDATA("]]]>"), "<![CDATA[]]]]]><![CDATA[>]]>", ());
+  TEST_EQUAL(WriteCDATA("]]>]]>"), "<![CDATA[]]]]><![CDATA[>]]]]><![CDATA[>]]>", ());
+  for (std::string const name : {"]]>", "a]]>b", "]]]>", "]]>]]>", "<tag> & ]]> inside", "]]> & ]]>"})
+  {
+    kml::FileData data;
+    TEST_NO_THROW(data = ParseKmlText(WrapKmlDoc(PointPlacemark("<name>" + WriteCDATA(name) + "</name>"))), ());
+    TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+    TEST_EQUAL(kml::GetDefaultStr(data.m_bookmarksData.front().m_name), name, ());
+  }
 }
 
 UNIT_TEST(SaveStringWithCDATA_InvalidXmlCharsStripped)
@@ -1045,4 +1311,319 @@ UNIT_TEST(SaveStringWithCDATA_AllInvalidBecomesEmpty)
 {
   // String of only invalid chars becomes empty after stripping.
   TEST_EQUAL(WriteCDATA(std::string("\x01\x02\x03\x1F")), "", ());
+}
+
+UNIT_TEST(ExportStringLanguageFallbacks)
+{
+  auto const kDeLang = StringUtf8Multilang::GetLangIndex("de");
+  auto const kRuLang = StringUtf8Multilang::GetLangIndex("ru");
+
+  kml::LocalizableString value{{kRuLang, "Русский"}, {kDeLang, "Deutsch"}};
+  TEST_EQUAL(kml::GetStringForExport(value), "Deutsch", ());
+
+  value[StringUtf8Multilang::kEnglishCode] = "English";
+  TEST_EQUAL(kml::GetStringForExport(value), "English", ());
+
+  value[StringUtf8Multilang::kInternationalCode] = "International";
+  TEST_EQUAL(kml::GetStringForExport(value), "International", ());
+
+  value[StringUtf8Multilang::kDefaultCode] = "Default";
+  TEST_EQUAL(kml::GetStringForExport(value), "Default", ());
+
+  // Empty preferred entries do not hide a usable lower-priority value.
+  value[StringUtf8Multilang::kDefaultCode].clear();
+  TEST_EQUAL(kml::GetStringForExport(value), "International", ());
+
+  // alt_name/old_name are OSM pseudo-names: a real language wins even with a higher code.
+  kml::LocalizableString const pseudo{{StringUtf8Multilang::kOldNameCode, "Old"},
+                                      {StringUtf8Multilang::kAltNameCode, "Alt"},
+                                      {StringUtf8Multilang::GetLangIndex("hi"), "हिन्दी"}};
+  TEST_EQUAL(kml::GetStringForExport(pseudo), "हिन्दी", ());
+
+  // ...but they are still better than exporting nothing.
+  kml::LocalizableString const onlyPseudo{{StringUtf8Multilang::kOldNameCode, "Old"},
+                                          {StringUtf8Multilang::kAltNameCode, "Alt"}};
+  TEST_EQUAL(kml::GetStringForExport(onlyPseudo), "Alt", ());
+}
+
+UNIT_TEST(DefaultLanguageBookmarkCustomNameFallback)
+{
+  auto const kDeLang = StringUtf8Multilang::GetLangIndex("de");
+  auto const kRuLang = StringUtf8Multilang::GetLangIndex("ru");
+
+  kml::BookmarkData bookmark;
+  bookmark.m_name[kml::kDefaultLang] = "Original name";
+  bookmark.m_customName[kRuLang] = "Любимое место";
+  bookmark.m_customName[kDeLang] = "Lieblingsort";
+  TEST_EQUAL(kml::GetPreferredBookmarkName(bookmark, "default"), "Lieblingsort", ());
+}
+
+namespace
+{
+// Round-trips a one-bookmark file with the given color through text KML and returns the re-parsed
+// bookmark color.
+kml::ColorData RoundTripBookmarkColor(kml::ColorData const & color)
+{
+  kml::FileData data;
+  kml::BookmarkData bm;
+  bm.m_point = mercator::FromLatLon(53.89, 27.55);
+  bm.m_color = color;
+  data.m_bookmarksData.push_back(std::move(bm));
+
+  auto const text = SerializeKmlText(data);
+  auto const parsed = ParseKmlText(text);
+  TEST_EQUAL(parsed.m_bookmarksData.size(), 1, ());
+  return parsed.m_bookmarksData.front().m_color;
+}
+}  // namespace
+
+UNIT_TEST(Kml_LegacyStreamType)
+{
+  classificator::Load();
+  auto data =
+      ParseKmlText(WrapKmlDoc(PointPlacemark("<name>Saved stream</name>"
+                                             "<ExtendedData xmlns:mwm=\"https://omaps.app\"><mwm:featureTypes>"
+                                             "<mwm:value>waterway-stream-ephemeral</mwm:value>"
+                                             "<mwm:value>waterway-stream-unknown</mwm:value>"
+                                             "</mwm:featureTypes></ExtendedData>")));
+  std::vector<uint32_t> const expectedTypes = {classif().GetTypeByPath({"waterway", "stream", "intermittent"})};
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(data.m_bookmarksData.front().m_featureTypes, expectedTypes, ());
+
+  auto const text = SerializeKmlText(data);
+  TEST(text.find("waterway-stream-intermittent") != std::string::npos, ());
+  TEST(text.find("waterway-stream-ephemeral") == std::string::npos, ());
+  auto const parsed = ParseKmlText(text);
+  TEST_EQUAL(parsed.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(parsed.m_bookmarksData.front().m_featureTypes, expectedTypes, ());
+}
+
+UNIT_TEST(Kml_Export_NameWithoutPreferredLanguage)
+{
+  kml::FileData data;
+  kml::BookmarkData bookmark;
+  bookmark.m_point = mercator::FromLatLon(53.89, 27.55);
+  bookmark.m_name[StringUtf8Multilang::GetLangIndex("ru")] = "Эрмитаж";
+  bookmark.m_name[StringUtf8Multilang::GetLangIndex("de")] = "Eremitage";
+  data.m_bookmarksData.push_back(std::move(bookmark));
+
+  TEST(SerializeKmlText(data).find("<name>Eremitage</name>") != std::string::npos, ());
+}
+
+UNIT_TEST(Kml_RoundTrip_PromotesFallbackToDefaultLanguage)
+{
+  auto const kDeLang = StringUtf8Multilang::GetLangIndex("de");
+  auto const kRuLang = StringUtf8Multilang::GetLangIndex("ru");
+
+  kml::FileData data;
+  data.m_categoryData.m_name[kDeLang] = "Kategorie";
+  data.m_categoryData.m_name[kRuLang] = "Категория";
+  data.m_categoryData.m_description[kDeLang] = "Kategoriebeschreibung";
+  data.m_categoryData.m_description[kRuLang] = "Описание категории";
+
+  kml::BookmarkData bookmark;
+  bookmark.m_point = mercator::FromLatLon(53.89, 27.55);
+  bookmark.m_name[kDeLang] = "Lesezeichen";
+  bookmark.m_name[kRuLang] = "Метка";
+  bookmark.m_description[kDeLang] = "Lesezeichenbeschreibung";
+  bookmark.m_description[kRuLang] = "Описание метки";
+  data.m_bookmarksData.push_back(std::move(bookmark));
+
+  kml::TrackData track;
+  track.m_name[kDeLang] = "Strecke";
+  track.m_name[kRuLang] = "Трек";
+  track.m_description[kDeLang] = "Streckenbeschreibung";
+  track.m_description[kRuLang] = "Описание трека";
+  track.m_layers.emplace_back();
+  track.m_geometry.AddLine({{{45.9242, 56.8679}, 1}, {{45.2244, 56.2786}, 2}});
+  track.m_geometry.AddTimestamps({});
+  data.m_tracksData.push_back(std::move(track));
+
+  auto const parsed = ParseKmlText(SerializeKmlText(data));
+  TEST_EQUAL(parsed.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(parsed.m_tracksData.size(), 1, ());
+
+  // Plain KML elements have no metadata that distinguishes a deterministic projection from an
+  // explicit default. The parser retains that projection as default and preserves both translations.
+  auto const promoted =
+      [=](kml::LocalizableString const & s, std::string const & expectedDe, std::string const & expectedRu)
+  {
+    TEST_EQUAL(s.size(), 3, ());
+    TEST_EQUAL(kml::GetDefaultStr(s), expectedDe, ());
+    TEST_EQUAL(s.at(kDeLang), expectedDe, ());
+    TEST_EQUAL(s.at(kRuLang), expectedRu, ());
+  };
+  promoted(parsed.m_categoryData.m_name, "Kategorie", "Категория");
+  promoted(parsed.m_categoryData.m_description, "Kategoriebeschreibung", "Описание категории");
+  promoted(parsed.m_bookmarksData.front().m_name, "Lesezeichen", "Метка");
+  promoted(parsed.m_bookmarksData.front().m_description, "Lesezeichenbeschreibung", "Описание метки");
+  promoted(parsed.m_tracksData.front().m_name, "Strecke", "Трек");
+  promoted(parsed.m_tracksData.front().m_description, "Streckenbeschreibung", "Описание трека");
+}
+
+UNIT_TEST(Kml_BookmarkColor_CustomRoundTrip)
+{
+  auto const custom = kml::MakeCustomBookmarkColorData(dp::Color(0x12, 0x34, 0x56, 0xFF));
+  auto const result = RoundTripBookmarkColor(custom);
+  TEST_EQUAL(result.m_predefinedColor, kml::PredefinedColor::None, ());
+  TEST_EQUAL(result.m_rgba, custom.m_rgba, ());
+}
+
+UNIT_TEST(Kml_BookmarkColor_PresetStaysPreset)
+{
+  // Presets now also emit <color> in their <Style>; the reader must still treat them as presets.
+  auto const result = RoundTripBookmarkColor({kml::PredefinedColor::Green, 0});
+  TEST_EQUAL(result.m_predefinedColor, kml::PredefinedColor::Green, ());
+  TEST_EQUAL(result.m_rgba, 0u, ());
+}
+
+UNIT_TEST(Kml_BookmarkColor_SharedCustomStyle)
+{
+  // Two bookmarks of the same custom color must share a single document-level <Style>.
+  kml::FileData data;
+  for (int i = 0; i < 2; ++i)
+  {
+    kml::BookmarkData bm;
+    bm.m_point = mercator::FromLatLon(53.89 + i * 0.01, 27.55);
+    bm.m_color = kml::MakeCustomBookmarkColorData(dp::Color(0x12, 0x34, 0x56, 0xFF));
+    data.m_bookmarksData.push_back(std::move(bm));
+  }
+  auto const text = SerializeKmlText(data);
+
+  std::string const styleId = "id=\"placemark-" + NumToHex(uint32_t{0x123456FF}) + "\"";
+  size_t count = 0;
+  for (size_t pos = text.find(styleId); pos != std::string::npos; pos = text.find(styleId, pos + 1))
+    ++count;
+  TEST_EQUAL(count, 1, ("A custom color must emit exactly one shared <Style>"));
+
+  auto const parsed = ParseKmlText(text);
+  TEST_EQUAL(parsed.m_bookmarksData.size(), 2, ());
+  for (auto const & bm : parsed.m_bookmarksData)
+  {
+    TEST_EQUAL(bm.m_color.m_predefinedColor, kml::PredefinedColor::None, ());
+    TEST_EQUAL(bm.m_color.m_rgba, 0x123456FFu, ());
+  }
+}
+
+UNIT_TEST(Kml_BookmarkColor_OldFormatPresetImport)
+{
+  // Old OM / 3rd-party KML: styleUrl to a preset, no <color>.
+  auto const data = ParseKmlText(WrapKmlDoc(PointPlacemark("<styleUrl>#placemark-blue</styleUrl>")));
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(data.m_bookmarksData.front().m_color.m_predefinedColor, kml::PredefinedColor::Blue, ());
+  TEST_EQUAL(data.m_bookmarksData.front().m_color.m_rgba, 0u, ());
+}
+
+UNIT_TEST(Kml_BookmarkColor_CustomImportVariants)
+{
+  uint32_t const kExpected = 0xF23456FFu;  // <color>FF5634F2</color> read as aabbggrr
+
+  // Inline placemark IconStyle, no styleUrl.
+  {
+    auto const data =
+        ParseKmlText(WrapKmlDoc(PointPlacemark("<Style><IconStyle><color>FF5634F2</color></IconStyle></Style>")));
+    auto const & c = data.m_bookmarksData.front().m_color;
+    TEST_EQUAL(c.m_predefinedColor, kml::PredefinedColor::None, ());
+    TEST_EQUAL(c.m_rgba, kExpected, ());
+  }
+
+  // Document-level custom style referenced by styleUrl.
+  {
+    auto const data = ParseKmlText(WrapKmlDoc("<Style id=\"c\"><IconStyle><color>FF5634F2</color></IconStyle></Style>" +
+                                              PointPlacemark("<styleUrl>#c</styleUrl>")));
+    auto const & c = data.m_bookmarksData.front().m_color;
+    TEST_EQUAL(c.m_predefinedColor, kml::PredefinedColor::None, ());
+    TEST_EQUAL(c.m_rgba, kExpected, ());
+  }
+
+  // StyleMap -> custom IconStyle style.
+  {
+    auto const data =
+        ParseKmlText(WrapKmlDoc("<Style id=\"c\"><IconStyle><color>FF5634F2</color></IconStyle></Style>"
+                                "<StyleMap id=\"m\"><Pair><key>normal</key><styleUrl>#c</styleUrl></Pair></StyleMap>" +
+                                PointPlacemark("<styleUrl>#m</styleUrl>")));
+    auto const & c = data.m_bookmarksData.front().m_color;
+    TEST_EQUAL(c.m_predefinedColor, kml::PredefinedColor::None, ());
+    TEST_EQUAL(c.m_rgba, kExpected, ());
+  }
+
+  // StyleMap -> preset must remain a preset.
+  {
+    auto const data = ParseKmlText(
+        WrapKmlDoc("<StyleMap id=\"m\"><Pair><key>normal</key><styleUrl>#placemark-red</styleUrl></Pair></StyleMap>" +
+                   PointPlacemark("<styleUrl>#m</styleUrl>")));
+    auto const & c = data.m_bookmarksData.front().m_color;
+    TEST_EQUAL(c.m_predefinedColor, kml::PredefinedColor::Red, ());
+    TEST_EQUAL(c.m_rgba, 0u, ());
+  }
+}
+
+UNIT_TEST(Kml_BookmarkColor_NoIconLineColorBleed)
+{
+  // A single style with BOTH IconStyle and LineStyle. A point bookmark must read the icon color
+  // (not the line color); a track must read the line color (not the icon color).
+  std::string const styles =
+      "<Style id=\"both\"><IconStyle><color>FF0000FF</color></IconStyle>"
+      "<LineStyle><color>FF00FF00</color></LineStyle></Style>";
+  std::string const pointBm = PointPlacemark("<styleUrl>#both</styleUrl>");
+  std::string const track =
+      "<Placemark><styleUrl>#both</styleUrl>"
+      "<LineString><coordinates>27.55,53.89 27.56,53.90</coordinates></LineString></Placemark>";
+  auto const data = ParseKmlText(WrapKmlDoc(styles + pointBm + track));
+
+  TEST_EQUAL(data.m_bookmarksData.size(), 1, ());
+  auto const & bmColor = data.m_bookmarksData.front().m_color;
+  TEST_EQUAL(bmColor.m_predefinedColor, kml::PredefinedColor::None, ());
+  TEST_EQUAL(bmColor.m_rgba, 0xFF0000FFu, ("Bookmark must use the icon color, not the line color"));
+
+  TEST_EQUAL(data.m_tracksData.size(), 1, ());
+  TEST(!data.m_tracksData.front().m_layers.empty(), ());
+  TEST_EQUAL(data.m_tracksData.front().m_layers.front().m_color.m_rgba, 0x00FF00FFu,
+             ("Track must use the line color, not the icon color"));
+}
+
+UNIT_TEST(Kml_BookmarkColor_ForcedOpaqueAndTransparent)
+{
+  // Alpha < FF is forced opaque.
+  {
+    auto const data =
+        ParseKmlText(WrapKmlDoc(PointPlacemark("<Style><IconStyle><color>0A0000FF</color></IconStyle></Style>")));
+    auto const & c = data.m_bookmarksData.front().m_color;
+    TEST_EQUAL(c.m_predefinedColor, kml::PredefinedColor::None, ());
+    TEST_EQUAL(c.m_rgba, 0xFF0000FFu, ());
+  }
+  // Fully transparent zero => no custom color => default preset.
+  {
+    auto const data =
+        ParseKmlText(WrapKmlDoc(PointPlacemark("<Style><IconStyle><color>00000000</color></IconStyle></Style>")));
+    auto const & c = data.m_bookmarksData.front().m_color;
+    TEST_EQUAL(c.m_predefinedColor, kml::PredefinedColor::Red, ());
+    TEST_EQUAL(c.m_rgba, 0u, ());
+  }
+}
+
+UNIT_TEST(Kml_BookmarkColor_KmbCustomRoundTrip)
+{
+  classificator::Load();
+  kml::FileData data;
+  kml::BookmarkData bm;
+  bm.m_point = mercator::FromLatLon(53.89, 27.55);
+  bm.m_color = kml::MakeCustomBookmarkColorData(dp::Color(0x12, 0x34, 0x56, 0xFF));
+  data.m_bookmarksData.push_back(std::move(bm));
+
+  std::vector<uint8_t> buffer;
+  {
+    kml::binary::SerializerKml ser(data);
+    MemWriter<decltype(buffer)> sink(buffer);
+    ser.Serialize(sink);
+  }
+  kml::FileData parsed;
+  {
+    kml::binary::DeserializerKml des(parsed);
+    MemReader reader(buffer.data(), buffer.size());
+    des.Deserialize(reader);
+  }
+  TEST_EQUAL(parsed.m_bookmarksData.size(), 1, ());
+  TEST_EQUAL(parsed.m_bookmarksData.front().m_color.m_predefinedColor, kml::PredefinedColor::None, ());
+  TEST_EQUAL(parsed.m_bookmarksData.front().m_color.m_rgba, 0x123456FFu, ());
 }

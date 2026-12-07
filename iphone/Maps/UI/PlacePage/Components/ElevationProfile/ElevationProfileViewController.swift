@@ -50,7 +50,7 @@ final class ElevationProfileViewController: UIViewController {
       case .track:
         nil
       case .routePreview:
-        false
+        true
       }
     }
 
@@ -59,7 +59,7 @@ final class ElevationProfileViewController: UIViewController {
       case .track:
         nil
       case .routePreview:
-        true
+        false
       }
     }
   }
@@ -71,6 +71,11 @@ final class ElevationProfileViewController: UIViewController {
   private var forcedChartViewInfoHidden: Bool?
 
   var presenter: ElevationProfilePresenterProtocol?
+
+  var isChartZoomEnabled: Bool {
+    get { chartView.isZoomEnabled }
+    set { chartView.isZoomEnabled = newValue }
+  }
 
   init(presentationStyle: PresentationStyle) {
     super.init(nibName: nil, bundle: nil)
@@ -125,8 +130,14 @@ final class ElevationProfileViewController: UIViewController {
   private func setupChartView() {
     graphViewContainer.translatesAutoresizingMaskIntoConstraints = false
     chartView.translatesAutoresizingMaskIntoConstraints = false
-    chartView.onSelectedPointChanged = { [weak self] in
-      self?.presenter?.onSelectedPointChanged($0)
+    chartView.onSelectedPointChanged = { [weak self] distance in
+      self?.presenter?.onSelectedPointChanged(distance)
+    }
+    chartView.onSelectionFinished = { [weak self] distance in
+      self?.presenter?.onSelectionFinished(distance)
+    }
+    chartView.onSelectionCancelled = { [weak self] in
+      self?.presenter?.onSelectionCancelled()
     }
   }
 
@@ -166,6 +177,9 @@ final class ElevationProfileViewController: UIViewController {
       equalTo: view.trailingAnchor,
       constant: contentInsets.right
     )
+    // Let the place-page stack collapse a hidden recording profile.
+    let bottomConstraint = graphViewContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor)
+    bottomConstraint.priority = UILayoutPriority(999)
     NSLayoutConstraint.activate([
       descriptionCollectionViewTopConstraint,
       descriptionCollectionViewLeadingConstraint,
@@ -175,7 +189,7 @@ final class ElevationProfileViewController: UIViewController {
                                                         constant: Constants.graphViewContainerInsets.top),
       graphViewContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       graphViewContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      graphViewContainer.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+      bottomConstraint,
       chartViewLeadingConstraint,
       chartViewTrailingConstraint,
       chartView.topAnchor.constraint(equalTo: graphViewContainer.topAnchor),

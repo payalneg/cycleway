@@ -40,6 +40,7 @@ NSString * const kUDEditorPersonalInfoWarninWasShown = @"PersonalInfoWarningAler
 
 CGFloat constexpr kDefaultHeaderHeight = 28.;
 CGFloat constexpr kDefaultFooterHeight = 32.;
+CGFloat constexpr kDefaultEstimatedRowHeight = 56.;
 
 typedef NS_ENUM(NSUInteger, MWMEditorSection) {
   MWMEditorSectionCategory,
@@ -137,7 +138,6 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                                        MWMButtonCellDelegate,
                                        MWMEditorAdditionalNamesProtocol>
 
-@property(nonatomic) NSMutableDictionary<Class, UITableViewCell *> * offscreenCells;
 @property(nonatomic) NSMutableArray<NSIndexPath *> * invalidCells;
 @property(nonatomic) MWMEditorAdditionalNamesHeader * additionalNamesHeader;
 @property(nonatomic) MWMEditorNotesFooter * notesFooter;
@@ -162,6 +162,10 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   [super viewDidLoad];
   [self configTable];
   [self configNavBar];
+  [NSNotificationCenter.defaultCenter addObserver:self
+                                         selector:@selector(contentSizeCategoryDidChange)
+                                             name:UIContentSizeCategoryDidChangeNotification
+                                           object:nil];
   auto const & fid = m_mapObject.GetID();
   self.featureStatus = osm::Editor::Instance().GetFeatureStatus(fid.m_mwmId, fid.m_index);
   self.isFeatureUploaded = osm::Editor::Instance().IsFeatureUploaded(fid.m_mwmId, fid.m_index);
@@ -173,6 +177,18 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                                                       target:self
                                                       action:@selector(onCancel)];
   }
+}
+
+- (void)dealloc
+{
+  [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)contentSizeCategoryDidChange
+{
+  self.additionalNamesHeader = nil;
+  self.notesFooter = nil;
+  [self.tableView reloadData];
 }
 
 - (void)setFeatureToEdit:(FeatureID const &)fid
@@ -303,22 +319,14 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   }
 }
 
-#pragma mark - Offscreen cells
-
-- (UITableViewCell *)offscreenCellForClass:(Class)cls
-{
-  auto cell = self.offscreenCells[cls];
-  if (!cell)
-  {
-    cell = [NSBundle.mainBundle loadWithViewClass:cls owner:nil options:nil].firstObject;
-    self.offscreenCells[(id<NSCopying>)cls] = cell;
-  }
-  return cell;
-}
-
 - (void)configTable
 {
-  self.offscreenCells = [NSMutableDictionary dictionary];
+  self.tableView.estimatedRowHeight = kDefaultEstimatedRowHeight;
+  self.tableView.sectionHeaderHeight = UITableViewAutomaticDimension;
+  self.tableView.estimatedSectionHeaderHeight = kDefaultHeaderHeight;
+  self.tableView.sectionFooterHeight = UITableViewAutomaticDimension;
+  self.tableView.estimatedSectionFooterHeight = kDefaultFooterHeight;
+
   self.invalidCells = [NSMutableArray array];
   m_sections.clear();
   m_cells.clear();
@@ -412,14 +420,15 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
              capitalization:UITextAutocapitalizationTypeNone];
 }
 
-- (void)configTextViewCell:(UITableViewCell * _Nonnull)cell
-                    cellID:(MWMEditorCellID)cellID
-                      icon:(NSString * _Nonnull)icon
-               placeholder:(NSString * _Nonnull)name
+- (void)configSocialContactCell:(UITableViewCell * _Nonnull)cell
+                         cellID:(MWMEditorCellID)cellID
+                           icon:(NSString * _Nonnull)icon
+                    placeholder:(NSString * _Nonnull)name
 {
   MetadataID metaId = static_cast<MetadataID>(cellID);
+  NSAssert(osm::isSocialContactTag(metaId), @"Expected a social contact metadata type");
   NSString * value = ToNSString(m_mapObject.GetMetadata(metaId));
-  if (osm::isSocialContactTag(metaId) && [value containsString:@"/"])
+  if ([value containsString:@"/"])
     value = ToNSString(osm::socialContactToURL(metaId, [value UTF8String]));
 
   MWMEditorTextTableViewCell * tCell = static_cast<MWMEditorTextTableViewCell *>(cell);
@@ -427,8 +436,8 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
                        icon:[UIImage imageNamed:icon]
                        text:value
                 placeholder:name
-               keyboardType:UIKeyboardTypeDefault
-             capitalization:UITextAutocapitalizationTypeSentences];
+               keyboardType:UIKeyboardTypeURL
+             capitalization:UITextAutocapitalizationTypeNone];
 }
 
 - (void)fillCell:(UITableViewCell * _Nonnull)cell atIndexPath:(NSIndexPath * _Nonnull)indexPath
@@ -559,7 +568,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   }
   case MWMEditorCellTypeAddAdditionalName:
   {
-    [static_cast<MWMEditorAddAdditionalNameTableViewCell *>(cell) configWithDelegate:self];
+    [static_cast<MWMEditorAddAdditionalNameTableViewCell *>(cell) config];
     break;
   }
   case MWMEditorCellTypeAddAdditionalNamePlaceholder: break;
@@ -615,15 +624,11 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   }
   case MetadataID::FMD_LEVEL:
   {
-    /// @todo Is it ok to use the same error string as in building levels?
-    NSString * errorMessage = [NSString stringWithFormat:L(@"error_enter_correct_storey_number"),
-                                                         osm::EditableMapObject::kMaximumLevelsEditableByUsers];
-
     [self configTextViewCell:cell
                       cellID:cellID
                         icon:@"ic_placepage_level"
-                 placeholder:L(@"level")
-                errorMessage:errorMessage
+                 placeholder:L(@"editor_level")
+                errorMessage:L(@"error_enter_correct_level")
                      isValid:isValid
                 keyboardType:UIKeyboardTypeNumbersAndPunctuation];
     break;
@@ -669,27 +674,27 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   }
   case MetadataID::FMD_CONTACT_FACEBOOK:
   {
-    [self configTextViewCell:cell cellID:cellID icon:@"ic_placepage_facebook" placeholder:L(@"facebook")];
+    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_facebook" placeholder:@"Facebook"];
     break;
   }
   case MetadataID::FMD_CONTACT_INSTAGRAM:
   {
-    [self configTextViewCell:cell cellID:cellID icon:@"ic_placepage_instagram" placeholder:L(@"instagram")];
+    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_instagram" placeholder:@"Instagram"];
     break;
   }
   case MetadataID::FMD_CONTACT_TWITTER:
   {
-    [self configTextViewCell:cell cellID:cellID icon:@"ic_placepage_twitter" placeholder:L(@"twitter")];
+    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_twitter" placeholder:@"X (Twitter)"];
     break;
   }
   case MetadataID::FMD_CONTACT_VK:
   {
-    [self configTextViewCell:cell cellID:cellID icon:@"ic_placepage_vk" placeholder:L(@"vk")];
+    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_vk" placeholder:@"VK"];
     break;
   }
   case MetadataID::FMD_CONTACT_LINE:
   {
-    [self configTextViewCell:cell cellID:cellID icon:@"ic_placepage_line" placeholder:L(@"line")];
+    [self configSocialContactCell:cell cellID:cellID icon:@"ic_placepage_line" placeholder:@"LINE"];
     break;
   }
   case MWMEditorCellTypeNote:
@@ -749,26 +754,14 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 
 - (CGFloat)tableView:(UITableView * _Nonnull)tableView heightForRowAtIndexPath:(NSIndexPath * _Nonnull)indexPath
 {
-  Class cls = [self cellClassForIndexPath:indexPath];
-  auto cell = [self offscreenCellForClass:cls];
-  [self fillCell:cell atIndexPath:indexPath];
-  switch ([self cellTypeForIndexPath:indexPath])
-  {
-  case MetadataID::FMD_OPEN_HOURS: return ((MWMPlacePageOpeningHoursCell *)cell).cellHeight;
-  case MWMEditorCellTypeCategory:
-  case MWMEditorCellTypeReportButton: return self.tableView.rowHeight;
-  case MWMEditorCellTypeNote: return UITableViewAutomaticDimension;
-  default:
-  {
-    [cell setNeedsUpdateConstraints];
-    [cell updateConstraintsIfNeeded];
-    cell.bounds = {{}, {CGRectGetWidth(tableView.bounds), CGRectGetHeight(cell.bounds)}};
-    [cell setNeedsLayout];
-    [cell layoutIfNeeded];
-    CGSize const size = [cell.contentView systemLayoutSizeFittingSize:UILayoutFittingCompressedSize];
-    return size.height;
-  }
-  }
+  return UITableViewAutomaticDimension;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath
+{
+  [tableView deselectRowAtIndexPath:indexPath animated:YES];
+  if ([self cellTypeForIndexPath:indexPath] == MWMEditorCellTypeAddAdditionalName)
+    [self editAdditionalNameLanguage:NSNotFound];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section
@@ -813,27 +806,6 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
   }
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section
-{
-  return m_sections[section] == MWMEditorSectionNote ? kDefaultHeaderHeight * 2 : kDefaultHeaderHeight;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section
-{
-  switch (m_sections[section])
-  {
-  case MWMEditorSectionAddress: return 1.0;
-  case MWMEditorSectionDetails:
-    if (find(m_sections.begin(), m_sections.end(), MWMEditorSectionNote) == m_sections.end())
-      return self.notesFooter.height;
-    return 1.0;
-  case MWMEditorSectionNote: return self.notesFooter.height;
-  case MWMEditorSectionCategory:
-  case MWMEditorSectionAdditionalNames:
-  case MWMEditorSectionButton: return kDefaultFooterHeight;
-  }
-}
-
 #pragma mark - MWMPlacePageOpeningHoursCellProtocol
 
 - (BOOL)forcedButton
@@ -869,7 +841,6 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
 
 - (void)cell:(MWMNoteCell *)cell didChangeSizeAndText:(NSString *)text
 {
-  self.offscreenCells[(id<NSCopying>)cellClass(MWMEditorCellTypeNote)] = cell;
   self.note = text;
   dispatch_async(dispatch_get_main_queue(), ^{
     [UIView setAnimationsEnabled:NO];
@@ -1126,6 +1097,7 @@ void registerCellsForTableView(std::vector<MWMEditorCellID> const & cells, UITab
     auto const type = *(m_mapObject.GetTypes().begin());
     auto const readableType = classif().GetReadableObjectName(type);
     [dvc setSelectedCategory:readableType];
+    [dvc setCreatedPosition:m_mapObject.GetMercator()];
   }
   else if ([segue.identifier isEqualToString:kAdditionalNamesEditorSegue])
   {

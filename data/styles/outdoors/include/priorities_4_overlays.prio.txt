@@ -106,7 +106,6 @@ boundary-protected_area-6                           # icon z10-17 (also has capt
 leisure-nature_reserve                              # icon z10-17 and caption z9 (also has caption(optional) z11-17, area z8-17)
 === 6700
 
-landuse-reservoir                                   # caption z10- (also has area z12-)
 natural-water-lake                                  # caption z8- (also has area z1-)
 natural-water-reservoir                             # caption z10- (also has area z1-)
 === 6650
@@ -239,6 +238,7 @@ railway-station-subway-shiraz                       # icon z13- (also has captio
 railway-station-subway-singapore                    # icon z13- (also has caption(optional) z14-)
 railway-station-subway-sofia                        # icon z13- (also has caption(optional) z14-)
 railway-station-subway-stockholm                    # icon z12- (also has caption(optional) z14-)
+railway-station-subway-suzhou                       # icon z13- (also has caption(optional) z14-)
 railway-station-subway-tabriz                       # icon z13- (also has caption(optional) z14-)
 railway-station-subway-taipei                       # icon z13- (also has caption(optional) z14-)
 railway-station-subway-taoyuan                      # icon z13- (also has caption(optional) z14-)
@@ -311,11 +311,15 @@ natural-volcano                                     # icon z10- (also has captio
 natural-volcano-active                              # icon z10- (also has caption(optional) z13-)
 === 5400
 
+natural-hill                                        # icon z13- (also has caption(optional) z13-)
+=== 5300
+
 amenity-theatre                                     # icon z14- (also has caption(optional) z14-)
 historic-battlefield                                # icon z15- (also has caption(optional) z15-)
 historic-city_gate                                  # icon z13- (also has caption(optional) z13-)
 historic-memorial-war_memorial                      # icon z15- (also has caption(optional) z15-)
 leisure-water_park                                  # icon z16- (also has caption(optional) z16-, area z16-)
+man_made-ceremonial_gate                            # icon z13- (also has caption(optional) z13-)
 shop-mall                                           # icon z14- (also has caption(optional) z14-)
 tourism-aquarium                                    # icon z16- (also has caption(optional) z16-)
 tourism-museum                                      # icon z13- (also has caption(optional) z13-)
@@ -348,6 +352,7 @@ landuse-forest-deciduous                            # icon z12- (also has captio
 landuse-forest-mixed                                # icon z12- (also has caption(optional) z13-, area z10-)
 === 4800
 
+natural-arch                                        # icon z16- (also has caption(optional) z16-)
 natural-cave_entrance                               # icon z10- (also has caption(optional) z11-)
 natural-geyser                                      # icon z10- (also has caption(optional) z12-)
 natural-hot_spring                                  # icon z12- (also has caption(optional) z15-)
@@ -372,6 +377,7 @@ amenity-community_centre                            # icon z15- (also has captio
 amenity-conference_centre                           # icon z16- (also has caption(optional) z16-)
 amenity-events_venue                                # icon z16- (also has caption(optional) z16-)
 amenity-exhibition_centre                           # icon z16- (also has caption(optional) z16-)
+amenity-stage                                       # icon z17- (also has caption(optional) z17-)
 tourism-attraction                                  # icon z14- (also has caption(optional) z14-)
 tourism-gallery                                     # icon z15- (also has caption(optional) z15-)
 === 4300
@@ -530,6 +536,7 @@ railway-subway_entrance-shiraz                      # icon z16- (also has captio
 railway-subway_entrance-singapore                   # icon z16- (also has caption(optional) z17-)
 railway-subway_entrance-sofia                       # icon z16- (also has caption(optional) z17-)
 railway-subway_entrance-stockholm                   # icon z16- (also has caption(optional) z17-)
+railway-subway_entrance-suzhou                      # icon z16- (also has caption(optional) z17-)
 railway-subway_entrance-tabriz                      # icon z16- (also has caption(optional) z17-)
 railway-subway_entrance-taipei                      # icon z16- (also has caption(optional) z17-)
 railway-subway_entrance-taoyuan                     # icon z16- (also has caption(optional) z17-)
@@ -596,6 +603,7 @@ railway-rail-tourism-bridge                         # pathtext z14- (also has li
 railway-rail-tourism-tunnel                         # pathtext z14- (also has line z10-, line::dash z15-, line(casing) z14-)
 waterway-dam                                        # pathtext z15- (also has line z14-, area z14-)
 waterway-river                                      # pathtext z11- (also has line z10-)
+waterway-river-intermittent                         # pathtext z11- (also has line z10-)
 === 3150
 
 highway-unclassified                                # pathtext z13- (also has line z11-)
@@ -615,6 +623,7 @@ historic-wreck                                      # icon z15- (also has captio
 landuse-allotments                                  # caption z15- (also has area z12-)
 landuse-cemetery                                    # icon z15- (also has caption(optional) z15-, area z14-)
 landuse-cemetery-christian                          # icon z15- (also has caption(optional) z15-, area z14-)
+landuse-garages                                     # caption z15- (also has area z13-)
 man_made-water_tap                                  # icon z12- (also has caption(optional) z14-)
 man_made-water_well                                 # icon z12- (also has caption(optional) z14-)
 man_made-windmill                                   # icon z16- (also has caption(optional) z16-)
@@ -627,6 +636,7 @@ aerialway-cable_car                                 # pathtext z15- (also has li
 aerialway-chair_lift                                # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-drag_lift                                 # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-gondola                                   # pathtext z15- (also has line z12-, line::dash z12-)
+aerialway-goods                                     # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-j-bar                                     # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-magic_carpet                              # pathtext z15- (also has line z13-, line::dash z13-)
 aerialway-mixed_lift                                # pathtext z15- (also has line z12-, line::dash z12-)
@@ -698,12 +708,16 @@ natural-water-lock                                  # caption z10- (also has are
 natural-water-moat                                  # caption z17- (also has area z1-)
 natural-water-wastewater                            # caption z17- (also has area z12-)
 waterway-canal                                      # pathtext z13- (also has line z12-)
+waterway-canal-intermittent                         # pathtext z13- (also has line z12-)
 waterway-fish_pass                                  # pathtext z13- (also has line z13-)
+waterway-fish_pass-intermittent                     # pathtext z13- (also has line z13-)
 waterway-stream                                     # pathtext z13- (also has line z12-)
-waterway-stream-ephemeral                           # pathtext z13- (also has line z13-)
 waterway-stream-intermittent                        # pathtext z13- (also has line z13-)
 waterway-weir                                       # pathtext z15- (also has line z14-)
 === 2900
+
+natural-water-intermittent                          # caption z10- (also has area z1-)
+=== 2890
 
 highway-ford                                        # icon z14- and pathtext z16- (also has line z13-)
 natural-rock                                        # icon z14- (also has caption(optional) z17-)
@@ -871,6 +885,7 @@ shop-electronics                                    # icon z16- (also has captio
 shop-fashion_accessories                            # icon z18- (also has caption(optional) z18-)
 shop-florist                                        # icon z16- (also has caption(optional) z16-)
 shop-hairdresser                                    # icon z16- (also has caption(optional) z16-)
+shop-hairdresser-barber                             # icon z16- (also has caption(optional) z16-)
 shop-laundry                                        # icon z16- (also has caption(optional) z16-)
 shop-mobile_phone                                   # icon z16- (also has caption(optional) z16-)
 shop-newsagent                                      # icon z17- (also has caption(optional) z18-)
@@ -901,6 +916,7 @@ barrier-swing_gate                                  # icon z16- (also has captio
 barrier-turnstile                                   # icon z16- (also has caption(optional) z16-)
 barrier-wicket_gate                                 # icon z16- (also has caption(optional) z16-)
 barrier-yes                                         # icon z16- (also has caption(optional) z16-)
+leisure-bird_hide                                   # icon z15- (also has caption(optional) z15-)
 leisure-dog_park                                    # icon z16- (also has caption(optional) z16-)
 === 2300
 
@@ -932,6 +948,10 @@ railway-level_crossing                              # icon z17-
 
 railway-platform                                    # caption z16- (also has area z16-)
 === 1650
+
+sport-pilates                                       # icon z17- (also has caption(optional) z17-)
+sport-yoga                                          # icon z17- (also has caption(optional) z17-)
+=== 1610
 
 amenity-car_wash                                    # icon z17- (also has caption(optional) z17-)
 amenity-childcare                                   # icon z17- (also has caption(optional) z17-)
@@ -1046,6 +1066,7 @@ sport-badminton                                     # icon z17- (also has captio
 sport-baseball                                      # icon z17- (also has caption(optional) z17-)
 sport-basketball                                    # icon z17- (also has caption(optional) z17-)
 sport-beachvolleyball                               # icon z17- (also has caption(optional) z17-)
+sport-boules                                        # icon z17- (also has caption(optional) z17-)
 sport-climbing                                      # icon z17- (also has caption(optional) z17-)
 sport-field_hockey                                  # icon z17- (also has caption(optional) z17-)
 sport-golf                                          # icon z17- (also has caption(optional) z17-)
@@ -1054,13 +1075,16 @@ sport-handball                                      # icon z17- (also has captio
 sport-ice_hockey                                    # icon z17- (also has caption(optional) z17-)
 sport-padel                                         # icon z17- (also has caption(optional) z17-)
 sport-pelota                                        # icon z17- (also has caption(optional) z17-)
+sport-pickleball                                    # icon z17- (also has caption(optional) z17-)
+sport-rugby_union                                   # icon z17- (also has caption(optional) z17-)
+sport-running                                       # icon z17- (also has caption(optional) z17-)
 sport-skateboard                                    # icon z17- (also has caption(optional) z17-)
 sport-skiing                                        # icon z17- (also has caption(optional) z17-)
+sport-softball                                      # icon z17- (also has caption(optional) z17-)
 sport-swimming                                      # icon z17- (also has caption(optional) z17-)
 sport-table_tennis                                  # icon z17- (also has caption(optional) z17-)
 sport-tennis                                        # icon z17- (also has caption(optional) z17-)
 sport-volleyball                                    # icon z17- (also has caption(optional) z17-)
-sport-yoga                                          # icon z17- (also has caption(optional) z17-)
 === 1400
 
 sport-10pin                                         # icon z17- (also has caption(optional) z17-)
@@ -1071,9 +1095,16 @@ sport-bowls                                         # icon z17- (also has captio
 sport-chess                                         # icon z17- (also has caption(optional) z17-)
 sport-cricket                                       # icon z17- (also has caption(optional) z17-)
 sport-curling                                       # icon z17- (also has caption(optional) z17-)
+sport-cycling                                       # icon z17- (also has caption(optional) z17-)
 sport-diving                                        # icon z17- (also has caption(optional) z17-)
 sport-equestrian                                    # icon z17- (also has caption(optional) z17-)
+sport-four_square                                   # icon z17- (also has caption(optional) z17-)
 sport-futsal                                        # icon z17- (also has caption(optional) z17-)
+sport-horse_racing                                  # icon z17- (also has caption(optional) z17-)
+sport-karting                                       # icon z17- (also has caption(optional) z17-)
+sport-motocross                                     # icon z17- (also has caption(optional) z17-)
+sport-motor                                         # icon z17- (also has caption(optional) z17-)
+sport-netball                                       # icon z17- (also has caption(optional) z17-)
 sport-scuba_diving                                  # icon z17- (also has caption(optional) z17-)
 sport-shooting                                      # icon z17- (also has caption(optional) z17-)
 === 1350
@@ -1137,6 +1168,7 @@ junction-circular                                   # caption z17-
 junction-roundabout                                 # caption z17-
 man_made-breakwater                                 # caption z17- (also has line z14-, area z12-)
 man_made-pier                                       # caption z17- (also has line z14-, area z12-)
+man_made-water_works                                # icon z16- (also has caption(optional) z17-)
 man_made-works                                      # icon z16- (also has caption(optional) z17-)
 public_transport-platform                           # caption z17- (also has line z16-, area z16-)
 waterway-lock_gate                                  # icon z16-
@@ -1165,6 +1197,7 @@ craft-metal_construction                            # icon z17- (also has captio
 craft-painter                                       # icon z17- (also has caption(optional) z18-)
 craft-sawmill                                       # icon z17- (also has caption(optional) z18-)
 craft-watchmaker                                    # icon z17- (also has caption(optional) z18-)
+craft-window_construction                           # icon z18- (also has caption(optional) z18-)
 healthcare-alternative                              # icon z17- (also has caption(optional) z17-)
 healthcare-audiologist                              # icon z17- (also has caption(optional) z17-)
 healthcare-podiatrist                               # icon z17- (also has caption(optional) z17-)
@@ -1222,6 +1255,7 @@ man_made-mast                                       # icon z13- (also has captio
 man_made-monitoring_station                         # icon z16- (also has caption(optional) z16-)
 man_made-monitoring_station-water_level             # icon z16- (also has caption(optional) z16-)
 man_made-monitoring_station-weather                 # icon z16- (also has caption(optional) z16-)
+man_made-reservoir_covered                          # icon z16- (also has caption(optional) z18-)
 man_made-silo                                       # icon z13- (also has caption(optional) z14-)
 man_made-storage_tank                               # icon z13- (also has caption(optional) z14-)
 man_made-water_tower                                # icon z13- (also has caption(optional) z14-)
@@ -1480,6 +1514,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # railway-station-subway-singapore                  # caption(optional) z14- (also has icon z13-)
 # railway-station-subway-sofia                      # caption(optional) z14- (also has icon z13-)
 # railway-station-subway-stockholm                  # caption(optional) z14- (also has icon z12-)
+# railway-station-subway-suzhou                     # caption(optional) z14- (also has icon z13-)
 # railway-station-subway-tabriz                     # caption(optional) z14- (also has icon z13-)
 # railway-station-subway-taipei                     # caption(optional) z14- (also has icon z13-)
 # railway-station-subway-taoyuan                    # caption(optional) z14- (also has icon z13-)
@@ -1510,11 +1545,15 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # natural-volcano-active                            # caption(optional) z13- (also has icon z10-)
 # === -4600
 
+# natural-hill                                      # caption(optional) z13- (also has icon z13-)
+# === -4700
+
 # amenity-theatre                                   # caption(optional) z14- (also has icon z14-)
 # historic-battlefield                              # caption(optional) z15- (also has icon z15-)
 # historic-city_gate                                # caption(optional) z13- (also has icon z13-)
 # historic-memorial-war_memorial                    # caption(optional) z15- (also has icon z15-)
 # leisure-water_park                                # caption(optional) z16- (also has icon z16-, area z16-)
+# man_made-ceremonial_gate                          # caption(optional) z13- (also has icon z13-)
 # shop-mall                                         # caption(optional) z14- (also has icon z14-)
 # tourism-aquarium                                  # caption(optional) z16- (also has icon z16-)
 # tourism-museum                                    # caption(optional) z13- (also has icon z13-)
@@ -1546,6 +1585,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # landuse-forest-mixed                              # caption(optional) z13- (also has icon z12-, area z10-)
 # === -5200
 
+# natural-arch                                      # caption(optional) z16- (also has icon z16-)
 # natural-cave_entrance                             # caption(optional) z11- (also has icon z10-)
 # natural-geyser                                    # caption(optional) z12- (also has icon z10-)
 # natural-hot_spring                                # caption(optional) z15- (also has icon z12-)
@@ -1569,6 +1609,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # amenity-conference_centre                         # caption(optional) z16- (also has icon z16-)
 # amenity-events_venue                              # caption(optional) z16- (also has icon z16-)
 # amenity-exhibition_centre                         # caption(optional) z16- (also has icon z16-)
+# amenity-stage                                     # caption(optional) z17- (also has icon z17-)
 # tourism-attraction                                # caption(optional) z14- (also has icon z14-)
 # tourism-gallery                                   # caption(optional) z15- (also has icon z15-)
 # === -5700
@@ -1727,6 +1768,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # railway-subway_entrance-singapore                 # caption(optional) z17- (also has icon z16-)
 # railway-subway_entrance-sofia                     # caption(optional) z17- (also has icon z16-)
 # railway-subway_entrance-stockholm                 # caption(optional) z17- (also has icon z16-)
+# railway-subway_entrance-suzhou                    # caption(optional) z17- (also has icon z16-)
 # railway-subway_entrance-tabriz                    # caption(optional) z17- (also has icon z16-)
 # railway-subway_entrance-taipei                    # caption(optional) z17- (also has icon z16-)
 # railway-subway_entrance-taoyuan                   # caption(optional) z17- (also has icon z16-)
@@ -1890,6 +1932,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # shop-fashion_accessories                          # caption(optional) z18- (also has icon z18-)
 # shop-florist                                      # caption(optional) z16- (also has icon z16-)
 # shop-hairdresser                                  # caption(optional) z16- (also has icon z16-)
+# shop-hairdresser-barber                           # caption(optional) z16- (also has icon z16-)
 # shop-laundry                                      # caption(optional) z16- (also has icon z16-)
 # shop-mobile_phone                                 # caption(optional) z16- (also has icon z16-)
 # shop-newsagent                                    # caption(optional) z18- (also has icon z17-)
@@ -1920,6 +1963,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # barrier-turnstile                                 # caption(optional) z16- (also has icon z16-)
 # barrier-wicket_gate                               # caption(optional) z16- (also has icon z16-)
 # barrier-yes                                       # caption(optional) z16- (also has icon z16-)
+# leisure-bird_hide                                 # caption(optional) z15- (also has icon z15-)
 # leisure-dog_park                                  # caption(optional) z16- (also has icon z16-)
 # === -7700
 
@@ -1936,6 +1980,10 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # leisure-miniature_golf                            # caption(optional) z17- (also has icon z17-, area z14-)
 # tourism-picnic_site                               # caption(optional) z14- (also has icon z14-)
 # === -8200
+
+# sport-pilates                                     # caption(optional) z17- (also has icon z17-)
+# sport-yoga                                        # caption(optional) z17- (also has icon z17-)
+# === -8390
 
 # amenity-car_wash                                  # caption(optional) z17- (also has icon z17-)
 # amenity-childcare                                 # caption(optional) z17- (also has icon z17-)
@@ -2049,6 +2097,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # sport-baseball                                    # caption(optional) z17- (also has icon z17-)
 # sport-basketball                                  # caption(optional) z17- (also has icon z17-)
 # sport-beachvolleyball                             # caption(optional) z17- (also has icon z17-)
+# sport-boules                                      # caption(optional) z17- (also has icon z17-)
 # sport-climbing                                    # caption(optional) z17- (also has icon z17-)
 # sport-field_hockey                                # caption(optional) z17- (also has icon z17-)
 # sport-golf                                        # caption(optional) z17- (also has icon z17-)
@@ -2057,13 +2106,16 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # sport-ice_hockey                                  # caption(optional) z17- (also has icon z17-)
 # sport-padel                                       # caption(optional) z17- (also has icon z17-)
 # sport-pelota                                      # caption(optional) z17- (also has icon z17-)
+# sport-pickleball                                  # caption(optional) z17- (also has icon z17-)
+# sport-rugby_union                                 # caption(optional) z17- (also has icon z17-)
+# sport-running                                     # caption(optional) z17- (also has icon z17-)
 # sport-skateboard                                  # caption(optional) z17- (also has icon z17-)
 # sport-skiing                                      # caption(optional) z17- (also has icon z17-)
+# sport-softball                                    # caption(optional) z17- (also has icon z17-)
 # sport-swimming                                    # caption(optional) z17- (also has icon z17-)
 # sport-table_tennis                                # caption(optional) z17- (also has icon z17-)
 # sport-tennis                                      # caption(optional) z17- (also has icon z17-)
 # sport-volleyball                                  # caption(optional) z17- (also has icon z17-)
-# sport-yoga                                        # caption(optional) z17- (also has icon z17-)
 # === -8600
 
 # sport-10pin                                       # caption(optional) z17- (also has icon z17-)
@@ -2074,9 +2126,16 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # sport-chess                                       # caption(optional) z17- (also has icon z17-)
 # sport-cricket                                     # caption(optional) z17- (also has icon z17-)
 # sport-curling                                     # caption(optional) z17- (also has icon z17-)
+# sport-cycling                                     # caption(optional) z17- (also has icon z17-)
 # sport-diving                                      # caption(optional) z17- (also has icon z17-)
 # sport-equestrian                                  # caption(optional) z17- (also has icon z17-)
+# sport-four_square                                 # caption(optional) z17- (also has icon z17-)
 # sport-futsal                                      # caption(optional) z17- (also has icon z17-)
+# sport-horse_racing                                # caption(optional) z17- (also has icon z17-)
+# sport-karting                                     # caption(optional) z17- (also has icon z17-)
+# sport-motocross                                   # caption(optional) z17- (also has icon z17-)
+# sport-motor                                       # caption(optional) z17- (also has icon z17-)
+# sport-netball                                     # caption(optional) z17- (also has icon z17-)
 # sport-scuba_diving                                # caption(optional) z17- (also has icon z17-)
 # sport-shooting                                    # caption(optional) z17- (also has icon z17-)
 # === -8650
@@ -2123,6 +2182,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # man_made-tower-communication                      # caption(optional) z14- (also has icon z13-)
 # === -9150
 
+# man_made-water_works                              # caption(optional) z17- (also has icon z16-)
 # man_made-works                                    # caption(optional) z17- (also has icon z16-)
 # === -9300
 
@@ -2149,6 +2209,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # craft-painter                                     # caption(optional) z18- (also has icon z17-)
 # craft-sawmill                                     # caption(optional) z18- (also has icon z17-)
 # craft-watchmaker                                  # caption(optional) z18- (also has icon z17-)
+# craft-window_construction                         # caption(optional) z18- (also has icon z18-)
 # healthcare-alternative                            # caption(optional) z17- (also has icon z17-)
 # healthcare-audiologist                            # caption(optional) z17- (also has icon z17-)
 # healthcare-podiatrist                             # caption(optional) z17- (also has icon z17-)
@@ -2204,6 +2265,7 @@ leisure-swimming_pool-private                       # icon z17- (also has captio
 # man_made-monitoring_station                       # caption(optional) z16- (also has icon z16-)
 # man_made-monitoring_station-water_level           # caption(optional) z16- (also has icon z16-)
 # man_made-monitoring_station-weather               # caption(optional) z16- (also has icon z16-)
+# man_made-reservoir_covered                        # caption(optional) z18- (also has icon z16-)
 # man_made-silo                                     # caption(optional) z14- (also has icon z13-)
 # man_made-storage_tank                             # caption(optional) z14- (also has icon z13-)
 # man_made-water_tower                              # caption(optional) z14- (also has icon z13-)

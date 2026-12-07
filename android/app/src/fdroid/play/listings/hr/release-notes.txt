@@ -1,9 +1,9 @@
-• Odaberite planinarske i biciklističke staze za pregled njihovih visinskih profila
-• Ispravno presavijanje karte na antimeridijanu (±180° geografske dužine)
-• Promjena boja svih oznaka i tragova u jednoj kategoriji odjednom
-• Bolja pretraga kućnih brojeva, pokriveno je više američkih adresa
-• OSM podaci od 4. travnja
-• Planirani način prikaza u postavkama
-• Ispravljeno dijeljenje oznaka/tragova s drugim aplikacijama
-• Ispravljeno učitavanje izmjena karte u OSM
-…više na omaps.org/news
+• Odaberite gdje ćete se na karti ili visinskom profilu priključiti na spremljenu stazu. Pratite je u bilo kojem smjeru.
+• Bolja pretraga adresa u SAD-u i Kanadi. Brža pretraga svugdje
+• Podaci OpenStreetMap od 2. prosinca
+• Izbjegnite stepenice pješice ili biciklom, a biciklom i neasfaltirane ceste
+• Pješačke rute označavaju teške staze kako biste ih mogli izbjeći
+• Poboljšano snimanje staza i GPS obnova
+• Popravci za Android Auto
+• Brže i glađe animacije karte
+Više na omaps.org/news

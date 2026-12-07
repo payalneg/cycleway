@@ -21,7 +21,6 @@ FOUNDATION_EXPORT const unsigned char CoreApiVersionString[];
 #import <CoreApi/MWMMapNodeAttributes.h>
 #import <CoreApi/MWMMapOverlayManager.h>
 #import <CoreApi/MWMMapSearchResult.h>
-#import <CoreApi/MWMMapUpdateInfo.h>
 #import <CoreApi/MWMNetworkPolicy.h>
 #import <CoreApi/MWMSearchFrameworkHelper.h>
 #import <CoreApi/MWMStorage.h>
@@ -47,4 +46,5 @@ FOUNDATION_EXPORT const unsigned char CoreApiVersionString[];
 #import <CoreApi/PlacePagePreviewData.h>
 #import <CoreApi/PlacePageRoute.h>
 #import <CoreApi/PlacePageTrackData.h>
+#import <CoreApi/PlacePageTrackSelectionData.h>
 #import <CoreApi/RouteElevationPreviewData.h>

@@ -11,13 +11,34 @@ protocol ElevationProfilePresenterProtocol:
   UICollectionViewDelegateFlowLayout,
   TrackActivePointPresenter {
   func configure()
-  func update(with trackData: PlacePageTrackData)
-  func update(with previewData: RouteElevationPreviewData)
+  func update(with state: ElevationProfileState)
   func onSelectedPointChanged(_ distance: Double)
+  func onSelectionFinished(_ distance: Double)
+  func onSelectionCancelled()
 }
 
 protocol ElevationProfileViewControllerDelegate: AnyObject {
   func updateMapPoint(distance: Double)
+  func didFinishSelectingPoint(distance: Double)
+  func didCancelSelectingPoint()
+}
+
+extension ElevationProfileViewControllerDelegate {
+  func didFinishSelectingPoint(distance _: Double) {}
+  func didCancelSelectingPoint() {}
+}
+
+enum ElevationProfileState {
+  case track(ElevationProfileDisplayData)
+  case trackRecording(ElevationProfileDisplayData)
+  case routePreview(ElevationProfileDisplayData)
+}
+
+struct ElevationProfileDisplayData {
+  let trackInfo: TrackInfo
+  let chartData: ElevationProfileChartData
+  var activePointDistance: Double
+  let myPositionDistance: Double
 }
 
 private struct DescriptionsViewModel {
@@ -28,35 +49,26 @@ private struct DescriptionsViewModel {
 
 final class ElevationProfilePresenter: NSObject {
   private weak var view: ElevationProfileViewProtocol?
-  private var trackInfo: TrackInfo
-  private var elevationProfileData: ElevationProfileData?
-  private var activePointDistance: Double
-  private var myPositionDistance: Double
+  private var state: ElevationProfileState?
   private weak var delegate: ElevationProfileViewControllerDelegate?
 
   private let cellSpacing: CGFloat = 8
   private var descriptionModels: [DescriptionsViewModel]
-  private var chartData: ElevationProfileChartData?
   private let formatter: ElevationProfileFormatter
 
   init(view: ElevationProfileViewProtocol,
-       trackInfo: TrackInfo,
-       elevationProfileData: ElevationProfileData?,
-       activePointDistance: Double = 0,
-       myPositionDistance: Double = 0,
+       state: ElevationProfileState?,
        formatter: ElevationProfileFormatter = ElevationProfileFormatter(),
        delegate: ElevationProfileViewControllerDelegate?) {
     self.view = view
     self.delegate = delegate
     self.formatter = formatter
-    self.trackInfo = trackInfo
-    self.elevationProfileData = elevationProfileData
-    self.activePointDistance = activePointDistance
-    self.myPositionDistance = myPositionDistance
-    if let elevationProfileData {
-      chartData = ElevationProfileChartData(elevationProfileData)
+    self.state = state
+    descriptionModels = []
+    super.init()
+    if let state {
+      apply(state: state, configureView: false)
     }
-    descriptionModels = Self.descriptionModels(for: trackInfo)
   }
 
   private static func descriptionModels(for trackInfo: TrackInfo) -> [DescriptionsViewModel] {
@@ -78,38 +90,30 @@ final class ElevationProfilePresenter: NSObject {
 }
 
 extension ElevationProfilePresenter: ElevationProfilePresenterProtocol {
-  func update(with trackData: PlacePageTrackData) {
-    applyTrackData(trackInfo: trackData.trackInfo,
-                   elevationProfileData: trackData.elevationProfileData,
-                   activePointDistance: trackData.activePointDistance,
-                   myPositionDistance: trackData.myPositionDistance)
+  func update(with state: ElevationProfileState) {
+    apply(state: state, configureView: true)
   }
 
-  func update(with previewData: RouteElevationPreviewData) {
-    applyTrackData(trackInfo: previewData.trackInfo,
-                   elevationProfileData: previewData.elevationProfileData,
-                   activePointDistance: 0,
-                   myPositionDistance: 0)
-  }
-
-  private func applyTrackData(trackInfo: TrackInfo,
-                              elevationProfileData: ElevationProfileData?,
-                              activePointDistance: Double,
-                              myPositionDistance: Double) {
-    self.trackInfo = trackInfo
-    self.elevationProfileData = elevationProfileData
-    self.activePointDistance = activePointDistance
-    self.myPositionDistance = myPositionDistance
-    if let elevationProfileData {
-      chartData = ElevationProfileChartData(elevationProfileData)
-    } else {
-      chartData = nil
+  private func apply(state: ElevationProfileState, configureView: Bool) {
+    self.state = state
+    switch state {
+    case .track(let data), .trackRecording(let data), .routePreview(let data):
+      descriptionModels = Self.descriptionModels(for: data.trackInfo)
     }
-    descriptionModels = Self.descriptionModels(for: trackInfo)
-    configure()
+    if configureView {
+      configure()
+    }
+  }
+
+  private func recordActivePointDistance(_ distance: Double) {
+    if case .routePreview(var data)? = state {
+      data.activePointDistance = distance
+      state = .routePreview(data)
+    }
   }
 
   func updateActivePointDistance(_ distance: Double) {
+    recordActivePointDistance(distance)
     guard let view, view.canReceiveUpdates else { return }
     view.setActivePointDistance(distance)
   }
@@ -120,33 +124,44 @@ extension ElevationProfilePresenter: ElevationProfilePresenterProtocol {
   }
 
   func configure() {
+    guard let state else { return }
     view?.isChartViewHidden = false
 
-    let kMinPointsToDraw = 2
-    guard let elevationProfileData,
-          let chartData,
-          chartData.pointsCount >= kMinPointsToDraw
-    else {
-      view?.userInteractionEnabled = false
-      return
+    switch state {
+    case .track(let data), .routePreview(let data):
+      configureInteractiveProfile(data)
+    case .trackRecording(let data):
+      configureTrackRecording(data)
     }
+  }
 
-    view?.setChartData(ChartPresentationData(chartData, formatter: formatter))
+  private func configureInteractiveProfile(_ data: ElevationProfileDisplayData) {
+    view?.setChartData(ChartPresentationData(data.chartData, formatter: formatter))
     view?.reloadDescription()
-
-    guard !elevationProfileData.isTrackRecording else {
-      view?.userInteractionEnabled = false
-      view?.isChartViewInfoHidden = true
-      return
-    }
-
     view?.userInteractionEnabled = true
-    view?.setActivePointDistance(activePointDistance)
-    view?.setMyPositionDistance(myPositionDistance)
+    view?.isChartViewInfoHidden = false
+    view?.setActivePointDistance(data.activePointDistance)
+    view?.setMyPositionDistance(data.myPositionDistance)
+  }
+
+  private func configureTrackRecording(_ data: ElevationProfileDisplayData) {
+    view?.setChartData(ChartPresentationData(data.chartData, formatter: formatter))
+    view?.reloadDescription()
+    view?.userInteractionEnabled = false
+    view?.isChartViewInfoHidden = true
   }
 
   func onSelectedPointChanged(_ distance: Double) {
+    recordActivePointDistance(distance)
     delegate?.updateMapPoint(distance: distance)
+  }
+
+  func onSelectionFinished(_ distance: Double) {
+    delegate?.didFinishSelectingPoint(distance: distance)
+  }
+
+  func onSelectionCancelled() {
+    delegate?.didCancelSelectingPoint()
   }
 }
 
@@ -187,38 +202,36 @@ extension ElevationProfilePresenter {
   }
 }
 
-private struct ElevationProfileChartData {
+struct ElevationProfileChartData {
   struct Line: ChartLine {
     var values: [ChartValue]
     var color: UIColor
     var type: ChartLineType
   }
 
-  fileprivate let chartValues: [ChartValue]
-  fileprivate let chartLines: [Line]
-  fileprivate let distances: [Double]
-  fileprivate let segmentBoundaryDistances: [Double]
-  fileprivate let maxDistance: Double
-  fileprivate let pointsCount: Int
+  var highlightedSection: (entry: Double, finish: Int)?
+  let chartValues: [ChartValue]
+  let chartLines: [Line]
+  let distances: [Double]
+  let segmentBoundaryDistances: [Double]
+  let maxDistance: Double
+  let pointsCount: Int
 
   init(_ elevationData: ElevationProfileData) {
     let points = elevationData.points
-    pointsCount = points.count
-    chartValues = points.map { ChartValue(xValues: $0.distance, y: $0.altitude) }
+    let chartValues = points.map { ChartValue(xValues: $0.distance, y: $0.altitude) }
+    self.chartValues = chartValues
+    chartLines = [Line(values: chartValues, color: .chartLine, type: .line),
+                  Line(values: chartValues, color: .chartShadow, type: .lineArea)]
     distances = points.map(\.distance)
     segmentBoundaryDistances = elevationData.segmentDistances.map(\.doubleValue)
     maxDistance = distances.last ?? 0
-    let lineColor = UIColor.chartLine
-    let lineShadowColor = UIColor.chartShadow
-    let l1 = Line(values: chartValues, color: lineColor, type: .line)
-    let l2 = Line(values: chartValues, color: lineShadowColor, type: .lineArea)
-    chartLines = [l1, l2]
+    pointsCount = chartValues.count
   }
 }
 
 extension ElevationProfileChartData: ChartData {
-  public var xAxisValues: [Double] { distances }
-  public var lines: [ChartLine] { chartLines }
-  public var segmentDistances: [Double] { segmentBoundaryDistances.filter { $0 > 0 && $0 < maxDistance } }
-  public var type: ChartType { .regular }
+  var xAxisValues: [Double] { distances }
+  var lines: [ChartLine] { chartLines }
+  var segmentDistances: [Double] { segmentBoundaryDistances.filter { $0 > 0 && $0 < maxDistance } }
 }

@@ -1,9 +1,9 @@
-• Veldu göngu- og hjólaleiðir til að sjá hæðargröfur þeirra
-• Rétt kortavindling við hnitaskeiðlínuna (±180° lengdarbaug)
-• Breyttu litum allra bókamerkja og slóða í flokki í einu
-• Betri leit að húsnúmerum, fleiri bandarískar heimilisföng innifalin
-• OSM-gögn gildandi frá 4. apríl
-• Áætlaður birtingarmáti í Stillingum
-• Leyst vandamál með deilingu bókamerkja/slóða með öðrum forritum
-• Leyst vandamál með upphleðslu kortabreytinga á OSM
-…meira á omaps.org/news
+• Veldu upphafsstað á kortinu eða hæðarferlinum og fylgdu vistuðu ferli í hvora áttina sem er
+• Betri heimilisleit í Bandaríkjunum og Kanada. Fljótlegri leit alls staðar.
+• OpenStreetMap-gögn frá og með 2. desember
+• Hægt er að forðast stiga á göngu og hjóli og ómalbikaða vegi á hjóli
+• Gönguleiðir merkja erfiða stíga svo þú getir forðast þá
+• Bætt upptöku ferla og GPS-endurheimt
+• Android Auto-leiðréttingar
+• Fljótvirkari og mýkri kortanímatíon
+Nánar á omaps.org/news

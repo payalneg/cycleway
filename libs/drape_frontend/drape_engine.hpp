@@ -26,6 +26,7 @@
 #include "platform/location.hpp"
 #include "platform/placement_settings.hpp"
 
+#include "geometry/rect2d.hpp"
 #include "geometry/screenbase.hpp"
 #include "geometry/triangle2d.hpp"
 
@@ -57,7 +58,8 @@ public:
            bool allow3dBuildings, bool trafficEnabled, bool isolinesEnabled, bool blockTapEvents,
            bool showChoosePositionMark, std::vector<m2::TriangleD> && boundAreaTriangles, bool isRoutingActive,
            bool isAutozoomEnabled, bool simplifiedTrafficColors, dp::BackgroundMode backgroundMode,
-           std::optional<Arrow3dCustomDecl> arrow3dCustomDecl, OverlaysShowStatsCallback && overlaysShowStatsCallback,
+           float satelliteAreaOpacity, std::optional<Arrow3dCustomDecl> arrow3dCustomDecl,
+           OverlaysShowStatsCallback && overlaysShowStatsCallback,
            OnGraphicsContextInitialized && onGraphicsContextInitialized,
            dp::RenderInjectionHandler && renderInjectionHandler)
       : m_apiVersion(apiVersion)
@@ -79,6 +81,7 @@ public:
       , m_isAutozoomEnabled(isAutozoomEnabled)
       , m_simplifiedTrafficColors(simplifiedTrafficColors)
       , m_backgroundMode(backgroundMode)
+      , m_satelliteAreaOpacity(satelliteAreaOpacity)
       , m_arrow3dCustomDecl(std::move(arrow3dCustomDecl))
       , m_overlaysShowStatsCallback(std::move(overlaysShowStatsCallback))
       , m_onGraphicsContextInitialized(std::move(onGraphicsContextInitialized))
@@ -105,6 +108,7 @@ public:
     bool m_isAutozoomEnabled;
     bool m_simplifiedTrafficColors;
     dp::BackgroundMode m_backgroundMode;
+    float m_satelliteAreaOpacity;
     std::optional<Arrow3dCustomDecl> m_arrow3dCustomDecl;
     OverlaysShowStatsCallback m_overlaysShowStatsCallback;
     OnGraphicsContextInitialized m_onGraphicsContextInitialized;
@@ -129,8 +133,6 @@ public:
 
   void MakeFrameActive();
 
-  void ScaleAndSetCenter(m2::PointD const & centerPt, double scaleFactor, bool isAnim, bool trackVisibleViewport);
-
   // If zoom == -1 then current zoom will not be changed.
   void SetModelViewCenter(m2::PointD const & centerPt, int zoom, bool isAnim, bool trackVisibleViewport);
   void SetModelViewRect(m2::RectD const & rect, bool applyRotation, int zoom, bool isAnim, bool useVisibleViewport);
@@ -150,6 +152,26 @@ public:
   void UpdateBookmarksTextPlacement(UserMarksProvider * provider);
   void UpdateUserMarks(UserMarksProvider * provider, bool firstTime);
 
+  // What UpdateUserMarks sends to the backend.
+  struct UserMarksUpdate
+  {
+    drape_ptr<IDCollections> m_removedIds = make_unique_dp<IDCollections>();
+    drape_ptr<UserMarksRenderCollection> m_marks = make_unique_dp<UserMarksRenderCollection>();
+    drape_ptr<UserLinesRenderCollection> m_lines = make_unique_dp<UserLinesRenderCollection>();
+    drape_ptr<UserAreasRenderCollection> m_areas = make_unique_dp<UserAreasRenderCollection>();
+    std::unordered_map<kml::MarkGroupId, drape_ptr<IDCollections>> m_groups;
+  };
+  enum class UserMarksUpdateMode
+  {
+    Changes,
+    // Everything, for the first update of a backend.
+    All,
+    // The marks of visible groups, as only their titles depend on the text placement.
+    Titles,
+  };
+  static UserMarksUpdate CollectUserMarksUpdate(UserMarksProvider const * provider, UserMarksUpdateMode mode,
+                                                settings::Placement textPlacement);
+
   void SetRenderingEnabled(ref_ptr<dp::GraphicsContextFactory> contextFactory = nullptr);
   void SetRenderingDisabled(bool const destroySurface);
   void InvalidateRect(m2::RectD const & rect);
@@ -166,8 +188,9 @@ public:
   using UserPositionChangedHandler = FrontendRenderer::UserPositionChangedHandler;
   void SetUserPositionListener(UserPositionChangedHandler && fn);
 
+  /// @param keepInView Scroll the map to the selection even when it is out of view, see SelectionTrackInfo.
   void SelectObject(SelectionShape::ESelectedObject obj, m2::PointD const & pt, FeatureID const & featureID,
-                    bool isAnim, bool isGeometrySelectionAllowed, bool isSelectionShapeVisible);
+                    bool isGeometrySelectionAllowed, bool animateSelection, bool keepInView);
   void DeselectObject(bool restoreViewport);
 
   /// Highlights @p lines as overlay geometry on top of the current selection, using @p color.
@@ -176,6 +199,7 @@ public:
 
   dp::DrapeID AddSubroute(SubrouteConstPtr subroute);
   void RemoveSubroute(dp::DrapeID subrouteId, bool deactivateFollowing);
+  void RemoveAlternativeSubroutes();
   void FollowRoute(int preferredZoomLevel, int preferredZoomLevel3d, bool enableAutoZoom, bool isArrowGlued);
   void DeactivateRouteFollowing();
   void SetSubrouteVisibility(dp::DrapeID subrouteId, bool isVisible);
@@ -194,12 +218,17 @@ public:
   void ClearGpsTrackPoints();
 
   void EnableChoosePositionMode(bool enable, std::vector<m2::TriangleD> && boundAreaTriangles,
-                                m2::PointD const * optionalPosition);
+                                m2::PointD const * optionalPosition, bool shouldChangeViewport = true);
   void BlockTapEvents(bool block);
 
   void SetKineticScrollEnabled(bool enabled);
 
   void SetMapLangIndex(int8_t mapLangIndex);
+
+  // The terrain hillshade light (azimuth/altitude degrees) and the shadow gamma;
+  // re-lights the standing terrain geometry on the next frame (a per-frame uniform,
+  // no tile re-read) - cheap enough for a device-motion stream.
+  void SetTerrainLight(double azimuthDeg, double altitudeDeg, double shadowGamma);
 
   void OnEnterForeground();
   void OnEnterBackground();
@@ -254,9 +283,10 @@ public:
 
   void SetCustomArrow3d(std::optional<Arrow3dCustomDecl> arrow3dCustomDecl);
 
-  void SetTileBackgroundData(df::TileKey const & tileKey, uint32_t width, uint32_t height, dp::TextureFormat format,
-                             dp::BackgroundMode mode, std::vector<uint8_t> && bytes);
-  void SetTileBackgroundMode(dp::BackgroundMode mode);
+  void AddTileBackgroundImage(TileKey const & tileKey, std::string const & uid, uint32_t width, uint32_t height,
+                              dp::TextureFormat format, dp::BackgroundMode mode, std::vector<uint8_t> && bytes);
+  void SetTileBackgroundData(df::TileKey const & tileKey, std::string const & imageUid, m2::RectF const & rect);
+  void SetTileBackgroundMode(dp::BackgroundMode mode, float satelliteAreaOpacity = 0.5f);
 
   dp::ApiVersion GetApiVersion() const { return m_frontend->GetApiVersion(); }
 
@@ -274,7 +304,10 @@ private:
 
   dp::DrapeID GenerateDrapeID();
 
-  drape_ptr<UserMarkRenderParams> GenerateMarkRenderInfo(UserPointMark const * mark, dp::Color outlineColor) const;
+  void PostUserMarksUpdate(UserMarksUpdate && update);
+
+  static drape_ptr<UserMarkRenderParams> GenerateMarkRenderInfo(UserPointMark const * mark, dp::Color outlineColor,
+                                                                settings::Placement textPlacement);
   static drape_ptr<UserLineRenderParams> GenerateLineRenderInfo(UserLineMark const * mark);
 
   drape_ptr<FrontendRenderer> m_frontend;

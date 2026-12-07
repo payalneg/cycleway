@@ -5,6 +5,7 @@
 #include "generator/osm2type.hpp"
 #include "generator/osm_element.hpp"
 #include "generator/tag_admixer.hpp"
+#include "generator/utils.hpp"
 
 #include "routing_common/bicycle_model.hpp"
 #include "routing_common/car_model.hpp"
@@ -12,11 +13,17 @@
 
 #include "indexer/classificator.hpp"
 #include "indexer/feature_data.hpp"
+#include "indexer/feature_visibility.hpp"
+
+#include "geometry/mercator.hpp"
 
 #include "platform/platform.hpp"
 
 #include "base/file_name_utils.hpp"
+#include "base/stl_helpers.hpp"
 
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -65,6 +72,16 @@ FeatureBuilderParams GetFeatureBuilderParams(Tags const & tags,
 
   ftype::GetNameAndType(&e, params);
   return params;
+}
+
+using Type = std::vector<std::string>;
+
+void TestTypes(Tags const & tags, std::vector<Type> const & types)
+{
+  auto const params = GetFeatureBuilderParams(tags);
+  TEST_EQUAL(params.m_types.size(), types.size(), (tags, params));
+  for (auto const & type : types)
+    TEST(params.IsTypeExist(GetType(type)), (type, tags, params));
 }
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_SkipDummy)
@@ -778,6 +795,11 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Surface)
   TestSurfaceTypes("mud", "good", "1", "unpaved_good");
   TestSurfaceTypes("mud", "", "3", "unpaved_good");
   TestSurfaceTypes("mud", "", "", "unpaved_bad");
+  TestSurfaceTypes("laterite", "good", "1", "unpaved_good");
+  TestSurfaceTypes("laterite", "", "3", "unpaved_good");
+  TestSurfaceTypes("laterite", "", "", "unpaved_bad");
+  TestSurfaceTypes("laterite", "intermediate", "", "unpaved_bad");
+  TestSurfaceTypes("laterite", "bad", "", "unpaved_bad");
 
   TestSurfaceTypes("", "bad", "", "paved_bad");
   TestSurfaceTypes("", "unknown", "", "paved_bad");
@@ -1140,6 +1162,37 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Subway)
   }
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_SubwayCities)
+{
+  auto const check = [](Tags const & tags, double lat, double lon, Type const & expected)
+  {
+    OsmElement element;
+    element.m_type = OsmElement::EntityType::Node;
+    FillXmlElement(tags, &element);
+
+    FeatureBuilderParams params;
+    auto const origin = mercator::FromLatLon(lat, lon);
+    ftype::GetNameAndType(&element, params, &feature::IsUsefulType,
+                          [origin](OsmElement const *) -> std::optional<m2::PointD> { return origin; });
+
+    TEST_EQUAL(params.m_types.size(), 1, (params, lat, lon));
+    TEST(params.IsTypeExist(GetType(expected)), (params, lat, lon));
+  };
+
+  check({{"railway", "station"}, {"station", "subway"}}, 31.3329103, 120.6064286,
+        {"railway", "station", "subway", "suzhou"});
+  check({{"railway", "station"}, {"station", "subway"}}, 31.1395963, 120.6956499,
+        {"railway", "station", "subway", "suzhou"});
+  check({{"railway", "station"}, {"station", "subway"}}, 31.3012385, 121.0998583,
+        {"railway", "station", "subway", "suzhou"});
+  check({{"railway", "station"}, {"station", "subway"}, {"network", "上海地铁"}}, 31.3006017, 121.0997590,
+        {"railway", "station", "subway", "shanghai"});
+  check({{"railway", "subway_entrance"}}, 31.3008564, 121.0996757, {"railway", "subway_entrance", "suzhou"});
+  check({{"railway", "station"}, {"station", "subway"}}, 31.07261, 120.95989,
+        {"railway", "station", "subway", "shanghai"});
+  check({{"railway", "station"}, {"station", "subway"}}, 31.47592, 120.27268, {"railway", "station", "subway"});
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_PublicTransport)
 {
   {
@@ -1270,6 +1323,40 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Translations)
   TEST_EQUAL(name, "Париж", (params));
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_NameNorwegianBokmal)
+{
+  struct TestCase
+  {
+    Tags m_tags;
+    std::string m_expected;
+  };
+  std::vector<TestCase> const testCases = {
+      {{{"name:nb", "Bokmål"}}, "Bokmål"},
+      {{{"name:no", "Norsk"}}, "Norsk"},
+      {{{"name:no", "Norsk"}, {"name:nb", "Bokmål"}}, "Bokmål"},
+      {{{"name:nb", "Bokmål"}, {"name:no", "Norsk"}}, "Bokmål"},
+      {{{"name:no", "Norsk"}, {"name:nb", ""}}, "Norsk"},
+      {{{"name:nb", ""}, {"name:no", "Norsk"}}, "Norsk"},
+      {{{"name:no", ""}, {"name:nb", "Bokmål"}}, "Bokmål"},
+      {{{"name:nb", "Bokmål"}, {"name:nn", "Nynorsk"}, {"name:nb:pronunciation", "ignored"}}, "Bokmål"},
+  };
+  for (auto const & testCase : testCases)
+  {
+    Tags tags = {{"place", "city"}, {"name", "Local name"}};
+    tags.insert(tags.end(), testCase.m_tags.begin(), testCase.m_tags.end());
+    auto const params = GetFeatureBuilderParams(tags);
+
+    TEST_EQUAL(params.name.GetDefaultString(), "Local name", (tags));
+    TEST_EQUAL(params.name.CountLangs(), 2, (tags));
+    std::string_view name;
+    TEST(params.name.GetString(40, name), (tags));
+    TEST_EQUAL(name, testCase.m_expected, (tags));
+    TEST(params.name.GetString("nb", name), (tags));
+    TEST_EQUAL(name, testCase.m_expected, (tags));
+    TEST(!params.name.GetString("nn", name), (tags));
+  }
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Cuisine)
 {
   {
@@ -1288,7 +1375,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Cuisine)
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Hotel)
 {
-  using Type = std::vector<std::string>;
   std::vector<std::pair<std::vector<Type>, Tags>> const types = {{
                                                                      {{"tourism", "hotel"}},
                                                                      {{"tourism", "hotel"}},
@@ -1745,6 +1831,113 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Cliff)
   }
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_DeprecatedTags)
+{
+  // A deprecated mapcss-mapping.csv row only remaps the type id of already built maps, so these
+  // tags need a replaced_tags.txt rule to be matched at all.
+  TestTypes({{"natural", "vineyard"}}, {{"landuse", "vineyard"}});
+  TestTypes({{"natural", "orchard"}}, {{"landuse", "orchard"}});
+  TestTypes({{"amenity", "embassy"}}, {{"office", "diplomatic"}});
+}
+
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_DeprecatedWaterTags)
+{
+  std::vector<std::pair<std::vector<Type>, Tags>> const conversions = {
+      {{{"natural", "water", "lake"}}, {{"natural", "lake"}}},
+      {{{"natural", "water", "pond"}}, {{"natural", "pond"}}},
+      {{{"landuse", "salt_pond"}}, {{"natural", "salt_pond"}}},
+      {{{"natural", "water", "river"}}, {{"waterway", "riverbank"}}},
+      {{{"natural", "water", "reservoir"}}, {{"landuse", "reservoir"}}},
+      // Legacy and canonical tagging together must not duplicate the type.
+      {{{"natural", "water", "lake"}}, {{"natural", "lake"}, {"water", "lake"}}},
+      {{{"natural", "water", "reservoir"}}, {{"landuse", "reservoir"}, {"natural", "water"}, {"water", "reservoir"}}},
+      // The injected natural=water must not overwrite another landcover type.
+      {{{"natural", "water", "reservoir"}, {"landuse", "forest"}}, {{"landuse", "reservoir"}, {"natural", "wood"}}},
+  };
+
+  for (auto const & [types, tags] : conversions)
+    TestTypes(tags, types);
+}
+
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_UndrawnTunnels)
+{
+  // A tunnel type without drawing rules, e.g. a water tunnel, makes the generator drop the feature.
+  // Equal arity types are kept together, so its siblings must exclude tunnels, otherwise a lake in
+  // a tunnel would keep the lake type and still be drawn. A bridge is never a tunnel.
+  auto const rules = generator::ParseMapCSS(GetPlatform().GetReader(MAPCSS_MAPPING_FILE));
+  std::set<generator::TypeStrings> undrawnBases;
+  for (auto const & [type, rule] : rules)
+    if (type.back() == "tunnel" && !feature::IsUsefulType(classif().GetTypeByPath(type)))
+      undrawnBases.emplace(type.begin(), type.end() - 1);
+  for (auto const & [type, rule] : rules)
+    if (type.back() != "tunnel" && type.back() != "bridge" &&
+        undrawnBases.contains(generator::TypeStrings(type.begin(), type.end() - 1)))
+      TEST(base::IsExist(rule.m_forbiddenKeys, "tunnel"), (type));
+
+  TestTypes({{"waterway", "stream"}, {"tunnel", "culvert"}, {"intermittent", "yes"}}, {});
+  TestTypes({{"natural", "water"}, {"water", "river"}, {"tunnel", "culvert"}}, {});
+  TestTypes({{"natural", "water"}, {"water", "river"}, {"tunnel", "no"}}, {{"natural", "water", "river"}});
+}
+
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_IntermittentWaterAreas)
+{
+  Type const intermittent = {"natural", "water", "intermittent"};
+  Type const basinIntermittent = {"landuse", "basin", "intermittent"};
+  char const * const waters[] = {"basin", "ditch", "drain",     "lake",  "lock",
+                                 "moat",  "pond",  "reservoir", "river", "wastewater"};
+
+  Tags const nonPermanent = {{"intermittent", "yes"}, {"seasonal", "yes"},       {"seasonal", "spring;summer"},
+                             {"basin", "detention"},  {"basin", "infiltration"}, {"ephemeral", "yes"}};
+  for (auto const & tag : nonPermanent)
+  {
+    TestTypes({{"natural", "water"}, tag}, {intermittent});
+    // A specific water type is kept along with the intermittent one.
+    for (auto const water : waters)
+      TestTypes({{"natural", "water"}, {"water", water}, tag}, {{"natural", "water", water}, intermittent});
+    TestTypes({{"landuse", "basin"}, tag}, {basinIntermittent});
+  }
+
+  // Legacy water tags are converted first.
+  TestTypes({{"landuse", "reservoir"}, {"intermittent", "yes"}}, {{"natural", "water", "reservoir"}, intermittent});
+  TestTypes({{"waterway", "riverbank"}, {"seasonal", "summer"}}, {{"natural", "water", "river"}, intermittent});
+  // Different type groups get their own intermittent types.
+  TestTypes({{"landuse", "basin"}, {"natural", "water"}, {"intermittent", "yes"}}, {basinIntermittent, intermittent});
+  // Water tunnels have no useful types and are excluded from generated features.
+  TestTypes({{"natural", "water"}, {"tunnel", "culvert"}, {"intermittent", "yes"}}, {});
+
+  Tags const permanent = {{"intermittent", "no"}, {"seasonal", "no"}, {"basin", "retention"}, {"ephemeral", "no"}};
+  for (auto const & tag : permanent)
+  {
+    TestTypes({{"natural", "water"}, tag}, {{"natural", "water"}});
+    for (auto const water : waters)
+      TestTypes({{"natural", "water"}, {"water", water}, tag}, {{"natural", "water", water}});
+    TestTypes({{"landuse", "basin"}, tag}, {{"landuse", "basin"}});
+  }
+
+  // seasonal=* is valid for non-water features too.
+  TestTypes({{"natural", "wetland"}, {"seasonal", "yes"}}, {{"natural", "wetland"}});
+  TestTypes({{"leisure", "ice_rink"}, {"seasonal", "winter"}}, {{"leisure", "ice_rink"}});
+}
+
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_IntermittentWaterways)
+{
+  Tags const nonPermanent = {{"intermittent", "yes"},
+                             {"intermittent", "ephemeral"},
+                             {"seasonal", "yes"},
+                             {"seasonal", "wet_season"},
+                             {"ephemeral", "yes"}};
+  Tags const permanent = {{"intermittent", "no"}, {"seasonal", "no"}, {"ephemeral", "no"}};
+  for (char const * base : {"canal", "ditch", "drain", "fish_pass", "river", "stream"})
+  {
+    for (auto const & tag : nonPermanent)
+      TestTypes({{"waterway", base}, tag}, {{"waterway", base, "intermittent"}});
+    for (auto const & tag : permanent)
+      TestTypes({{"waterway", base}, tag}, {{"waterway", base}});
+    TestTypes({{"waterway", base}, {"intermittent", "yes"}, {"ephemeral", "yes"}},
+              {{"waterway", base, "intermittent"}});
+  }
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Organic)
 {
   {
@@ -1933,7 +2126,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_ShopCarRepair)
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_RailwayRail)
 {
-  using Type = std::vector<std::string>;
   std::vector<std::pair<Type, Tags>> const railTypes = {
       {{"railway", "rail", "highspeed"}, {{"railway", "rail"}, {"highspeed", "positive_value"}}},
       {{"railway", "rail", "highspeed"}, {{"railway", "rail"}, {"usage", "main"}, {"highspeed", "positive_value"}}},
@@ -2095,6 +2287,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"aerialway", "chair_lift"},
       {"aerialway", "drag_lift"},
       {"aerialway", "gondola"},
+      {"aerialway", "goods"},
       {"aerialway", "mixed_lift"},
       {"aerialway", "station"},
       {"aeroway", "aerodrome"},
@@ -2168,6 +2361,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"amenity", "school"},
       {"amenity", "shelter"},
       {"amenity", "shower"},
+      {"amenity", "stage"},
       {"amenity", "taxi"},
       {"amenity", "telephone"},
       {"amenity", "theatre"},
@@ -2220,6 +2414,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"craft", "sawmill"},
       {"craft", "shoemaker"},
       {"craft", "tailor"},
+      {"craft", "window_construction"},
       {"craft", "winery"},
       {"cuisine", "african"},
       {"cuisine", "american"},
@@ -2394,11 +2589,11 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"landuse", "quarry"},
       {"landuse", "railway"},
       {"landuse", "recreation_ground"},
-      {"landuse", "reservoir"},
       {"landuse", "residential"},
       {"landuse", "salt_pond"},
       {"landuse", "village_green"},
       {"landuse", "vineyard"},
+      {"leisure", "bird_hide"},
       {"leisure", "common"},
       {"leisure", "dog_park"},
       {"leisure", "fitness_centre"},
@@ -2424,6 +2619,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"leisure", "water_park"},
       {"man_made", "breakwater"},
       {"man_made", "cairn"},
+      {"man_made", "ceremonial_gate"},
       {"man_made", "chimney"},
       {"man_made", "communications_tower"},
       {"man_made", "cross"},
@@ -2433,6 +2629,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"man_made", "lighthouse"},
       {"man_made", "petroleum_well"},
       {"man_made", "pier"},
+      {"man_made", "reservoir_covered"},
       {"man_made", "survey_point"},
       {"man_made", "silo"},
       {"man_made", "storage_tank"},
@@ -2441,8 +2638,10 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"man_made", "water_tap"},
       {"man_made", "water_tower"},
       {"man_made", "water_well"},
+      {"man_made", "water_works"},
       {"man_made", "windmill"},
       {"man_made", "works"},
+      {"natural", "arch"},
       {"natural", "bare_rock"},
       {"natural", "bay"},
       {"natural", "beach"},
@@ -2456,6 +2655,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"natural", "glacier"},
       {"natural", "grassland"},
       {"natural", "heath"},
+      {"natural", "hill"},
       {"natural", "hot_spring"},
       {"natural", "land"},
       {"natural", "peak"},
@@ -2612,18 +2812,31 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"sport", "australian_football"},
       {"sport", "baseball"},
       {"sport", "basketball"},
+      {"sport", "boules"},
       {"sport", "bowls"},
       {"sport", "cricket"},
       {"sport", "curling"},
+      {"sport", "cycling"},
       {"sport", "diving"},
       {"sport", "equestrian"},
+      {"sport", "four_square"},
       {"sport", "gymnastics"},
       {"sport", "handball"},
+      {"sport", "horse_racing"},
+      {"sport", "karting"},
+      {"sport", "motocross"},
+      {"sport", "motor"},
       {"sport", "multi"},
+      {"sport", "netball"},
+      {"sport", "pickleball"},
+      {"sport", "pilates"},
+      {"sport", "rugby_union"},
+      {"sport", "running"},
       {"sport", "scuba_diving"},
       {"sport", "shooting"},
       {"sport", "skiing"},
       {"sport", "soccer"},
+      {"sport", "softball"},
       {"sport", "swimming"},
       {"sport", "tennis"},
       {"tourism", "alpine_hut"},
@@ -2685,7 +2898,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_ComplexTypesSmoke)
 {
-  using Type = std::vector<std::string>;
   std::vector<std::pair<Type, Tags>> const complexTypes = {
       // Filtered out by MatchTypes filter because have no styles.
       // {{"communication", "line", "underground"}, {{"communication", "line"}, {"location", "underground"}}},
@@ -2979,7 +3191,10 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_ComplexTypesSmoke)
       {{"shop", "clothes", "underwear"}, {{"shop", "clothes"}, {"clothes", "underwear"}}},
       {{"shop", "clothes", "wedding"}, {{"shop", "clothes"}, {"clothes", "wedding"}}},
       {{"shop", "clothes", "women"}, {{"shop", "clothes"}, {"clothes", "women"}}},
+      {{"shop", "hairdresser", "barber"}, {{"shop", "hairdresser"}, {"hairdresser", "barber"}}},
       {{"shop"}, {{"shop", "any_value"}}},
+      {{"sport", "boules"}, {{"sport", "boules"}}},
+      {{"sport", "boules"}, {{"sport", "petanque"}}},
       {{"sport", "golf"}, {{"sport", "golf"}}},
       {{"sport", "golf"}, {{"sport", "miniature_golf"}}},
       {{"tourism", "artwork", "architecture"}, {{"tourism", "artwork"}, {"artwork_type", "architecture"}}},
@@ -2997,7 +3212,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_ComplexTypesSmoke)
       {{"tourism", "information", "office"}, {{"tourism", "information"}, {"information", "office"}}},
       //{{"waterway", "canal", "tunnel"}, {{"waterway", "canal"}, {"tunnel", "any_value"}}},
       //{{"waterway", "river", "tunnel"}, {{"waterway", "river"}, {"tunnel", "any_value"}}},
-      {{"waterway", "stream", "ephemeral"}, {{"waterway", "stream"}, {"intermittent", "ephemeral"}}},
       {{"waterway", "stream", "intermittent"}, {{"waterway", "stream"}, {"intermittent", "yes"}}},
   };
 
@@ -3011,7 +3225,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_ComplexTypesSmoke)
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_HighwayTypesConversion)
 {
-  using Type = std::vector<std::string>;
   std::vector<std::pair<Type, Tags>> const conversions = {
       {{"highway", "cycleway"}, {{"highway", "path"}, {"foot", "no"}, {"bicycle", "designated"}}},
 
@@ -3090,7 +3303,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_HighwayTypesConversion)
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_PathGrades)
 {
-  using Type = std::vector<std::string>;
   std::vector<std::pair<Type, Tags>> const conversions = {
       {{"highway", "path"},
        {{"highway", "path"}, {"sac_scale", "mountain_hiking"}, {"trail_visibility", "intermediate"}}},
@@ -3116,7 +3328,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_PathGrades)
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_MultipleComplexTypesSmoke)
 {
-  using Type = std::vector<std::string>;
   std::vector<std::pair<std::vector<Type>, Tags>> const complexTypes = {
       {{{"amenity", "parking"}, {"fee", "no"}}, {{"amenity", "parking"}, {"fee", "no"}}},
       {{{"amenity", "parking", "fee"}, {"fee", "yes"}}, {{"amenity", "parking"}, {"fee", "any_value"}}},

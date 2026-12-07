@@ -1,6 +1,7 @@
 #import "MWMFrameworkHelper.h"
 #import "ElevationProfileData+Core.h"
 #import "MWMMapSearchResult+Core.h"
+#import "PlacePageTrackSelectionData+Core.h"
 #import "Product+Core.h"
 #import "ProductsConfiguration+Core.h"
 #import "TrackInfo+Core.h"
@@ -41,6 +42,11 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   CGFloat const x1 = x0 + rect.size.width * scale;
   CGFloat const y1 = y0 + rect.size.height * scale;
   GetFramework().SetVisibleViewport(m2::RectD(x0, y0, x1, y1));
+}
+
++ (void)setMapFontScaleFactor:(double)scaleFactor
+{
+  GetFramework().SetFontScaleFactor(scaleFactor);
 }
 
 + (void)setTheme:(MWMTheme)theme
@@ -89,6 +95,11 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
 + (void)createFramework
 {
   UNUSED_VALUE(GetFramework());
+}
+
++ (BOOL)isFrameworkDestroyed
+{
+  return IsFrameworkDestroyed();
 }
 
 + (MWMMarkID)invalidBookmarkId
@@ -193,8 +204,49 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
 
 + (BOOL)canEditMapAtViewportCenter
 {
-  auto const & f = GetFramework();
-  return f.CanEditMapForPosition(f.GetViewportCenter());
+  return [self canEditMapAtMercatorPoint:[self mercatorViewportCenter]];
+}
+
++ (BOOL)canEditMapAtMercatorPoint:(CGPoint)point
+{
+  return GetFramework().CanEditMapForPosition(m2::PointD(point.x, point.y));
+}
+
++ (void)startChoosePositionModeWithEnableBounds:(BOOL)enableBounds
+                        initialMercatorPosition:(NSValue *)initialMercatorPosition
+                           shouldChangeViewport:(BOOL)shouldChangeViewport
+{
+  m2::PointD position;
+  m2::PointD const * optionalPosition = nullptr;
+  if (initialMercatorPosition)
+  {
+    CGPoint const point = initialMercatorPosition.CGPointValue;
+    position = {point.x, point.y};
+    optionalPosition = &position;
+  }
+
+  auto & framework = GetFramework();
+  framework.EnableChoosePositionMode(true /* enable */, enableBounds, optionalPosition, shouldChangeViewport);
+  framework.BlockTapEvents(true);
+}
+
++ (void)stopChoosePositionMode
+{
+  auto & framework = GetFramework();
+  framework.EnableChoosePositionMode(false /* enable */, false /* enableBounds */, nullptr /* optionalPosition */);
+  framework.BlockTapEvents(false);
+}
+
++ (CGPoint)mercatorViewportCenter
+{
+  auto const center = GetFramework().GetViewportCenter();
+  return CGPointMake(center.x, center.y);
+}
+
++ (NSString *)addressAtMercatorPoint:(CGPoint)point
+{
+  auto const address = GetFramework().GetAddressAtPoint(m2::PointD(point.x, point.y)).FormatAddress();
+  return address.empty() ? nil : @(address.c_str());
 }
 
 + (void)showOnMap:(MWMMarkGroupID)categoryId
@@ -212,6 +264,11 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   GetFramework().ShowTrack(trackId);
 }
 
++ (void)selectTrackCandidate:(PlacePageTrackSelectionData *)trackSelection
+{
+  GetFramework().SelectTrackCandidate(trackSelection.trackId, trackSelection.relationId);
+}
+
 + (void)updatePlacePageData
 {
   GetFramework().UpdatePlacePageInfoForCurrentSelection();
@@ -220,6 +277,10 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
 + (void)updateAfterDeleteBookmark
 {
   auto & frm = GetFramework();
+  // A batch deletion may already have closed the Place Page.
+  if (!frm.HasPlacePageInfo())
+    return;
+
   auto buildInfo = frm.GetCurrentPlacePageInfo().GetBuildInfo();
   buildInfo.m_match = place_page::BuildInfo::Match::FeatureOnly;
   buildInfo.m_userMarkId = kml::kInvalidMarkId;
@@ -248,19 +309,20 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   }
   GetFramework().SetTrackRecordingUpdateHandler([trackRecordingDidUpdate](TrackStatistics const & statistics)
   {
-    TrackInfo * info = [[TrackInfo alloc] initWithTrackStatistics:statistics];
+    TrackInfo * info = [[TrackInfo alloc] initWithTrackStatistics:statistics
+                                                 hasElevationInfo:statistics.HasGpsElevationProfile()];
     trackRecordingDidUpdate(info);
   });
 }
 
-+ (void)stopTrackRecording
++ (void)discardTrackRecording
 {
-  GetFramework().StopTrackRecording();
+  GetFramework().DiscardTrackRecording();
 }
 
-+ (void)saveTrackRecordingWithName:(nonnull NSString *)name
++ (BOOL)saveTrackRecordingWithName:(nonnull NSString *)name
 {
-  GetFramework().SaveTrackRecordingWithName(name.UTF8String);
+  return GetFramework().SaveTrackRecordingWithName(name.UTF8String);
 }
 
 + (BOOL)isTrackRecordingEnabled
@@ -268,14 +330,10 @@ static Framework::ProductsPopupCloseReason ConvertProductPopupCloseReasonToCore(
   return GetFramework().IsTrackRecordingEnabled();
 }
 
-+ (BOOL)isTrackRecordingEmpty
++ (ElevationProfileData * _Nullable)trackRecordingElevationInfo
 {
-  return GetFramework().IsTrackRecordingEmpty();
-}
-
-+ (ElevationProfileData * _Nonnull)trackRecordingElevationInfo
-{
-  return [[ElevationProfileData alloc] initWithElevationInfo:GetFramework().GetTrackRecordingElevationInfo()];
+  auto const & elevationInfo = GetFramework().GetTrackRecordingElevationInfo();
+  return elevationInfo.IsEmpty() ? nil : [[ElevationProfileData alloc] initWithElevationInfo:elevationInfo];
 }
 
 // MARK: - ProductsManager

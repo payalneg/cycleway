@@ -9,14 +9,16 @@
     <string name="type.aerialway.cable_car">Pendelbahn</string>
     <string name="type.aerialway.chair_lift">Sessellift</string>
     <string name="type.aerialway.drag_lift">Schlepplift</string>
+    <!-- A cable car for conveying goods, passengers are usually not allowed -->
+    <string name="type.aerialway.goods">Materialseilbahn</string>
     <string name="type.aerialway.gondola">Gondelbahn</string>
     <string name="type.aerialway.mixed_lift">Kombibahn</string>
-    <string name="type.aerialway.station">Liftstation</string>
-    <string name="type.aeroway">Luftverkehr</string>
+    <string name="type.aerialway.station">Seilbahnstation</string>
+    <string name="type.aeroway">Luftverkehrsinfrastruktur</string>
     <string name="type.aeroway.aerodrome">Flugplatz</string>
-    <string name="type.aeroway.aerodrome.international">Flughafen</string>
+    <string name="type.aeroway.aerodrome.international">Internationaler Flughafen</string>
     <string name="type.aeroway.apron">Vorfeld</string>
-    <string name="type.aeroway.gate">Tor</string>
+    <string name="type.aeroway.gate">Flugsteig</string>
     <string name="type.aeroway.helipad">Hubschrauberlandeplatz</string>
     <string name="type.aeroway.runway">Start-/Landebahn</string>
     <string name="type.aeroway.taxiway">Rollweg</string>
@@ -72,7 +74,7 @@
     <string name="type.amenity.fast_food">Fast-Food</string>
     <string name="type.amenity.ferry_terminal">Fähranleger</string>
     <string name="type.amenity.fire_station">Feuerwehr</string>
-    <string name="type.amenity.food_court">Food Court</string>
+    <string name="type.amenity.food_court">Food-Court</string>
     <string name="type.amenity.fountain">Springbrunnen</string>
     <string name="type.amenity.fuel">Tankstelle</string>
     <!-- In most (European) countries, сemeteries are usually independent of places of worship (e.g. military cemeteries), while grave yards are usually the yard of a place of worship. -->
@@ -86,7 +88,7 @@
     <string name="type.amenity.kindergarten">Kindergarten</string>
     <string name="type.amenity.library">Bibliothek</string>
     <string name="type.amenity.loading_dock">Laderampe</string>
-    <string name="type.amenity.luggage_locker">Gepäckaufbewahrung</string>
+    <string name="type.amenity.luggage_locker">Gepäckschließfach</string>
     <string name="type.amenity.marketplace">Marktplatz</string>
     <string name="type.amenity.motorcycle_parking">Motorrad-Parkplatz</string>
     <string name="type.amenity.nightclub">Nachtclub</string>
@@ -105,9 +107,9 @@
     <string name="type.amenity.parking.street_side">Parkbucht</string>
     <string name="type.amenity.parking.street_side.fee">Parkbucht</string>
     <string name="type.amenity.parking.street_side.private">Private Parkbucht</string>
-    <string name="type.amenity.parking.lane">Fahrspur parken</string>
-    <string name="type.amenity.parking.lane.fee">Fahrspur parken</string>
-    <string name="type.amenity.parking.lane.private">Privatspur parken</string>
+    <string name="type.amenity.parking.lane">Fahrspurparkplatz</string>
+    <string name="type.amenity.parking.lane.fee">Fahrspurparkplatz</string>
+    <string name="type.amenity.parking.lane.private">Privater Fahrspurparkplatz</string>
     <string name="type.amenity.parking_entrance">Parkplatzeinfahrt</string>
     <string name="type.amenity.parking_entrance.private">Private Parkplatzeinfahrt</string>
     <string name="type.amenity.parking_entrance.permissive">Parkplatzeinfahrt</string>
@@ -131,7 +133,7 @@
     <string name="type.amenity.police">Polizeistation</string>
     <string name="type.amenity.post_box">Briefkasten</string>
     <string name="type.amenity.post_office">Postfiliale</string>
-    <string name="type.post_office.post_partner">Post Partner</string>
+    <string name="type.post_office.post_partner">Postdienstleister</string>
     <string name="type.amenity.prison">Gefängnis</string>
     <string name="type.amenity.pub">Kneipe</string>
     <string name="type.amenity.public_bookcase">Bücherschrank</string>
@@ -163,7 +165,7 @@
     <!-- Compared to wilderness_hut its smaller and simpler, without a fireplace. -->
     <string name="type.amenity.shelter.basic_hut">Biwakschachtel</string>
     <!-- A traditional 3-walled shelter (one side open), suitable for overnight camping. -->
-    <string name="type.amenity.shelter.lean_to">Lean-to Wetterschutz</string>
+    <string name="type.amenity.shelter.lean_to">Offene Schutzhütte</string>
     <string name="type.amenity.public_bath">Öffentliches Bad</string>
     <string name="type.amenity.shower">Dusche</string>
     <string name="type.amenity.stripclub">Stripclub</string>
@@ -202,6 +204,7 @@
     <string name="type.barrier.city_wall">Stadtmauer</string>
     <string name="type.barrier.cycle_barrier">Umlaufschranke</string>
     <string name="type.waterway.ditch">Entwässerungsgraben</string>
+    <string name="type.waterway.ditch.intermittent">Entwässerungsgraben (zeitweise)</string>
     <string name="type.natural.water.moat">Graben</string>
     <string name="type.natural.water.wastewater">Abwasser</string>
     <string name="type.barrier.entrance">Durchgang</string>
@@ -209,7 +212,7 @@
     <string name="type.barrier.guard_rail">Schutzgeländer</string>
     <string name="type.barrier.gate">Tor</string>
     <string name="type.barrier.hedge">Hecke</string>
-    <string name="type.barrier.kissing_gate">Kissing Gate</string>
+    <string name="type.barrier.kissing_gate">Kissing-Gate</string>
     <string name="type.barrier.lift_gate">Schranke</string>
     <string name="type.barrier.retaining_wall">Stützmauer</string>
     <string name="type.barrier.stile">Zaunübertritt</string>
@@ -220,13 +223,13 @@
     <string name="type.boundary">Grenze</string>
     <string name="type.boundary.administrative">Verwaltungsgrenze</string>
     <!-- Borders between countries. -->
-    <string name="type.boundary.administrative.2">Landesgrenze</string>
+    <string name="type.boundary.administrative.2">Staatsgrenze</string>
     <!-- Country's primary subdivision borders, e.g. between regions, provinces, states.. -->
     <string name="type.boundary.administrative.3">Regionale Grenze</string>
     <!-- Country's primary subdivision borders, e.g. between regions, provinces, states.. -->
     <string name="type.boundary.administrative.4">Regionale Grenze</string>
     <string name="type.boundary.national_park">Nationalpark</string>
-    <string name="type.boundary.aboriginal_lands">Indigene länder</string>
+    <string name="type.boundary.aboriginal_lands">Indigene Länder</string>
     <string name="type.boundary.protected_area">Geschützter Bereich</string>
     <string name="type.boundary.protected_area.1">Geschützter Bereich</string>
     <string name="type.boundary.protected_area.2">Geschützter Bereich</string>
@@ -249,7 +252,7 @@
     <string name="type.craft.blacksmith">Schmied</string>
     <string name="type.craft.brewery">Brauerei</string>
     <string name="type.craft.caterer">Partyservice</string>
-    <string name="type.craft.carpenter">Zimmermann</string>
+    <string name="type.craft.carpenter">Zimmerei</string>
     <string name="type.craft.confectionery">Süßwarenladen</string>
     <string name="type.craft.electrician">Elektriker</string>
     <string name="type.craft.electronics_repair">Elektrogerätereparatur</string>
@@ -277,12 +280,12 @@
     <string name="type.cuisine.austrian">Österreichisch</string>
     <string name="type.cuisine.bagel">Bagel</string>
     <string name="type.cuisine.balkan">Balkanisch</string>
-    <string name="type.cuisine.barbecue">Grill</string>
+    <string name="type.cuisine.barbecue">Barbecue-Grill</string>
     <string name="type.cuisine.bavarian">Bayerisch</string>
     <string name="type.cuisine.beef_bowl">Gyūdon</string>
     <string name="type.cuisine.brazilian">Brasilianisch</string>
     <string name="type.cuisine.breakfast">Frühstück</string>
-    <string name="type.cuisine.bubble_tea">Bubble Tea</string>
+    <string name="type.cuisine.bubble_tea">Bubble-Tea</string>
     <string name="type.cuisine.burger">Burger</string>
     <string name="type.cuisine.buschenschank">Buschenschank</string>
     <string name="type.cuisine.cake">Kuchen</string>
@@ -300,7 +303,7 @@
     <string name="type.cuisine.filipino">Philippinisch</string>
     <string name="type.cuisine.fine_dining">Gehoben</string>
     <string name="type.cuisine.fish">Fisch</string>
-    <string name="type.cuisine.fish_and_chips">Fisch und Chips</string>
+    <string name="type.cuisine.fish_and_chips">Fish and Chips</string>
     <string name="type.cuisine.french">Französisch</string>
     <string name="type.cuisine.friture">Pommes</string>
     <string name="type.cuisine.georgian">Georgisch</string>
@@ -371,11 +374,11 @@
     <!-- This is for main/primary entrances, for secondary entrances see type.entrance -->
     <string name="type.entrance.main">Haupteingang</string>
     <string name="type.entrance.exit">Ausgang</string>
-    <string name="type.fee.yes">$</string>
+    <string name="type.fee.yes">€</string>
     <string name="type.fee.no">Kostenlos</string>
     <string name="type.healthcare.laboratory">Medizinisches Labor</string>
     <string name="type.healthcare.physiotherapist">Physiotherapie</string>
-    <string name="type.healthcare.alternative">Alternative Medizin</string>
+    <string name="type.healthcare.alternative">Alternativmedizin</string>
     <string name="type.healthcare.audiologist">Audiologie</string>
     <string name="type.healthcare.blood_donation">Blutspendezentrum</string>
     <string name="type.healthcare.optometrist">Optometrie</string>
@@ -387,49 +390,49 @@
     <!-- SECTION: Types: Roads -->
     <string name="type.highway">Straße</string>
     <string name="type.highway.bridleway">Reitweg</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.bridleway.bridge">Brücke</string>
     <string name="type.highway.bridleway.permissive">Reitweg</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.bridleway.tunnel">Tunnel</string>
     <string name="type.highway.busway">Eigene Busstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.busway.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.busway.tunnel">Tunnel</string>
     <string name="type.highway.bus_stop">Bushaltestelle</string>
     <string name="type.highway.construction">Straße im Bau</string>
     <string name="type.highway.cycleway">Radweg</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.cycleway.bridge">Brücke</string>
     <string name="type.highway.cycleway.permissive">Radweg</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.cycleway.tunnel">Tunnel</string>
     <string name="type.highway.elevator">Aufzug</string>
     <string name="type.highway.footway">Fußweg</string>
     <string name="type.highway.footway.sidewalk">Bürgersteig</string>
     <string name="type.highway.footway.crossing">Fußgängerübergang</string>
     <string name="type.highway.footway.area">Fußweg</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.footway.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.footway.tunnel">Fußgängertunnel</string>
     <string name="type.highway.ford">Furt</string>
     <string name="type.highway.living_street">Spielstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.living_street.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.living_street.tunnel">Spielstraßentunnel</string>
     <string name="type.highway.motorway">Autobahn</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.motorway.bridge">Autobahnbrücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.motorway.tunnel">Autobahntunnel</string>
     <string name="type.highway.motorway_junction">Autobahnausfahrt</string>
     <string name="type.highway.motorway_link">Autobahnauffahrt</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.motorway_link.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.motorway_link.tunnel">Tunnel</string>
     <string name="type.highway.path">Pfad</string>
     <!-- Hiking trail tagged as sac_scale=demanding_mountain_hiking (3 of 6) or trail_visibility=bad. -->
@@ -438,103 +441,104 @@
     <string name="type.highway.path.expert">Alpinwanderweg oder wegloser Pfad</string>
     <string name="type.highway.path.bicycle">Rad- und Fußweg</string>
     <string name="type.highway.footway.bicycle">Rad- und Fußweg</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.path.bridge">Brücke</string>
     <string name="type.highway.path.horse">Reitweg</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.path.tunnel">Tunnel</string>
     <string name="type.highway.pedestrian">Fußgängerzone</string>
     <string name="type.highway.pedestrian.area">Fußgängerzone</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.pedestrian.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.pedestrian.tunnel">Fußgängertunnel</string>
-    <string name="type.highway.platform">Plattform</string>
+    <!-- Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. -->
+    <string name="type.highway.platform">Wartebereich</string>
     <string name="type.highway.primary">Hauptstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.primary.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.primary.tunnel">Hauptstraßentunnel</string>
     <string name="type.highway.primary_link">Hauptstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.primary_link.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.primary_link.tunnel">Tunnel</string>
     <string name="type.highway.raceway">Rennbahn</string>
     <string name="type.highway.residential">Wohnstraße</string>
     <string name="type.highway.residential.area">Wohnstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.residential.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.residential.tunnel">Wohnstraßentunnel</string>
     <string name="type.highway.rest_area">Rastplatz</string>
     <string name="type.highway.road">Straße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.road.bridge">Brücke</string>
     <!-- A bridge structure outline. -->
     <string name="type.man_made.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.road.tunnel">Tunnel</string>
     <string name="type.highway.secondary">Straße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.secondary.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.secondary.tunnel">Straßentunnel</string>
     <string name="type.highway.secondary_link">Straße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.secondary_link.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.secondary_link.tunnel">Straßentunnel</string>
     <string name="type.highway.service">Zufahrtsweg</string>
     <string name="type.highway.service.area">Zufahrtsweg</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.service.bridge">Brücke</string>
     <string name="type.highway.service.driveway">Grundstückszufahrt</string>
     <string name="type.highway.service.parking_aisle">Zufahrtsweg</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.service.tunnel">Straßentunnel</string>
     <string name="type.highway.services">Raststätte</string>
     <string name="type.highway.speed_camera">Blitzer</string>
     <string name="type.highway.steps">Treppe</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.steps.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.steps.tunnel">Tunnel</string>
     <string name="type.highway.ladder">Leiter</string>
     <string name="type.highway.tertiary">Straße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.tertiary.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.tertiary.tunnel">Straßentunnel</string>
     <string name="type.highway.tertiary_link">Straße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.tertiary_link.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.tertiary_link.tunnel">Straßentunnel</string>
     <string name="type.highway.track">Forst-/Feldweg</string>
     <string name="type.highway.track.area">Forst-/Feldweg</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.track.bridge">Brücke</string>
     <string name="type.highway.track.grade1">Forst-/Feldweg</string>
     <string name="type.highway.track.no.access">Forst-/Feldweg</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.track.tunnel">Straßentunnel</string>
     <string name="type.highway.traffic_signals">Ampel</string>
     <string name="type.highway.trunk">Schnellstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.trunk.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.trunk.tunnel">Schnellstraßentunnel</string>
     <string name="type.highway.trunk_link">Schnellstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.trunk_link.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.trunk_link.tunnel">Straßentunnel</string>
     <string name="type.highway.unclassified">Nebenstraße</string>
     <string name="type.highway.unclassified.area">Nebenstraße</string>
-    <!-- These translations are used for all type.highway.*.bridge. -->
+    <!-- Default translation for type.highway.*.bridge aliases; individual types can override it. -->
     <string name="type.highway.unclassified.bridge">Brücke</string>
-    <!-- These translations are used for all type.highway.*.tunnel. -->
+    <!-- Default translation for type.highway.*.tunnel aliases; individual types can override it. -->
     <string name="type.highway.unclassified.tunnel">Tunnel</string>
     <string name="type.area_highway.cycleway">Radweg</string>
     <string name="type.area_highway.footway">Fußweg</string>
@@ -572,6 +576,7 @@
     <string name="type.historic.castle.shiro">Japanische Burg</string>
     <string name="type.historic.castle.stately">Schloss</string>
     <string name="type.historic.city_gate">Stadttor</string>
+    <string name="type.man_made.ceremonial_gate">Zeremonielles Tor</string>
     <string name="type.historic.citywalls">Stadtmauer</string>
     <string name="type.historic.fort">Fort</string>
     <string name="type.historic.gallows">Galgen</string>
@@ -605,6 +610,7 @@
     <string name="type.landuse">Landnutzung</string>
     <string name="type.landuse.allotments">Kleingarten</string>
     <string name="type.landuse.basin">Wasserbecken</string>
+    <string name="type.landuse.basin.intermittent">Wasserbecken (zeitweise)</string>
     <string name="type.landuse.brownfield">Brachfläche</string>
     <!-- In most (European) countries, сemeteries are usually independent of places of worship (e.g. military cemeteries), while grave yards are usually the yard of a place of worship. -->
     <string name="type.landuse.cemetery">Friedhof</string>
@@ -635,7 +641,6 @@
     <string name="type.landuse.quarry">Steinbruch</string>
     <string name="type.landuse.railway">Eisenbahnanlagen</string>
     <string name="type.landuse.recreation_ground">Erholungsgebiet</string>
-    <string name="type.landuse.reservoir">Wasserfläche</string>
     <string name="type.landuse.residential">Wohngebiet</string>
     <string name="type.landuse.retail">Einzelhandelsgebiet</string>
     <string name="type.landuse.salt_pond">Saline</string>
@@ -644,8 +649,8 @@
     <string name="type.landuse.plant_nursery">Gärtnerei</string>
     <string name="type.leisure">Freizeit</string>
     <string name="type.leisure.common">öffentliche Grünfläche</string>
-    <string name="type.leisure.dog_park">Hundeauslauffläche</string>
-    <string name="type.leisure.escape_game">Escape Room</string>
+    <string name="type.leisure.dog_park">Hundepark</string>
+    <string name="type.leisure.escape_game">Escape-Room</string>
     <string name="type.leisure.fitness_centre">Fitnessstudio</string>
     <string name="type.leisure.fitness_station">Fitnessstation</string>
     <string name="type.leisure.dance">Tanzsaal</string>
@@ -653,11 +658,12 @@
     <string name="type.leisure.garden.residential">Garten</string>
     <string name="type.leisure.golf_course">Golfplatz</string>
     <string name="type.leisure.miniature_golf">Minigolf</string>
-    <string name="type.leisure.hackerspace">Hackerraum</string>
+    <string name="type.leisure.hackerspace">Hackerspace</string>
     <string name="type.leisure.ice_rink">Eislaufplatz</string>
     <string name="type.leisure.marina">Jachthafen</string>
     <string name="type.leisure.nature_reserve">Naturschutzgebiet</string>
-    <string name="type.leisure.outdoor_seating">Außengastronomie</string>
+    <string name="type.leisure.bird_hide">Vogelbeobachtungsstand</string>
+    <string name="type.leisure.outdoor_seating">Außensitzplätze</string>
     <string name="type.leisure.firepit">Feuerstelle</string>
     <string name="type.leisure.park">Park</string>
     <string name="type.leisure.park.no.access">Park</string>
@@ -671,15 +677,15 @@
     <string name="type.leisure.slipway">Bootsrampe</string>
     <string name="type.leisure.sports_centre">Sportzentrum</string>
     <string name="type.sport.climbing">Kletterhalle</string>
-    <string name="type.sport.yoga">Yoga Studio</string>
+    <string name="type.sport.yoga">Yoga-Studio</string>
     <string name="type.leisure.stadium">Stadion</string>
     <string name="type.leisure.swimming_pool">Schwimmbecken</string>
     <string name="type.leisure.swimming_pool.private">Schwimmbecken</string>
     <string name="type.leisure.track">Laufbahn</string>
     <string name="type.leisure.track.area">Laufbahn</string>
-    <string name="type.leisure.water_park">Aquapark</string>
-    <string name="type.leisure.beach_resort">Beach Resort</string>
-    <string name="type.man_made">künstliche Anlage</string>
+    <string name="type.leisure.water_park">Wasserpark</string>
+    <string name="type.leisure.beach_resort">Strand-Resort</string>
+    <string name="type.man_made">Künstliche Anlage</string>
     <string name="type.man_made.breakwater">Wellenbrecher</string>
     <string name="type.man_made.cairn">Steinmännchen</string>
     <string name="type.man_made.chimney">Fabrikschornstein</string>
@@ -689,8 +695,10 @@
     <string name="type.man_made.lighthouse">Leuchtturm</string>
     <string name="type.man_made.mast">Mast</string>
     <string name="type.man_made.pier">Anlegestelle</string>
-    <string name="type.man_made.pipeline">Pipeline</string>
+    <string name="type.man_made.pipeline">Rohrleitung</string>
     <string name="type.man_made.pipeline.overground">Oberirdische Rohrleitung</string>
+    <!-- A covered water storage reservoir, usually for drinking water -->
+    <string name="type.man_made.reservoir_covered">Wasserbehälter</string>
     <string name="type.man_made.silo">Silo</string>
     <string name="type.man_made.storage_tank">Speichertank</string>
     <string name="type.man_made.surveillance">Überwachungskamera</string>
@@ -709,6 +717,8 @@
     <string name="type.man_made.water_tower">Wasserturm</string>
     <string name="type.man_made.water_well">Brunnen</string>
     <string name="type.man_made.water_well.drinking_water_no">Brunnen</string>
+    <!-- A facility that treats and supplies drinking water -->
+    <string name="type.man_made.water_works">Wasserwerk</string>
     <string name="type.man_made.windmill">Windmühle</string>
     <string name="type.man_made.works">Fabrik</string>
     <string name="type.military">Militärisches Objekt</string>
@@ -740,13 +750,16 @@
     <string name="type.natural.water.lake">See</string>
     <string name="type.natural.water.lock">Schleusenkammer</string>
     <string name="type.natural.water.pond">Teich</string>
-    <string name="type.natural.water.reservoir">Reservoir</string>
+    <string name="type.natural.water.reservoir">Stausee</string>
     <string name="type.natural.water.basin">Wasserbecken</string>
     <string name="type.natural.water.river">Fluss</string>
+    <string name="type.natural.water.intermittent">Wasserfläche (zeitweise)</string>
     <string name="type.natural.land">Land</string>
     <string name="type.natural.meadow">Wiese</string>
     <string name="type.natural.orchard">Obstplantage</string>
     <string name="type.natural.peak">Gipfel</string>
+    <string name="type.natural.hill">Hügel</string>
+    <string name="type.natural.arch">Felsenbogen</string>
     <string name="type.natural.saddle">Bergsattel</string>
     <string name="type.natural.rock">Fels</string>
     <string name="type.natural.scrub">Dickicht</string>
@@ -764,7 +777,7 @@
     <string name="type.noexit">Sackgasse</string>
     <string name="type.office">Büro</string>
     <string name="type.office.architect">Architekturbüro</string>
-    <string name="type.office.company">Firmenbüro</string>
+    <string name="type.office.company">Unternehmensbüro</string>
     <string name="type.office.educational_institution">Bildungseinrichtung</string>
     <string name="type.office.estate_agent">Immobilienmakler</string>
     <string name="type.office.government">Behörde</string>
@@ -812,7 +825,7 @@
     <string name="type.power">Energie</string>
     <string name="type.power.generator">Generator</string>
     <string name="type.power.generator.solar">Solargenerator</string>
-    <string name="type.power.generator.wind">Windgenerator</string>
+    <string name="type.power.generator.wind">Windkraftanlage</string>
     <string name="type.power.generator.gas">Gasturbinenkraftwerk</string>
     <string name="type.power.generator.hydro">Wasserkraftwerk</string>
     <string name="type.power.line">Hochspannungs-Freileitung</string>
@@ -838,7 +851,8 @@
     <string name="type.psurface.unpaved_bad">psurface-unpaved_bad</string>
     <string name="type.psurface.unpaved_good">psurface-unpaved_good</string>
     <string name="type.public_transport">Öffentlicher Verkehr</string>
-    <string name="type.public_transport.platform">Plattform</string>
+    <!-- Short label for a place where passengers wait for, board or leave public transport (bus, tram, train, metro, ferry, taxi, aerialway). Also used for highway=platform; keep the label generic. A raised platform may be absent. Do not translate as a software platform or a theatre stage. -->
+    <string name="type.public_transport.platform">Wartebereich</string>
     <string name="type.railway">Eisenbahn</string>
     <string name="type.railway.abandoned">Ehemalige Eisenbahnstrecke</string>
     <string name="type.railway.abandoned.bridge">Ehemalige Eisenbahnbrücke</string>
@@ -867,8 +881,8 @@
     <string name="type.railway.preserved.bridge">Museumsbahnbrücke</string>
     <string name="type.railway.preserved.tunnel">Museumsbahntunnel</string>
     <string name="type.railway.rail">Eisenbahn</string>
-    <string name="type.railway.rail.highspeed">Hochgeschwindigkeits-eisenbahn</string>
-    <string name="type.railway.rail.tourism">Touristische eisenbahn</string>
+    <string name="type.railway.rail.highspeed">Hochgeschwindigkeits-Eisenbahn</string>
+    <string name="type.railway.rail.tourism">Touristische Eisenbahn</string>
     <string name="type.railway.rail.main">Eisenbahn</string>
     <!-- Includes ordinary railway=rail w/o more specific usage= and service= tags. -->
     <string name="type.railway.rail.branch">Sekundärbahn</string>
@@ -1195,6 +1209,8 @@
     <string name="type.shop.greengrocer">Gemüseladen</string>
     <string name="type.shop.grocery">Lebensmittelkonserven</string>
     <string name="type.shop.hairdresser">Friseur</string>
+    <!-- Traditional men's haircuts and beard trimming -->
+    <string name="type.shop.hairdresser.barber">Barbier</string>
     <string name="type.shop.hardware">Eisenwarengeschäft</string>
     <string name="type.shop.health_food">Reformhaus</string>
     <string name="type.shop.hearing_aids">Hörgeräteladen</string>
@@ -1250,12 +1266,12 @@
     <!-- maybe change to Art Gallery for en-US when supported -->
     <string name="type.shop.art">Kunstgeschäft</string>
     <string name="type.shop.baby_goods">Babybedarf</string>
-    <string name="type.shop.bag">Taschen Shop</string>
+    <string name="type.shop.bag">Taschenladen</string>
     <string name="type.shop.bed">Bettengeschäft</string>
     <string name="type.shop.boutique">Boutique</string>
     <string name="type.shop.charity">Wohltätigkeitsladen</string>
     <string name="type.shop.cheese">Käseladen</string>
-    <string name="type.shop.craft">Kunst und Handwerk</string>
+    <string name="type.shop.craft">Kunst- und Handwerksbedarf</string>
     <string name="type.shop.dairy">Milchprodukte</string>
     <string name="type.shop.electrical">Elektrogeschäft</string>
     <string name="type.shop.fishing">Angelgeschäft</string>
@@ -1306,6 +1322,19 @@
     <string name="type.sport.field_hockey">Feldhockey</string>
     <string name="type.sport.badminton">Badminton</string>
     <string name="type.sport.pelota">Pelota Vasca</string>
+    <string name="type.sport.boules">Boule</string>
+    <string name="type.sport.cycling">Radsport</string>
+    <string name="type.sport.four_square">Vier-Felder-Ball</string>
+    <string name="type.sport.horse_racing">Pferderennen</string>
+    <string name="type.sport.karting">Kartsport</string>
+    <string name="type.sport.motocross">Motocross</string>
+    <string name="type.sport.motor">Motorsport</string>
+    <string name="type.sport.netball">Netball</string>
+    <string name="type.sport.pickleball">Pickleball</string>
+    <string name="type.sport.rugby_union">Rugby Union</string>
+    <string name="type.sport.running">Laufen</string>
+    <string name="type.sport.softball">Softball</string>
+    <string name="type.sport.pilates">Pilates</string>
     <string name="type.tourism">Tourismus</string>
     <string name="type.tourism.aquarium">Aquarium</string>
     <!-- Typically serviced, staff is present and food is available (compared to wilderness_hut). -->
@@ -1340,7 +1369,7 @@
     <string name="type.tourism.information.board">Informationstafel</string>
     <string name="type.tourism.information.guidepost">Wegweiser</string>
     <string name="type.tourism.information.map">Touristenkarte</string>
-    <string name="type.tourism.information.office">Fremdenverkehrsamt</string>
+    <string name="type.tourism.information.office">Tourismusbüro</string>
     <string name="type.tourism.information.visitor_centre">Besucherzentrum</string>
     <string name="type.amenity.ranger_station">Rangerstation</string>
     <string name="type.tourism.motel">Motel</string>
@@ -1354,27 +1383,30 @@
     <string name="type.tourism.zoo">Zoo</string>
     <string name="type.tourism.zoo.petting">Streichelzoo</string>
     <string name="type.traffic_calming">Verkehrsberuhigung</string>
-    <string name="type.traffic_calming.bump">kurze Bodenwelle</string>
-    <string name="type.traffic_calming.hump">lange Bodenwelle</string>
+    <string name="type.traffic_calming.bump">Kurze Bodenwelle</string>
+    <string name="type.traffic_calming.hump">Lange Bodenwelle</string>
     <string name="type.waterway">Wasserweg</string>
-    <string name="type.waterway.access_point">Wasserstraße Zugangspunkt</string>
+    <string name="type.waterway.access_point">Wasserstraßenzugangspunkt</string>
     <string name="type.waterway.canal">Kanal</string>
+    <string name="type.waterway.canal.intermittent">Kanal (zeitweise)</string>
     <string name="type.waterway.canal.tunnel">Kanal</string>
     <string name="type.waterway.fish_pass">Fischtreppe</string>
+    <string name="type.waterway.fish_pass.intermittent">Fischtreppe (zeitweise)</string>
     <string name="type.waterway.dam">Staudamm</string>
     <string name="type.barrier.ditch">Graben</string>
     <string name="type.natural.water.ditch">Entwässerungsgraben</string>
     <string name="type.waterway.ditch.tunnel">Durchlass</string>
     <string name="type.waterway.dock">Dock</string>
     <string name="type.waterway.drain">Abfluss</string>
+    <string name="type.waterway.drain.intermittent">Abfluss (zeitweise)</string>
     <string name="type.natural.water.drain">Abfluss</string>
     <string name="type.waterway.drain.tunnel">Durchlass</string>
     <string name="type.waterway.lock_gate">Schleusentor</string>
     <string name="type.waterway.river">Fluss</string>
+    <string name="type.waterway.river.intermittent">Fluss (zeitweise)</string>
     <string name="type.waterway.river.tunnel">Fluss</string>
     <string name="type.waterway.stream">Bach</string>
-    <string name="type.waterway.stream.ephemeral">Bach</string>
-    <string name="type.waterway.stream.intermittent">Bach</string>
+    <string name="type.waterway.stream.intermittent">Bach (zeitweise)</string>
     <string name="type.waterway.stream.tunnel">Bach</string>
     <string name="type.waterway.waterfall">Wasserfall</string>
     <string name="type.waterway.weir">Wehr</string>
@@ -1406,7 +1438,7 @@
     <string name="type.piste_type.snow_park">Schneepark</string>
     <string name="type.piste_type.hike">Schneewanderweg</string>
     <string name="type.piste_type.connection">Pistenanschluss</string>
-    <string name="type.piste_type.skitour">Skitour Pfad</string>
+    <string name="type.piste_type.skitour">Skitour-Pfad</string>
     <string name="type.amenity.events_venue">Veranstaltungszentrum</string>
     <string name="type.shop.auction">Auktion</string>
     <string name="type.shop.collector">Sammlerartikel</string>
@@ -1416,6 +1448,7 @@
     <string name="type.self_service.no">Keine Selbstbedienung</string>
     <!-- https://wiki.openstreetmap.org/wiki/Key:social_facility -->
     <string name="type.amenity.social_facility">Soziale Einrichtung</string>
+    <string name="type.amenity.stage">Bühne</string>
     <!-- https://wiki.openstreetmap.org/wiki/Tag:emergency=emergency_ward_entrance -->
     <string name="type.emergency.emergency_ward_entrance">Eingang der Notfallstation</string>
     <!-- https://wiki.openstreetmap.org/wiki/Tag:amenity=dojo -->
@@ -1433,18 +1466,20 @@
     <string name="type.barrier.jersey_barrier">Block</string>
     <string name="type.barrier.debris">Trümmer</string>
     <string name="type.barrier.log">Stammbarriere</string>
-    <string name="type.amenity.boat_rental">Boot mieten</string>
+    <string name="type.amenity.boat_rental">Bootsverleih</string>
     <string name="type.shop.telecommunication">Geschäft für Telekommunikation</string>
-    <string name="type.leisure.indoor_play">Spielzentrum</string>
+    <string name="type.leisure.indoor_play">Hallenspielplatz</string>
     <string name="type.tourism.camp_pitch">Campingplatz</string>
     <string name="type.railway.miniature">Miniatur-Eisenbahn</string>
-    <string name="type.amenity.kneipp_water_cure">Kneippsche Wasser-Kur</string>
+    <string name="type.amenity.kneipp_water_cure">Kneippanlage</string>
     <string name="type.area_highway.traffic_island">Verkehrsinsel</string>
     <string name="type.man_made.monitoring_station">Überwachungsstation</string>
     <string name="type.man_made.monitoring_station.water_level">Wasserstandsüberwachungsstation</string>
     <string name="type.man_made.monitoring_station.weather">Wetterüberwachungsstation</string>
     <string name="type.amenity.student_accommodation">Studentenunterkünfte</string>
     <string name="type.craft.watchmaker">Uhrmacher</string>
+    <!-- A workshop that makes and installs windows -->
+    <string name="type.craft.window_construction">Fensterbau</string>
     <string name="type.xmas_feature.market">Weihnachtsmarkt</string>
     <string name="type.xmas_feature.tree">Weihnachtsbaum</string>
     <string name="type.amenity.hookah_lounge">Shisha-Bar</string>

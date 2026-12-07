@@ -1,7 +1,9 @@
-• Sélectionnez des itinéraires de randonnée et de cyclisme pour voir leurs graphiques d'altitude
-• Affichage correct de la carte à l'antiméridien (±180° de longitude)
-• Changement simultané de toutes les couleurs des signets et des traces d'une catégorie
-• Meilleure recherche des numéros de maison, plus d'adresses américaines couvertes
-• Données OSM du 4 avril
-• Mode d'apparence planifié dans les paramètres
-…plus sur omaps.org/fr/news
+• Suivez un parcours enregistré dans les deux sens. Choisissez le départ sur la carte ou le profil d’altitude
+• Meilleure recherche d’adresses aux États-Unis et au Canada. Plus rapide partout
+• Données OSM du 2 décembre
+• Évitez les escaliers à pied ou à vélo, et les chemins non pavés à vélo
+• À pied, repérez et évitez les sentiers difficiles
+• Enregistrement des parcours et reprise du GPS améliorés
+• Correctifs Android Auto
+• Animations plus rapides et fluides
+Détails sur omaps.org/fr/news

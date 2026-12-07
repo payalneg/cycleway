@@ -1,56 +1,39 @@
-## Mapa
-
-- ¡NUEVO! Ajuste adecuado del mapa en el antimeridiano al arrastrar y rotar
-- Datos de OpenStreetMap actualizados al 4 de abril
-- Datos de Wikipedia actualizados al 1 de abril
-- Se han añadido íconos para zonas de comida y puertas de la ciudad
-- Se han añadido subcategorías de tiendas de ropa: mujer, hombre, niño, boda, deportes, ropa interior y tipos de oficina
-- Se han corregido los colores de las líneas del metro de Sídney
-- Se ha corregido la visualización de los horarios de apertura para lugares con diferencias horarias de amanecer/atardecer
+## Recorridos y marcadores
+• ¡NUEVO! Sigue un recorrido guardado. Toca «Navegar» y elige tu punto de partida en el mapa o en el gráfico de elevación
+• Inversa la dirección en el planificador y observa el ascenso y descenso para el tramo que tienes por delante
+• Toca una ruta de senderismo o ciclismo en el mapa para seguirla sin guardarla primero
+• Las flechas de dirección aparecen solo en el recorrido o sendero seleccionado
+• Arrastra el cursor por el gráfico de elevación para mantener el punto seleccionado a la vista en el mapa, incluso en trazas y rutas largas
+• Se corrigieron problemas con los trazos grabados
+• Los recorridos importados conservan las secciones utilizables incluso cuando las marcas de tiempo están incompletas
+• Cuando marcas como favorito un lugar abierto desde un enlace geográfico, el marcador conserva el nombre personalizado del enlace
 
 ## Rutas y navegación
+• ¡NUEVO! Las rutas de caminata marcan senderos difíciles y caminos que son difíciles de ver. Toca una advertencia para ver qué tan largo es el tramo, o activa «Evitar senderos difíciles»
+• Activa «Evitar escaleras» cuando camines o andes en bicicleta. Los ciclistas también pueden evitar los caminos sin pavimentar
+• El gráfico de elevación permanece visible mientras la app recalcula una ruta para caminar o andar en bicicleta
+• Las rutas guardadas como KML o compartidas como KMZ conservan las preferencias de ruta utilizadas para calcularlas
+• Se corrigió un error que provocaba que la aplicación se cerrara al cambiar a CarPlay con el mapa totalmente ampliado
+• La guía finaliza si eliminas el recorrido que estás siguiendo o la lista de marcadores que lo contiene
+• Se corrigieron los cálculos de ruta cuando una ruta comienza o termina a mitad de una vía con un límite de velocidad condicional
+• Se eliminó un mensaje innecesario que solicitaba actualizar las curvas de nivel mientras se conduce
 
-- ¡NUEVO! Toca una ruta de ciclismo o senderismo para seleccionarla y ver su gráfico de elevación
-- Se ha mejorado la representación multicolor de las rutas de senderismo y ciclismo
-- La navegación en bicicleta ahora utiliza el rumbo de la brújula a bajas velocidades
-- Se ha corregido un error del sistema al planificar rutas cerca de algunas fronteras regionales
-- Ahora puedes iniciar una ruta válida incluso cuando se te solicite descargar mapas adicionales
+## Mapa, búsqueda y descargas
+• Datos de OpenStreetMap al 2 de diciembre
+• Búsqueda de direcciones mejorada en EE. UU. y Canadá. La búsqueda es más rápida en todas partes
+• Animaciones de mapas más rápidas
+• Se corrigió el desplazamiento del mapa cerca de los polos y al deslizar inmediatamente después de un gesto de pellizco
+• Cuando seleccionas un recorrido en una región que no has descargado, un botón te permite descargar el mapa
+• Si una descarga no puede reiniciarse, la app explica por qué y ofrece la opción de habilitar los datos móviles cuando sea necesario
+• Se corrigió un error que podía provocar que la aplicación se cerrara al actualizar o eliminar un mapa
+• Si un servidor deja de responder durante la descarga de un mapa, la app intenta conectarse al siguiente servidor lo antes posible
+• Se mejoraron los nombres de las telecabinas, las telesillas y otros medios de elevación en persa, árabe, ruso y ucraniano
 
-## Marcadores y rutas
+## Lugares y edición
+• El horario semanal de atención al público ahora comienza con el día de hoy y muestra intervalos de tiempo separados para los lugares que cierran para el almuerzo
+• El mapa ahora muestra los nombres de los complejos de estacionamientos
+• Los detalles del lugar mantienen el título visible después de editar un marcador
+• El campo «Piso» ahora aclara que la planta baja corresponde al nivel 0
+• Se corrigieron las fallas al agregar un lugar que requiere la descarga de un mapa y al abrir el menú después de cerrar Capas
 
-- ¡NUEVO! Cambia todos los colores de marcadores y trazas de una categoría a la vez
-- Se ha ajustado la aproximación del desnivel positivo y negativo en los gráficos de trazas para que coincida mejor con otras aplicaciones
-- Se ha mejorado la visualización de contenido HTML con tablas e imágenes en los detalles de los marcadores
-- Se han añadido separadores verticales para los registros de múltiples segmentos en el gráfico de elevación.
-- Se ha corregido la selección de puntos en el gráfico de elevación para los puntos interpolados.
-- Se ha corregido la pérdida de puntos en el registro de trazas GPS entre segmentos.
-- Se ha corregido la importación de GeoJSON.
-- Se ha corregido un fallo al exportar registros.
-
-## Búsqueda
-
-- Mejor búsqueda en EE. UU., con dos millones de direcciones adicionales extraídas de los datos del censo TIGER.
-- Categorías de búsqueda actualizadas: se ha añadido «Pan» para panaderías, «Shawarma» para la cocina de este tipo y otras mejoras en sinónimos
-- Se ha mejorado la búsqueda de direcciones por número de casa
-- Se han añadido sinónimos de calles en EE. UU.: highway, hwy, freeway, fwy
-- Se han corregido los resultados de búsqueda cuando los nombres de la ciudad y el estado son iguales
-
-## Editor / OpenStreetMap
-
-- Ahora puedes agregar un nuevo lugar a OpenStreetMap después de seleccionar tu posición actual en el mapa
-- Se ha corregido la desalineación del punto de mira del editor al presionar «Agregar lugar»
-- Se ha aumentado el área táctil de los botones en la barra de navegación «Agregar lugar»
-
-## Interfaz de usuario y experiencia de usuario
-
-- Gestos modales mejorados: ajustarse al paso más cercano, cerrar al desplazar por el borde y restaurar el estado anterior al volver a abrir
-- Se ha corregido el manejo del horario de verano para las zonas horarias
-
-## Estabilidad y localización
-
-- Se ha mejorado la estabilidad y el rendimiento, y se ha reducido el consumo de batería
-- Se han actualizado las traducciones
-
-## Compatibilidad con plataformas
-
-- Debido a cambios en TestFlight y la App Store, esta versión solo es compatible con iOS 15 y versiones posteriores. Ya no se admiten iOS 12, 13 y 14.
+Notas completas de la versión en organicmaps.app/es/news

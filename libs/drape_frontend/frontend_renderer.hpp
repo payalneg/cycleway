@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drape_frontend/animation_system.hpp"
 #include "drape_frontend/base_renderer.hpp"
 #include "drape_frontend/drape_api_renderer.hpp"
 #include "drape_frontend/frame_values.hpp"
@@ -13,6 +14,8 @@
 #include "drape_frontend/render_state_extension.hpp"
 #include "drape_frontend/requested_tiles.hpp"
 #include "drape_frontend/route_renderer.hpp"
+#include "drape_frontend/search_mark_overlay_filter.hpp"
+#include "drape_frontend/selection_tracking.hpp"
 #include "drape_frontend/threads_commutator.hpp"
 #include "drape_frontend/tile_background_renderer.hpp"
 #include "drape_frontend/traffic_renderer.hpp"
@@ -51,6 +54,7 @@ namespace df
 class DebugRectRenderer;
 class DrapeNotifier;
 class ScenarioManager;
+struct ScenarioViewportRequest;
 class ScreenQuadRenderer;
 class SelectionShape;
 class SelectObjectMessage;
@@ -142,18 +146,19 @@ public:
   void Teardown();
 
   void AddUserEvent(drape_ptr<UserEvent> && event);
+#ifdef SCENARIO_ENABLE
+  void RequestScenarioViewport(std::shared_ptr<ScenarioViewportRequest> const & request);
+#endif
 
   // MyPositionController::Listener
   void PositionChanged(m2::PointD const & position, bool hasPosition) override;
-  void ChangeModelView(m2::PointD const & center, int zoomLevel,
-                       TAnimationCreator const & parallelAnimCreator) override;
-  void ChangeModelView(double azimuth, TAnimationCreator const & parallelAnimCreator) override;
-  void ChangeModelView(m2::RectD const & rect, TAnimationCreator const & parallelAnimCreator) override;
+  void ChangeModelView(m2::PointD const & center, int zoomLevel, std::optional<ArrowPose> const & arrowTarget) override;
+  void ChangeModelView(double azimuth, std::optional<ArrowPose> const & arrowTarget) override;
+  void ChangeModelView(m2::RectD const & rect, std::optional<ArrowPose> const & arrowTarget) override;
   void ChangeModelView(m2::PointD const & userPos, double azimuth, m2::PointD const & pxZero, int preferredZoomLevel,
-                       Animation::TAction const & onFinishAction,
-                       TAnimationCreator const & parallelAnimCreator) override;
+                       std::optional<ArrowPose> const & arrowTarget) override;
   void ChangeModelView(double autoScale, m2::PointD const & userPos, double azimuth, m2::PointD const & pxZero,
-                       TAnimationCreator const & parallelAnimCreator) override;
+                       std::optional<ArrowPose> const & arrowTarget) override;
 
   drape_ptr<ScenarioManager> const & GetScenarioManager() const { return m_scenarioManager; }
   location::EMyPositionMode GetMyPositionMode() const { return m_myPositionController->GetCurrentMode(); }
@@ -174,14 +179,13 @@ protected:
 
 private:
   void OnResize(ScreenBase const & screen);
-  void RenderScene(ScreenBase const & modelView, bool activeFrame);
+  bool RenderScene(ScreenBase const & modelView, bool activeFrame);
   void PrepareBucket(dp::RenderState const & state, drape_ptr<dp::RenderBucket> & bucket);
   void RenderSingleGroup(ref_ptr<dp::GraphicsContext> context, ScreenBase const & modelView,
-                         ref_ptr<BaseRenderGroup> group);
+                         ref_ptr<RenderGroup> group);
   void RefreshProjection(ScreenBase const & screen);
   void RefreshZScale(ScreenBase const & screen);
   void RefreshPivotTransform(ScreenBase const & screen);
-  void RefreshBgColor();
 
   struct RenderLayer
   {
@@ -198,7 +202,6 @@ private:
   void RenderMwmBorderLayer(ScreenBase const & modelView);
   void RenderOverlayLayer(ScreenBase const & modelView);
   void RenderUserMarksLayer(ScreenBase const & modelView, DepthLayer layerId);
-  void RenderNonDisplaceableUserMarksLayer(ScreenBase const & modelView, DepthLayer layerId);
   void RenderTransitSchemeLayer(ScreenBase const & modelView);
   void RenderTrafficLayer(ScreenBase const & modelView);
   void RenderRouteLayer(ScreenBase const & modelView);
@@ -208,7 +211,8 @@ private:
   bool HasTransitRouteData() const;
   bool HasRouteData() const;
 
-  ScreenBase const & ProcessEvents(bool & modelViewChanged, bool & viewportChanged, bool & needActiveFrame);
+  ScreenBase const & ProcessEvents(bool & modelViewChanged, bool & viewportChanged, bool & needActiveFrame,
+                                   AnimationClock::time_point now);
   void PrepareScene(ScreenBase const & modelView);
   void UpdateScene(ScreenBase const & modelView);
   void BuildOverlayTree(ScreenBase const & modelView);
@@ -216,6 +220,9 @@ private:
   ref_ptr<dp::OverlayTree> GetOverlayTree(DepthLayer layerId) const;
 
   void EmitModelViewChanged(ScreenBase const & modelView) const;
+#ifdef SCENARIO_ENABLE
+  void CompleteScenarioViewport(bool ready);
+#endif
 
 #if defined(OMIM_OS_DESKTOP)
   void EmitGraphicsReady();
@@ -244,7 +251,7 @@ private:
   void CorrectScalePoint(m2::PointD & pt1, m2::PointD & pt2) const override;
   void CorrectGlobalScalePoint(m2::PointD & pt) const override;
   void OnScaleEnded() override;
-  void OnAnimatedScaleEnded() override;
+  void OnScaleRequested() override;
   void OnTouchMapAction(TouchEvent::ETouchType touchType, bool isMapTouch) override;
   bool OnNewVisibleViewport(m2::RectD const & oldViewport, m2::RectD const & newViewport, bool needOffset,
                             m2::PointD & gOffset) override;
@@ -269,7 +276,6 @@ private:
   void UpdateOverlayTree(ScreenBase const & modelView, drape_ptr<RenderGroup> & renderGroup);
   void EndUpdateOverlayTree();
 
-  template <typename TRenderGroup>
   void AddToRenderGroup(dp::RenderState const & state, drape_ptr<dp::RenderBucket> && renderBucket,
                         TileKey const & newTile);
 
@@ -298,7 +304,7 @@ private:
 
   void CollectShowOverlaysEvents();
 
-  void CheckAndRunFirstLaunchAnimation();
+  void CenterFirstLaunchViewportIfReady();
 
   void ScheduleOverlayCollecting();
 
@@ -311,22 +317,10 @@ private:
 
   drape_ptr<gui::LayerRenderer> m_guiRenderer;
   gui::TWidgetsLayoutInfo m_lastWidgetsLayout;
+  AnimationSystem m_animationSystem;
   drape_ptr<MyPositionController> m_myPositionController;
 
   drape_ptr<SelectionShape> m_selectionShape;
-  struct SelectionTrackInfo
-  {
-    SelectionTrackInfo() = default;
-
-    SelectionTrackInfo(m2::AnyRectD const & startRect, m2::PointD const & startPos)
-      : m_startRect(startRect)
-      , m_startPos(startPos)
-    {}
-
-    m2::AnyRectD m_startRect;
-    m2::PointD m_startPos;
-    m2::PointI m_snapSides = m2::PointI::Zero();
-  };
   std::optional<SelectionTrackInfo> m_selectionTrackInfo;
 
   drape_ptr<RouteRenderer> m_routeRenderer;
@@ -341,6 +335,7 @@ private:
   drape_ptr<dp::OverlayTree> m_overlayTree;
   // Actually, it holds displacing Bookmark titles. The tree named after SearchMarkLayer.
   drape_ptr<dp::OverlayTree> m_searchMarkTextOverlayTree;
+  SearchMarkOverlayFilter m_searchMarkOverlayFilter;
 
   FrameValues m_frameValues;
 
@@ -422,10 +417,28 @@ private:
   drape_ptr<DebugRectRenderer> m_debugRectRenderer;
 
   drape_ptr<ScenarioManager> m_scenarioManager;
+#ifdef SCENARIO_ENABLE
+  std::shared_ptr<ScenarioViewportRequest> m_scenarioViewportRequest;
+  uint64_t m_scenarioViewportRevision = 0;
+  enum class ScenarioViewportStage
+  {
+    WaitViewport,
+    WaitTiles,
+    WaitFence,
+    ReadyToPresent
+  };
+  ScenarioViewportStage m_scenarioViewportStage = ScenarioViewportStage::WaitViewport;
+  ScreenBase m_scenarioViewportScreen;
+#endif
 
   bool m_firstTilesReady = false;
-  bool m_firstLaunchAnimationTriggered = false;
-  bool m_firstLaunchAnimationInterrupted = false;
+  enum class FirstLaunchViewport
+  {
+    Idle,
+    WaitingForPosition,
+    Done
+  };
+  FirstLaunchViewport m_firstLaunchViewport = FirstLaunchViewport::Idle;
 
 #if defined(OMIM_OS_DESKTOP)
   GraphicsReadyHandler m_graphicsReadyFn;

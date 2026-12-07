@@ -10,6 +10,7 @@
 
 #include "base/exception.hpp"
 
+#include <optional>
 #include <string>
 
 namespace kml
@@ -68,16 +69,14 @@ private:
   };
 
   void ResetPoint();
+  void ResetCoordinates();
   bool MakeValid();
   void ParseColor(std::string_view colorStr);
   void ParseGarminColor(std::string const & value);
   void ParseOsmandColor(std::string const & value);
   bool IsValidCoordinatesPosition() const;
-  void CheckAndCorrectTimestamps();
 
   FileData & m_data;
-  CategoryData m_compilationData;
-  CategoryData * m_categoryData;  // never null
 
   std::vector<std::string> m_tags;
   GeometryType m_geometryType;
@@ -88,21 +87,25 @@ private:
   std::string m_name;
   std::string m_description;
   std::string m_comment;
-  PredefinedColor m_predefinedColor;
   geometry::PointWithAltitude m_org;
 
   double m_lat;
   double m_lon;
   geometry::Altitude m_altitude;
-  MultiGeometry::TimeInt m_timestamp;
+  std::optional<MultiGeometry::TimeInt> m_timestamp;
 
   MultiGeometry::LineT m_line;
   MultiGeometry::TimeT m_timestamps;
-  std::string m_customName;
+  // Pending <rtept><name>; consumed when the rtept closes (see Pop).
+  std::string m_rteptName;
+  // Named valid route points with their ordinal inside the current <rte>. Its first/last valid points are the
+  // route's start/finish (the geometry's endpoints), so only intermediate ones become stops --
+  // filtered positionally at track finalize to keep a loop's coincident middle stop.
+  std::vector<std::pair<size_t, TrackStopData>> m_stopCandidates;
+  size_t m_rteptOrdinal = 0;
   void ParseName(std::string const & value, std::string const & prevTag);
   void ParseDescription(std::string const & value, std::string const & prevTag);
   void ParseAltitude(std::string const & value);
-  void ParseTimestamp(std::string const & value);
   std::string BuildDescription() const;
 };
 

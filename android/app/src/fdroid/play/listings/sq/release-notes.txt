@@ -1,8 +1,9 @@
-• Zgjidhni rrugët e ecjes dhe çiklizmit për të parë grafikët e tyre të lartësisë
-• Përkulje e duhur e hartës në antimeridian (gjatësia ±180°)
-• Ndryshoni të gjitha ngjyrat e shënimeve dhe shtigjeve në një kategori njëherësh
-• Kërkim më i mirë për numrat e shtëpive, mbulohen më shumë adresa në SHBA
-• Të dhënat e OSM-së deri më 4 prill
-• Modaliteti i shfaqjes së planifikuar në Cilësime
-• Rregulluar ndarjen e shënimeve/shtigjeve me aplikacione të tjera
-…më shumë në omaps.org/news
+• Gjurma e ruajtur ndiqet në të dy drejtimet nga një pikë në hartë ose në profilin e lartësisë
+• Kërkim më i mirë i adresave në SHBA dhe Kanada. Kërkim më i shpejtë kudo
+• OSM: 2 dhjetor
+• Shmangni shkallët në këmbë e me biçikletë, si dhe rrugët e pashtruara me biçikletë
+• Shtigjet e vështira në rrugët për këmbësorë shënohen dhe mund të shmangen
+• Regjistrim gjurmësh dhe rikthim GPS më i mirë
+• Korrigjimet e Android Auto
+• Animacione më të shpejta e më të rrjedhshme
+Më shumë në omaps.org/news

@@ -1,56 +1,39 @@
-## Mapa
+## Trajetos e favoritos
+• NOVO! Siga um trajeto guardado. Toque em «Navegar» e escolha o seu ponto de partida no mapa ou no gráfico de elevação
+• Inverta a direção no planeador e veja o ganho e a perda de altitude para o troço à frente
+• Toque numa rota de caminhada ou de ciclismo no mapa para a seguir sem a guardar primeiro
+• As setas de direção aparecem apenas no trajeto ou trilho selecionado
+• Arraste ao longo do gráfico de elevação para manter o ponto selecionado visível no mapa, mesmo em trajetos e rotas longos
+• Corrigidos problemas com percursos gravados
+• Os trajetos importados mantêm as secções utilizáveis mesmo quando os registos de data e hora estão incompletos
+• Quando marca um local aberto a partir de um link geográfico, o marcador mantém o nome personalizado do link
 
-- NOVIDADE! Ajustamento correto do mapa no antimeridiano ao arrastar e rodar
-- Dados do OpenStreetMap atualizados a 4 de abril
-- Dados da Wikipédia atualizados a 1 de abril
-- Adicionados ícones para praças de alimentação e portões da cidade
-- Adicionadas subcategorias de lojas de vestuário: mulher, homem, criança, casamento, desporto, roupa interior, além de tipos de escritório
-- Corrigidas as cores das linhas do metro de Sydney
-- Corrigida a exibição do horário de funcionamento para locais com desvios de nascer/pôr do sol
+## Cálculo de percursos e navegação
+• NOVO! As rotas pedestres assinalam trilhos difíceis e percursos que são difíceis de ver. Toque num aviso para ver a extensão do troço ou ative «Evitar trilhos difíceis»
+• Ative «Evitar escadas» ao caminhar ou andar de bicicleta. Os ciclistas também podem evitar estradas não pavimentadas
+• O gráfico de elevação permanece visível enquanto a aplicação recalcula um percurso a pé ou de bicicleta
+• As rotas guardadas como KML ou partilhadas como KMZ mantêm as preferências de percurso utilizadas para as calcular
+• Corrigida uma falha ao mudar para o CarPlay com o mapa totalmente ampliado
+• A orientação termina se eliminar o trajeto que está a seguir ou a lista de favoritos que o contém
+• Corrigidos os cálculos de rota quando uma rota começa ou termina a meio de uma estrada com um limite de velocidade condicional
+• Removida uma solicitação desnecessária para atualizar as curvas de nível durante a condução
 
-## Roteamento e Navegação
+## Mapa, pesquisa e downloads
+• Dados do OpenStreetMap a 2 de dezembro
+• Pesquisa de endereços melhorada nos EUA e no Canadá. A pesquisa é mais rápida em todo o lado
+• Animações de mapas mais rápidas
+• Corrigida a rolagem do mapa perto dos pólos e ao deslizar imediatamente após um gesto de pinça
+• Quando seleciona um trajeto numa região que ainda não descarregou, um botão permite-lhe descarregar o mapa
+• Se um download não puder ser reiniciado, a aplicação explica o motivo e sugere ativar os dados móveis, se necessário
+• Corrigida uma falha que podia ocorrer ao atualizar ou eliminar um mapa
+• Se um servidor deixar de responder durante o download de um mapa, a aplicação tenta o servidor seguinte mais cedo
+• Melhores designações para telecabinas, telecadeiras e outros meios de elevação em persa, árabe, russo e ucraniano
 
-- NOVIDADE! Toque numa rota de ciclismo ou caminhada para a selecionar e visualizar o seu gráfico de elevação
-- Melhoria na renderização multicolorida para rotas de caminhada e ciclismo
-- A navegação de ciclismo utiliza agora a orientação da bússola a baixas velocidades
-- Corrigido um erro de sistema ao planear rotas perto de algumas fronteiras regionais
-- Agora pode iniciar uma rota válida mesmo quando solicitado a descarregar mapas adicionais
+## Locais e edição
+• O horário de funcionamento semanal começa agora a contar a partir de hoje e apresenta intervalos de tempo separados para os locais que encerram para o almoço
+• O mapa mostra agora os nomes dos complexos de garagens
+• O nome do local continua visível na ficha depois de editar um favorito
+• O campo «Andar» explica agora que o rés-do-chão corresponde a 0
+• Corrigidas falhas ao adicionar um local que requer o download do mapa e ao abrir o menu após fechar as Camadas
 
-## Favoritos e Percursos
-
-- NOVIDADE! Altere todas as cores de marcadores e percursos de uma categoria de uma só vez
-- Ajustada a aproximação do ganho e perda de altitude nos gráficos de percursos para corresponder melhor a outras aplicações
-- Melhorada a exibição de conteúdo HTML com tabelas e imagens nos detalhes dos marcadores
-- Adicionados separadores verticais para percursos com vários segmentos no gráfico de elevação
-- Corrigida a seleção de pontos no gráfico de elevação para pontos interpolados
-- Corrigida a perda de pontos na gravação de percursos por GPS entre segmentos
-- Corrigida a importação de GeoJSON
-- Corrigida uma falha ao exportar percursos
-
-## Pesquisa
-
-- Pesquisa melhorada nos EUA, com dois milhões de endereços adicionais extraídos dos dados do Censo TIGER
-- Categorias de pesquisa atualizadas: adicionado «Pão» para padarias, cozinha «Shawarma» e outras melhorias de sinónimos
-- Pesquisa de endereços por número de porta melhorada
-- Adicionados sinónimos de rua nos EUA: highway, hwy, freeway, fwy
-- Corrigidos os resultados de pesquisa quando os nomes da cidade e do estado são iguais
-
-## Editor / OpenStreetMap
-
-- Agora pode adicionar um novo local ao OpenStreetMap após selecionar a sua posição atual no mapa
-- Corrigido o desalinhamento da cruz do editor ao premir «Adicionar local»
-- Aumentada a área tátil dos botões na barra de navegação «Adicionar local»
-
-## IU e UX
-
-- Gestos modais melhorados: alinhamento com o passo mais próximo, fecho ao deslizar pela borda e restauração do estado anterior ao reabrir
-- Corrigido o tratamento do horário de verão para fusos horários
-
-## Estabilidade e Localização
-
-- Estabilidade e desempenho melhorados, consumo de bateria reduzido
-- Traduções atualizadas
-
-## Suporte de Plataforma
-
-- Devido a alterações no TestFlight e na App Store, esta versão suporta apenas o iOS 15 e versões posteriores. O iOS 12, 13 e 14 já não são suportados.
+Notas completas em organicmaps.app/pt/news

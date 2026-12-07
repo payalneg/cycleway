@@ -1,9 +1,9 @@
-• Wybierz trasy piesze i rowerowe, aby wyświetlić ich wykresy wysokości
-• Prawidłowe zawijanie mapy na antymeridianie (±180° długości geograficznej)
-• Jednoczesna zmiana kolorów wszystkich zakładek i tras w danej kategorii
-• Lepsze wyszukiwanie numerów domów, więcej adresów w USA
-• Dane OSM na dzień 4 kwietnia
-• Zaplanowany tryb wyglądu w Ustawieniach
-• Naprawiono udostępnianie zakładek/ścieżek innym aplikacjom
-• Naprawiono przesyłanie zmian mapy do OSM.
-…więcej na omaps.org/pl/news
+• Wybierz początek na mapie lub profilu wysokości i podążaj zapisanym śladem w dowolnym kierunku
+• Lepsze wyszukiwanie adresów w USA i Kanadzie. Szybsze wyszukiwanie na całym świecie
+• Dane OSM z 2 grudnia
+• Omijaj schody pieszo i na rowerze, a na rowerze także drogi nieutwardzone
+• Trudne szlaki są oznaczone na trasach pieszych i można je ominąć
+• Ulepszono zapis śladów i odzyskiwanie sygnału GPS
+• Poprawki w Android Auto
+• Szybsze i płynniejsze animacje mapy
+Więcej na omaps.org/pl/news

@@ -1,8 +1,9 @@
-• Chagua njia za matembezi na baiskeli ili kuona chati zao za mwinuko
-• Mpangilio sahihi wa ramani kwenye mstari wa kinyume cha mwelekeo (±180° urefu)
-• Badilisha rangi zote za alamisho na njia katika kategoria kwa pamoja
-• Utafutaji bora wa nambari za nyumba, anwani zaidi za Marekani zimejumuishwa
-• Data ya OSM ya tarehe 4 Aprili
-• Hali ya kuonekana iliyopangwa katika Mipangilio
-• Imerekebishwa ushiriki wa alamisho/njia na programu zingine
-…zaidi katika omaps.org/news
+• Njia iliyohifadhiwa: chagua mwanzo kwenye ramani au wasifu wa juu. Fuata njia yoyote.
+• Utafutaji wa haraka zaidi, matokeo bora ya anwani nchini Marekani na Kanada
+• Data za OSM: 2 Desemba
+• Epuka ngazi ukiwa kwa miguu au kwa baiskeli, na barabara zisizo na lami ukiwa kwa baiskeli
+• Njia za kutembea huashiria njia ngumu ili uziiepuke
+• Rekodi bora ya njia na urejeshaji wa GPS
+• Marekebisho ya Android Auto
+• Uhuishaji wa ramani wa haraka na laini zaidi
+Soma zaidi kwenye omaps.org/news

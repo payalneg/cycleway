@@ -1,56 +1,39 @@
-## Karta
+## Staze i zabilješke
+• NOVO! Slijedite spremljenu stazu. Dodirnite "Navigacija" i odaberite svoju polaznu točku na karti ili visinskom profilu.
+• Promijenite smjer u planeru i pogledajte dobitak i gubitak nadmorske visine za predstojeći dio
+• Dodirnite označenu pješačku ili biciklističku rutu kako biste je pratili bez prethodnog spremanja
+• Strelice za smjer pojavljuju se samo na odabranoj stazi ili putu
+• Povucite po grafikonu nadmorske visine kako biste zadržali odabranu točku vidljivom na karti, čak i na dugim stazama i rutama
+• Popravljeni problemi s zabilježenim stazama
+• Uvezeni zapisi zadržavaju upotrebljive dionice čak i kada su vremenski pečati nepotpuni
+• Kada spremite mjesto otvoreno putem geo poveznice u oznaku, oznaka zadržava prilagođeni naziv iz poveznice
 
-- NOVO! Ispravno prelamanje karte na antimeridijanu pri povlačenju i rotiranju
-- Podaci OpenStreetMapa ažurirani do 4. travnja
-- Podaci Wikipedije ažurirani do 1. travnja
-- Dodane su ikone za zone hrane i gradska vrata
-- Dodane su podkategorije za trgovine odjećom: ženska, muška, dječja, vjenčana, sportska, donje rublje i uredska odjeća
-- Ispravljene su boje linija podzemne željeznice u Sydneyju
-- Ispravljen je prikaz radnog vremena za lokacije s pomakom izlaska/zalaska sunca
+## Ručanje i navigacija
+• NOVO! Pješačke rute označavaju teške staze i puteve koji su teško vidljivi. Dodirnite upozorenje da vidite koliko je duga dionica ili uključite "Izbjegni zahtjevne staze"
+• Uključite "Izbjegni stepenice" pri hodanju ili vožnji biciklom. Biciklisti također mogu izbjegavati neasfaltirane ceste
+• Grafikon nadmorske visine ostaje vidljiv dok aplikacija preračunava pješačku ili biciklističku rutu
+• Rute spremljene kao KML ili podijeljene kao KMZ zadržavaju postavke rutiranja koje su se koristile za njihovo izračunavanje
+• Popravljen je pad aplikacije pri prebacivanju na CarPlay s potpuno zumiranom kartom
+• Vodstvo prestaje ako izbrišete stazu koju pratite ili popis oznaka koji je sadrži
+• Popravljeno izračunavanje ruta kada ruta započinje ili završava usred ceste s uvjetnim ograničenjem brzine
+• Uklonjen nepotrebni upit za ažuriranje izohipa tijekom vožnje
 
-## Usmjeravanje i navigacija
+## Karta, pretraživanje i preuzimanja
+• Podaci OpenStreetMap od 2. prosinca
+• Poboljšan pretraživanje adrese u SAD-u i Kanadi. Pretraživanje je svugdje brže
+• Brže animacije karte
+• Popravljeno pomicanje karte u blizini polova i pri klizanju odmah nakon geste stiskanja
+• Kada odaberete stazu u regiji koju niste preuzeli, gumb vam omogućuje preuzimanje karte
+• Ako se preuzimanje ne može ponovno pokrenuti, aplikacija objašnjava zašto i nudi omogućavanje mobilnih podataka kada je to potrebno
+• Popravljen je pad koji se mogao dogoditi pri ažuriranju ili brisanju karte
+• Ako poslužitelj prestane odgovarati tijekom preuzimanja karte, aplikacija prije pokuša sljedeći poslužitelj
+• Poboljšani su nazivi za gondolske žičare, sjedežnice i druge vrste žičara na perzijskom, arapskom, ruskom i ukrajinskom
 
-- NOVO! Dodirnite biciklističku ili pješačku rutu kako biste je odabrali i vidjeli njezin visinski profil
-- Poboljšano je višebojno prikazivanje pješačkih i biciklističkih ruta
-- Navigacija za bicikliranje sada koristi smjer kompasa pri malim brzinama
-- Ispravljena je sistemska pogreška pri planiranju ruta u blizini nekih regionalnih granica
-- Sada možete započeti valjanu rutu čak i kada se od vas traži da preuzmete dodatne karte
+## Mjesta i uređivanje
+• Tjedno radno vrijeme sada počinje od današnjeg dana i prikazuje odvojene vremenske raspone za mjesta koja zatvaraju zbog ručka
+• Karta sada prikazuje nazive garažnih kompleksa
+• Nakon uređivanja zabilješke naziv mjesta ostaje vidljiv u pojedinostima
+• Polje "Kat" sada objašnjava da je prizemlje 0
+• Popravljeni su padovi pri dodavanju mjesta za koje je potrebno preuzeti kartu i pri otvaranju izbornika nakon zatvaranja slojeva
 
-## Oznake i tragovi
-
-- NOVO! Promijenite sve boje oznaka i tragova u kategoriji odjednom
-- Prilagođena je aproksimacija uspona i spusta na grafikonima tragova kako bi bolje odgovarala drugim aplikacijama
-- Poboljšan je prikaz HTML sadržaja s tablicama i slikama u detaljima oznaka
-- Dodani su vertikalni razdjelnici za višesegmentne tragove na grafikonu nadmorske visine
-- Popravljen je odabir točaka na grafikonu nadmorske visine za interpolirane točke
-- Popravljen je gubitak točaka pri snimanju GPS traga između segmenata
-- Popravljen je uvoz GeoJSON datoteka
-- Popravljen je pad aplikacije pri izvozu tragova
-
-## Pretraživanje
-
-- Bolje pretraživanje u SAD-u, s dva milijuna dodatnih adresa izdvojenih iz podataka popisa stanovništva TIGER
-- Ažurirane kategorije pretraživanja: dodani su "Kruh" za pekare, kuhinja "Shawarma" i druga poboljšanja sinonima
-- Poboljšano je pretraživanje adresa s kućnim brojem
-- Dodani su sinonimi za američke ulice: highway, hwy, freeway, fwy
-- Ispravljeni su rezultati pretraživanja kada su nazivi grada i države isti
-
-## Uređivač / OpenStreetMap
-
-- Sada možete dodati novo mjesto na OpenStreetMap nakon odabira svoje trenutačne pozicije na karti
-- Ispravljeno je neusklađivanje nišana u uređivaču pri pritisku na "Dodaj mjesto"
-- Povećano je dodirno područje gumba u navigacijskoj traci "Dodaj mjesto"
-
-## Korisničko sučelje i korisničko iskustvo
-
-- Poboljšane modalne geste: prijanjanje uz najbliži korak, zatvaranje pri povlačenju uz rub i vraćanje prethodnog stanja pri ponovnom otvaranju
-- Ispravljeno je rukovanje ljetnim vremenom za vremenske zone
-
-## Stabilnost i lokalizacija
-
-- Poboljšane stabilnost i performanse, smanjena je potrošnja baterije
-- Ažurirani prijevodi
-
-## Podrška za platforme
-
-- Zbog promjena u TestFlightu i App Storeu, ovo izdanje podržava samo iOS 15 i novije verzije. iOS 12, 13 i 14 više nisu podržani.
+Detaljne bilješke o izdanju potražite na organicmaps.app/news

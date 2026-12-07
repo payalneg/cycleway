@@ -14,7 +14,6 @@ import androidx.annotation.Nullable;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.base.BaseMwmRecyclerFragment;
-import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.editor.Editor;
 import app.organicmaps.sdk.editor.OsmOAuth;
 import app.organicmaps.sdk.editor.data.FeatureCategory;
@@ -24,6 +23,7 @@ import app.organicmaps.widget.SearchToolbarController;
 import app.organicmaps.widget.ToolbarController;
 import app.organicmaps.widget.recycler.DividerItemDecorationWithPadding;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.text.Collator;
 import java.util.Arrays;
 import java.util.Comparator;
 
@@ -123,14 +123,13 @@ public class FeatureCategoryFragment
     }
 
     if (sort)
-      Arrays.sort(categories, Comparator.comparing(FeatureCategory::getLocalizedTypeName));
+      Arrays.sort(categories, Comparator.comparing(FeatureCategory::getLocalizedTypeName, Collator.getInstance()));
 
     return categories;
   }
 
   public void selectCategory(FeatureCategory category)
   {
-    Editor.nativeAddToRecentCategories(category.getType());
     if (requireActivity() instanceof FeatureCategoryListener)
       ((FeatureCategoryListener) requireActivity()).onFeatureCategorySelected(category);
     else if (getParentFragment() instanceof FeatureCategoryListener)
@@ -158,9 +157,13 @@ public class FeatureCategoryFragment
       return;
     }
 
-    final double[] center = Framework.nativeGetScreenRectCenter();
-    final double lat = center[0];
-    final double lon = center[1];
+    final Bundle args = requireArguments();
+    final double lat = args.getDouble(FeatureCategoryActivity.EXTRA_POSITION_LAT, Double.NaN);
+    final double lon = args.getDouble(FeatureCategoryActivity.EXTRA_POSITION_LON, Double.NaN);
+    // Require the chosen position: native note creation rejects invalid coordinates without reporting
+    // a failure to the caller, which would otherwise show a success toast.
+    if (Double.isNaN(lat) || Double.isNaN(lon))
+      throw new IllegalStateException("FeatureCategoryFragment missing position extras");
 
     if (!MwmApplication.prefs(requireContext().getApplicationContext()).contains(NOTE_CONFIRMATION_SHOWN))
     {

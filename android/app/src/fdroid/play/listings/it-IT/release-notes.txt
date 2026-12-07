@@ -1,7 +1,9 @@
-• Selezionare gli itinerari escursionistici e ciclistici per visualizzare i relativi grafici altimetrici.
-• Avvolgimento corretto della mappa all'antimeridiano (±180° di longitudine)
-• Modifica dei colori di tutti i segnalibri e delle tracce di una categoria in una sola volta
-• Migliore ricerca dei numeri civici, più indirizzi statunitensi coperti
-• Dati OSM aggiornati al 4 aprile
-• Modalità di visualizzazione programmata nelle Impostazioni
-…per saperne di più: omaps.org/it/news
+• Scegli la partenza sulla mappa o sul profilo altimetrico e segui la traccia salvata nei due sensi
+• Ricerca più veloce ovunque e indirizzi più facili da trovare in USA e Canada
+• Dati OSM del 2 dicembre
+• Evita le scale a piedi o in bici e le strade sterrate in bici
+• I percorsi a piedi segnalano i sentieri difficili per poterli evitare
+• Migliorate la registrazione delle tracce e la ripresa del GPS
+• Correzioni per Android Auto
+• Animazioni più rapide e fluide
+Altro su omaps.org/it/news

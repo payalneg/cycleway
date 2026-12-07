@@ -1,23 +1,19 @@
 final class RoutePointsView: UIView {
-  private enum Constants {
-    static let cellHeight: CGFloat = 44
-    static var bottomContentInset: CGFloat {
-      let bottomActionBartHeight = RouteActionsBottomMenuView.Constants.height +
-        RouteActionsBottomMenuView.Constants.insets.top +
-        RouteActionsBottomMenuView.Constants.insets.bottom
-      let safeAreaInsets = MapsAppDelegate.theApp().window.safeAreaInsets
-      return bottomActionBartHeight + safeAreaInsets.bottom + safeAreaInsets.top
-    }
-  }
-
   private var collectionView: UICollectionView!
   private var routePoints: NavigationDashboard.RoutePoints = .empty
 
   weak var interactor: NavigationDashboard.Interactor?
-  weak var scrollViewDelegate: UIScrollViewDelegate?
 
-  var contentBottom: CGPoint {
-    origin.applying(CGAffineTransform(translationX: .zero, y: collectionView.contentSize.height))
+  private var itemCount: Int {
+    routePoints.hasStartAndFinish && routePoints.planningMode == .default ? routePoints.count + 1 : routePoints.count
+  }
+
+  var contentHeight: CGFloat {
+    CGFloat(itemCount) * RoutePointCollectionViewCell.height()
+  }
+
+  override var intrinsicContentSize: CGSize {
+    CGSize(width: UIView.noIntrinsicMetric, height: contentHeight)
   }
 
   init() {
@@ -39,11 +35,10 @@ final class RoutePointsView: UIView {
 
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
     super.traitCollectionDidChange(previousTraitCollection)
-    updateCollectionViewInset()
-  }
-
-  private func updateCollectionViewInset() {
-    collectionView.contentInset.bottom = Constants.bottomContentInset
+    if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+      collectionView.collectionViewLayout.invalidateLayout()
+      invalidateIntrinsicContentSize()
+    }
   }
 
   private func setupView() {
@@ -53,13 +48,13 @@ final class RoutePointsView: UIView {
     collectionView.backgroundColor = .clear
     collectionView.dragInteractionEnabled = true
     collectionView.alwaysBounceVertical = false
-    collectionView.isScrollEnabled = true
+    collectionView.isScrollEnabled = false
+    collectionView.contentInsetAdjustmentBehavior = .never
     collectionView.dragDelegate = self
     collectionView.dropDelegate = self
     collectionView.dataSource = self
     collectionView.delegate = self
     collectionView.register(cell: RoutePointCollectionViewCell.self)
-    updateCollectionViewInset()
   }
 
   private func layout() {
@@ -74,31 +69,36 @@ final class RoutePointsView: UIView {
   }
 
   private func configure(_ cell: RoutePointCollectionViewCell, at indexPath: IndexPath) {
+    let index = indexPath.item
+    let topConnector: RoutePointCollectionViewCell.ConnectorStyle = index == 0 ? .none :
+      (index == routePoints.count ? .threeDots : .solid)
+    let bottomConnector: RoutePointCollectionViewCell.ConnectorStyle
+    if index < routePoints.count - 1 {
+      bottomConnector = .solid
+    } else if index == routePoints.count - 1, routePoints.hasStartAndFinish, routePoints.planningMode == .default {
+      bottomConnector = .threeDots
+    } else {
+      bottomConnector = .none
+    }
     switch indexPath.item {
     case routePoints.count:
-      cell.configure(with: .addPoint)
+      cell.configure(with: .addPoint, topConnector: topConnector, bottomConnector: bottomConnector)
     default:
       let viewModel = routePoints.cellViewModel(for: indexPath.item, onCloseHandler: { [weak self] in
         if let point = self?.routePoints[indexPath.item] {
           self?.interactor?.process(.deleteRoutePoint(point))
         }
       })
-      cell.configure(with: viewModel)
+      cell.configure(with: viewModel, topConnector: topConnector, bottomConnector: bottomConnector)
     }
   }
 
   func setRoutePoints(_ routePoints: NavigationDashboard.RoutePoints) {
     guard self.routePoints != routePoints else { return }
     self.routePoints = routePoints
+    collectionView.dragInteractionEnabled = routePoints.planningMode == .default
     collectionView.reloadData()
-  }
-}
-
-// MARK: - UIScrollViewDelegate
-
-extension RoutePointsView: UIScrollViewDelegate {
-  func scrollViewDidScroll(_ scrollView: UIScrollView) {
-    scrollViewDelegate?.scrollViewDidScroll?(scrollView)
+    invalidateIntrinsicContentSize()
   }
 }
 
@@ -106,7 +106,7 @@ extension RoutePointsView: UIScrollViewDelegate {
 
 extension RoutePointsView: UICollectionViewDataSource, UICollectionViewDelegate {
   func collectionView(_: UICollectionView, numberOfItemsInSection _: Int) -> Int {
-    routePoints.hasStartAndFinish ? routePoints.count + 1 : routePoints.count
+    itemCount
   }
 
   func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
@@ -116,11 +116,15 @@ extension RoutePointsView: UICollectionViewDataSource, UICollectionViewDelegate 
   }
 
   func collectionView(_: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+    guard routePoints.planningMode == .default else { return }
     switch indexPath.item {
     case routePoints.count:
       interactor?.process(.addRoutePointButtonDidTap)
     default:
-      interactor?.process(.selectRoutePoint(routePoints[indexPath.item]))
+      let selection = MWMRoutePointSelection(point: routePoints[indexPath.item],
+                                             type: routePoints.type(for: indexPath.item),
+                                             shouldAppend: false)
+      interactor?.process(.selectRoutePoint(selection))
     }
   }
 }
@@ -129,7 +133,7 @@ extension RoutePointsView: UICollectionViewDataSource, UICollectionViewDelegate 
 
 extension RoutePointsView: UICollectionViewDelegateFlowLayout {
   func collectionView(_ collectionView: UICollectionView, layout _: UICollectionViewLayout, sizeForItemAt _: IndexPath) -> CGSize {
-    CGSize(width: collectionView.bounds.width, height: Constants.cellHeight)
+    CGSize(width: collectionView.bounds.width, height: RoutePointCollectionViewCell.height())
   }
 
   func collectionView(_: UICollectionView, layout _: UICollectionViewLayout, minimumLineSpacingForSectionAt _: Int) -> CGFloat {
@@ -141,12 +145,11 @@ extension RoutePointsView: UICollectionViewDelegateFlowLayout {
 
 extension RoutePointsView: UICollectionViewDragDelegate, UICollectionViewDropDelegate {
   func collectionView(_: UICollectionView, itemsForBeginning _: UIDragSession, at indexPath: IndexPath) -> [UIDragItem] {
-    guard indexPath.item < routePoints.count else { return [] }
-    let item = routePoints[indexPath.item]
+    guard routePoints.canMovePoint(at: indexPath.item) else { return [] }
     let title = routePoints.title(for: indexPath.item)
     let itemProvider = NSItemProvider(object: title as NSString)
     let dragItem = UIDragItem(itemProvider: itemProvider)
-    dragItem.localObject = item
+    dragItem.localObject = routePoints[indexPath.item]
     return [dragItem]
   }
 
@@ -158,15 +161,11 @@ extension RoutePointsView: UICollectionViewDragDelegate, UICollectionViewDropDel
 
   func collectionView(_ collectionView: UICollectionView, performDropWith coordinator: UICollectionViewDropCoordinator) {
     guard let destinationIndexPath = coordinator.destinationIndexPath,
-          destinationIndexPath.row < routePoints.count else { return }
+          routePoints.canMovePoint(at: destinationIndexPath.item) else { return }
 
     for item in coordinator.items {
       if let sourceIndexPath = item.sourceIndexPath {
-        guard sourceIndexPath != destinationIndexPath,
-              sourceIndexPath.row < routePoints.count
-        else {
-          return
-        }
+        guard routePoints.canMovePoint(from: sourceIndexPath.item, to: destinationIndexPath.item) else { return }
 
         routePoints.movePoint(from: sourceIndexPath.row, to: destinationIndexPath.row)
         collectionView.performBatchUpdates {
@@ -178,23 +177,17 @@ extension RoutePointsView: UICollectionViewDragDelegate, UICollectionViewDropDel
           configure(cell, at: indexPath)
         }
         coordinator.drop(item.dragItem, toItemAt: destinationIndexPath)
-        if !routePoints.hasStartAndFinish {
-          interactor?.process(.swapStartAndFinishPoints)
-        } else {
-          interactor?.process(.moveRoutePoint(from: sourceIndexPath.row, to: destinationIndexPath.row))
-        }
+        interactor?.process(.moveRoutePoint(from: sourceIndexPath.row, to: destinationIndexPath.row))
       }
     }
   }
 
   func collectionView(_: UICollectionView, canHandle _: UIDropSession) -> Bool {
-    true
+    routePoints.planningMode == .default
   }
 
   func collectionView(_: UICollectionView, dropSessionDidUpdate _: UIDropSession, withDestinationIndexPath destinationIndexPath: IndexPath?) -> UICollectionViewDropProposal {
-    guard let destinationIndexPath = destinationIndexPath,
-          destinationIndexPath.item < routePoints.count
-    else {
+    guard let destinationIndexPath, routePoints.canMovePoint(at: destinationIndexPath.item) else {
       return UICollectionViewDropProposal(operation: .forbidden)
     }
     return UICollectionViewDropProposal(operation: .move, intent: .insertAtDestinationIndexPath)
@@ -210,21 +203,26 @@ extension RoutePointsView: UICollectionViewDragDelegate, UICollectionViewDropDel
 private extension NavigationDashboard.RoutePoints {
   func cellViewModel(for index: Int, onCloseHandler: (() -> Void)?) -> RoutePointCollectionViewCell.CellType {
     let point = self[index]
+    let usesCurrentPositionIcon = index == 0 && (planningMode == .navigateTrack || point?.isMyPosition == true)
     let maskedCorners: CACornerMask
     switch index {
     case 0:
       maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+    case count - 1 where planningMode == .navigateTrack:
+      maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
     default:
       maskedCorners = hasStartAndFinish ? [] : [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
     }
     let viewModel = RoutePointCollectionViewCell.PointViewModel(
       title: title(for: index),
-      image: image(for: index),
-      showCloseButton: point?.type == .intermediate,
+      image: usesCurrentPositionIcon ? UIImage.icCurrentPosition : defaultImage(for: index),
+      usesCurrentPositionIcon: usesCurrentPositionIcon,
+      showCloseButton: point != nil && planningMode == .default,
       maskedCorners: maskedCorners,
-      isPlaceholder: point == nil,
-      showSeparator: hasStartAndFinish ? true : index < points.count,
-      onCloseHandler: onCloseHandler
+      isPlaceholder: planningMode == .default && point == nil,
+      showSeparator: planningMode == .navigateTrack ? index < count - 1 : (hasStartAndFinish ? true : index < points.count),
+      onCloseHandler: onCloseHandler,
+      showReorderButton: canMovePoint(at: index)
     )
     return .point(viewModel)
   }

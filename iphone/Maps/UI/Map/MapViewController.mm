@@ -11,6 +11,7 @@
 #import "MWMMapDownloadDialog.h"
 #import "MWMMapViewControlsManager.h"
 #import "MWMNetworkPolicy+UI.h"
+#import "MWMObjectsCategorySelectorController.h"
 #import "MWMPlacePageProtocol.h"
 #import "MapsAppDelegate.h"
 #import "SwiftBridge.h"
@@ -24,17 +25,19 @@
 
 #include "geometry/mercator.hpp"
 
-// If you have a "missing header error" here, then please run configure.sh script in the root repo
-// folder.
 #import "../../../private.h"
 
 extern NSString * const kMap2FBLoginSegue = @"Map2FBLogin";
 extern NSString * const kMap2GoogleLoginSegue = @"Map2GoogleLogin";
 
 static CGFloat kPlacePageCompactWidth = 350;
-static CGFloat kPlacePageLeadingOffset = IPAD ? 20 : 0;
+static CGFloat const kPlacePageLeadingOffset = 20;
 
-typedef NS_ENUM(NSUInteger, UserTouchesAction) { UserTouchesActionNone, UserTouchesActionDrag, UserTouchesActionScale };
+typedef NS_ENUM(NSUInteger, UserTouchesAction) {
+  UserTouchesActionNone,
+  UserTouchesActionDrag,
+  UserTouchesActionScale
+};
 
 namespace
 {
@@ -42,7 +45,8 @@ NSString * const kDownloaderSegue = @"Map2MapDownloaderSegue";
 NSString * const kEditorSegue = @"Map2EditorSegue";
 NSString * const kUDViralAlertWasShown = @"ViralAlertWasShown";
 NSString * const kPP2BookmarkEditingSegue = @"PP2BookmarkEditing";
-NSString * const kSettingsSegue = @"Map2Settings";
+// Mirrors kMapToCategorySelectorSegue in MWMMapViewControlsManager.mm.
+NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
 }  // namespace
 
 @interface NSValueWrapper : NSObject
@@ -133,6 +137,9 @@ NSString * const kSettingsSegue = @"Map2Settings";
 
 - (void)showOrUpdatePlacePage:(PlacePageData *)data
 {
+  // Map API requests deselect and select in one call: remove the closing page before showing the new one.
+  [self.placePageVC finishClosingIfNeeded];
+
   if (self.searchManager.isSearching)
     [self.searchManager setPlaceOnMapSelected:YES];
 
@@ -172,7 +179,7 @@ NSString * const kSettingsSegue = @"Map2Settings";
 
   self.placePageLeadingConstraint =
       [self.placePageContainer.leadingAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor
-                                                            constant:kPlacePageLeadingOffset];
+                                                            constant:IPAD ? kPlacePageLeadingOffset : 0];
   if (IPAD)
     self.placePageLeadingConstraint.priority = UILayoutPriorityDefaultLow;
 
@@ -262,8 +269,8 @@ NSString * const kSettingsSegue = @"Map2Settings";
 {
   [self stopObservingTrackRecordingUpdates];
   [self.placePageVC closeWithCompletion:^{
-    [self.placePageVC.view removeFromSuperview];
     [self.placePageVC willMoveToParentViewController:nil];
+    [self.placePageVC.view removeFromSuperview];
     [self.placePageVC removeFromParentViewController];
     self.placePageVC = nil;
     self.placePageContainer.hidden = YES;
@@ -429,11 +436,22 @@ NSString * const kSettingsSegue = @"Map2Settings";
   [self.controlsManager viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
 }
 
+- (void)updateMapFontScaleFactor
+{
+  double const scaleFactor =
+      [MapFontScaleFactor valueForContentSizeCategory:self.traitCollection.preferredContentSizeCategory];
+  [MWMFrameworkHelper setMapFontScaleFactor:scaleFactor];
+}
+
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection
 {
   [super traitCollectionDidChange:previousTraitCollection];
   if (self.traitCollection.verticalSizeClass != previousTraitCollection.verticalSizeClass)
     [self updatePlacePageContainerConstraints];
+
+  if (previousTraitCollection == nil || ![previousTraitCollection.preferredContentSizeCategory
+                                            isEqualToString:self.traitCollection.preferredContentSizeCategory])
+    [self updateMapFontScaleFactor];
 }
 
 - (void)didReceiveMemoryWarning
@@ -458,8 +476,10 @@ NSString * const kSettingsSegue = @"Map2Settings";
 {
   [super viewWillAppear:animated];
 
+  [self updateMapFontScaleFactor];
+
   if (self.navigationDashboardManager.state == MWMNavigationDashboardStateClosed)
-    self.controlsManager.menuState = self.controlsManager.menuRestoreState;
+    self.controlsManager.menuState = self.controlsManager.closedMenuState;
 
   [self updateStatusBarStyle];
   GetFramework().SetRenderingEnabled();
@@ -504,7 +524,7 @@ NSString * const kSettingsSegue = @"Map2Settings";
   }
 
   if (self.navigationDashboardManager.state == MWMNavigationDashboardStateClosed)
-    self.controlsManager.menuState = self.controlsManager.menuRestoreState;
+    self.controlsManager.menuState = self.controlsManager.closedMenuState;
 
   // Added in https://github.com/organicmaps/organicmaps/pull/7333
   // After all users migrate to OAuth2 we can remove next code
@@ -515,7 +535,7 @@ NSString * const kSettingsSegue = @"Map2Settings";
 
   /// @todo: Uncomment update dialog when will be ready to handle big traffic bursts.
   /*
-  if (!DeepLinkHandler.shared.isLaunchedByDeeplink)
+  if (!DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
   {
     auto const todo = GetFramework().ToDoAfterUpdate();
     switch (todo) {
@@ -536,8 +556,8 @@ NSString * const kSettingsSegue = @"Map2Settings";
   [super viewDidAppear:animated];
   // Cold start deep links should be handled when the map is initialized.
   // Otherwise PP container view is nil, or there is no animation/selection of the point.
-  if (DeepLinkHandler.shared.isLaunchedByDeeplink)
-    (void)[DeepLinkHandler.shared handleDeepLinkAndReset];
+  if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
+    (void)[DeepLinkHandler.shared handlePendingDeepLink];
 }
 
 - (void)viewDidLayoutSubviews
@@ -608,9 +628,9 @@ NSString * const kSettingsSegue = @"Map2Settings";
 {
   [super viewWillDisappear:animated];
 
-  if (self.navigationDashboardManager.state == MWMNavigationDashboardStateClosed)
-    self.controlsManager.menuRestoreState = self.controlsManager.menuState;
-  GetFramework().SetRenderingDisabled(false);
+  // The shared EAGLView may already be hosted by CarPlay while the phone controller disappears.
+  if (![MWMCarPlayService shared].isCarplayActivated)
+    GetFramework().SetRenderingDisabled(false);
   self.isMapVisible = NO;
 }
 
@@ -693,12 +713,35 @@ NSString * const kSettingsSegue = @"Map2Settings";
 #pragma mark - Open controllers
 - (void)openMenu
 {
-  [self.controlsManager.tabBarController onMenuButtonPressed:self];
+  // The menu belongs to the map, so a link that arrives over another screen returns to the map first.
+  // Open it after the pop: viewWillAppear restores the closed state of the map controls.
+  UINavigationController * navigationController = self.navigationController;
+  [navigationController popToRootViewControllerAnimated:YES];
+  id<UIViewControllerTransitionCoordinator> coordinator = navigationController.transitionCoordinator;
+  if (!coordinator)
+  {
+    [self.controlsManager openMenuFromDeepLink];
+    return;
+  }
+  // A link handled during the pop replaces this one, so the menu must not cover its destination.
+  NSURL * url = DeepLinkHandler.shared.url;
+  [coordinator animateAlongsideTransition:nil
+                               completion:^(id<UIViewControllerTransitionCoordinatorContext>) {
+                                 if ([DeepLinkHandler.shared.url isEqual:url])
+                                   [self.controlsManager openMenuFromDeepLink];
+                               }];
 }
 
 - (void)openSettings
 {
-  [self performSegueWithIdentifier:kSettingsSegue sender:nil];
+  // Opening Settings from a link or the menu also closes the menu or layers sheet covering the map.
+  MWMMapViewControlsManager * controlsManager = self.controlsManager;
+  MWMBottomMenuState const menuState = controlsManager.menuState;
+  if (menuState == MWMBottomMenuStateActive || menuState == MWMBottomMenuStateLayers)
+    controlsManager.menuState = controlsManager.closedMenuState;
+  // Switching apps to open a link outlasts the short menu/Layers animations,
+  // so normal cross-app links need no modal-transition queue.
+  [SettingsBuilder showRootIn:self.navigationController];
 }
 
 - (void)openMapsDownloader:(MWMMapDownloaderMode)mode
@@ -728,9 +771,8 @@ NSString * const kSettingsSegue = @"Map2Settings";
 
 - (void)openDrivingOptions
 {
-  UIStoryboard * sb = [UIStoryboard instance:MWMStoryboardDrivingOptions];
-  UIViewController * vc = [sb instantiateInitialViewController];
-  [self.navigationController pushViewController:vc animated:YES];
+  [self.navigationController pushViewController:[SettingsBuilder buildRoutingOptionsWithRouterType:MWMRouter.renderType]
+                                       animated:YES];
 }
 
 - (void)processMyPositionStateModeEvent:(MWMMyPositionMode)mode
@@ -830,6 +872,13 @@ NSString * const kSettingsSegue = @"Map2Settings";
     MWMDownloadMapsViewController * dvc = segue.destinationViewController;
     NSNumber * mode = sender;
     dvc.mode = (MWMMapDownloaderMode)mode.integerValue;
+  }
+  else if ([segue.identifier isEqualToString:kCategorySelectorSegue])
+  {
+    MWMObjectsCategorySelectorController * dvc = segue.destinationViewController;
+    m2::PointD position;
+    [(NSValue *)sender getValue:&position];
+    [dvc setCreatedPosition:position];
   }
 }
 
@@ -982,9 +1031,9 @@ NSString * const kSettingsSegue = @"Map2Settings";
 
 - (void)enableCarPlayRepresentation
 {
-  UIViewController * presentedController = self.presentedViewController;
-  if (presentedController != nil)
-    [presentedController dismissViewControllerAnimated:NO completion:nil];
+  [_searchManager close];
+  if (![_controlsManager dismissBottomMenuIfPresentedAnimated:NO])
+    [self.presentedViewController dismissViewControllerAnimated:NO completion:nil];
   [[MapsAppDelegate theApp] showMap];
   [self loadViewIfNeeded];
   [self.mapView removeFromSuperview];
@@ -1074,6 +1123,9 @@ NSString * const kSettingsSegue = @"Map2Settings";
 
 - (void)closeCurrentView
 {
+  if ([_controlsManager dismissBottomMenuIfPresentedAnimated:YES])
+    return;
+
   if (self.presentedViewController)
   {
     [self dismissViewControllerAnimated:YES completion:nil];
@@ -1109,16 +1161,13 @@ NSString * const kSettingsSegue = @"Map2Settings";
   __weak __typeof(self) weakSelf = self;
   [self.trackRecordingManager addObserver:self
         recordingIsActiveDidChangeHandler:^(TrackRecordingState state, TrackInfo * _Nonnull trackInfo,
-                                            ElevationProfileData * _Nonnull (^_Nullable elevationData)()) {
+                                            ElevationProfileData * _Nullable (^elevationData)()) {
           __strong __typeof(weakSelf) self = weakSelf;
           if (!self)
             return;
           switch (state)
           {
-          case TrackRecordingStateInactive:
-            [self stopObservingTrackRecordingUpdates];
-            [self.controlsManager setTrackRecordingButtonState:TrackRecordingButtonStateClosed];
-            break;
+          case TrackRecordingStateInactive: [self stopObservingTrackRecordingUpdates]; break;
           case TrackRecordingStateActive:
             if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive)
               return;
@@ -1132,8 +1181,10 @@ NSString * const kSettingsSegue = @"Map2Settings";
 - (void)stopObservingTrackRecordingUpdates
 {
   [self.trackRecordingManager removeObserver:self];
-  if (self.trackRecordingManager.isActive)
-    [self.controlsManager setTrackRecordingButtonState:TrackRecordingButtonStateVisible];
+  // Saving can open the completed track while the recording place page still owns the button.
+  [self.controlsManager setTrackRecordingButtonState:self.trackRecordingManager.isActive
+                                                         ? TrackRecordingButtonStateVisible
+                                                         : TrackRecordingButtonStateClosed];
 }
 
 // MARK: - Handle macOS trackpad gestures

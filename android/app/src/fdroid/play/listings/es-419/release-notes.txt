@@ -1,8 +1,9 @@
-• Selecciona rutas de senderismo y ciclismo para ver sus gráficos de altitud
-• Ajuste adecuado del mapa en el antimeridiano (±180° de longitud)
-• Cambiar todos los colores de marcadores y trazas de una categoría a la vez
-• Mejor búsqueda de números de casa, más direcciones de EE. UU. cubiertas
-• Datos de OSM a fecha del 4 de abril
-• Modo de apariencia programada en Ajustes
-• Corregido el uso compartido de marcadores/trazas con otras aplicaciones
-…más en omaps.org/news
+• Sigue un recorrido guardado en ambos sentidos desde un punto del mapa o del perfil de elevación
+• Mejor búsqueda de direcciones en EE. UU. y Canadá. Más rapidez en todo el mundo
+• Datos de OSM del 2 de diciembre
+• Evita escaleras a pie o en bici y caminos sin pavimentar en bici
+• Las rutas a pie indican qué senderos son difíciles para poder evitarlos
+• Mejoras al grabar recorridos y recuperar el GPS
+• Correcciones en Android Auto
+• Animaciones más rápidas y fluidas
+Más en omaps.org/es/news

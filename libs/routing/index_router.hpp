@@ -14,6 +14,7 @@
 #include "routing/regions_decl.hpp"
 #include "routing/router.hpp"
 #include "routing/routing_callbacks.hpp"
+#include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/segmented_route.hpp"
 
@@ -26,6 +27,7 @@
 #include "geometry/tree4d.hpp"
 
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -81,14 +83,18 @@ public:
 
   void SetGuides(GuidesTracks && guides) override;
   RouterResultCode CalculateRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
-                                  bool adjustToPrevRoute, RouterDelegate const & delegate, Route & route) override;
+                                  bool adjustToPrevRoute, bool needAlternatives, RouterDelegate const & delegate,
+                                  RoutesResult & result) override;
 
   bool FindClosestProjectionToRoad(m2::PointD const & point, m2::PointD const & direction, double radius,
                                    EdgeProj & proj) override;
 
+  void SwapAltRouteToActive() override;
+
   bool GetBestOutgoingEdges(m2::PointD const & checkpoint, WorldGraph & graph, std::vector<Edge> & edges);
 
   VehicleType GetVehicleType() const { return m_vehicleType; }
+  std::shared_ptr<NumMwmIds> const & GetNumMwmIds() const { return m_numMwmIds; }
 
   template <class T>
   void SetCurrentTimeGetter(T && getter)
@@ -97,6 +103,11 @@ public:
   }
 
 private:
+  // Lightweight cleanup run at the end of every CalculateRoute invocation. Frees the road-graph,
+  // directions engine and data-source handles; does NOT touch m_lastRoute/m_lastAltRoute so the
+  // adjust-cache survives between a successful build and a later off-route rebuild.
+  void ClearRouteCalculationState();
+
   RouterResultCode CalculateSubrouteJointsMode(IndexGraphStarter & starter, RouterDelegate const & delegate,
                                                std::shared_ptr<AStarProgress> const & progress,
                                                std::vector<Segment> & subroute);
@@ -117,6 +128,8 @@ private:
 
   RouterResultCode AdjustRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                RouterDelegate const & delegate, Route & route);
+  /// Tells the estimator which endings of the search are on service roads. |finish| may be unknown.
+  void SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph);
 
   std::unique_ptr<WorldGraph> MakeWorldGraph();
 
@@ -283,6 +296,16 @@ private:
   std::unique_ptr<DirectionsEngine> m_directionsEngine;
   std::unique_ptr<SegmentedRoute> m_lastRoute;
   std::unique_ptr<FakeEdgesContainer> m_lastFakeEdges;
+  // Mirror of the active slots for the alternative route computed in CalculateRoute. Swapped
+  // into the active slots by SwapAltRouteToActive when the user selects the alternative, so
+  // AdjustRoute on a subsequent off-route rebuild adjusts to the route the user is following.
+  /// @todo Make a vector of alts here or in RoutesResult (preferred).
+  /// A major refactoring is needed, but IndexRouer becomes stateless (is a plus).
+  std::unique_ptr<SegmentedRoute> m_lastAltRoute;
+  std::unique_ptr<FakeEdgesContainer> m_lastAltFakeEdges;
+  // Strategy of the route variant the user follows, flipped by SwapAltRouteToActive and reset by
+  // ClearState. Adjustments and full rebuilds use it, see issue #13205.
+  RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;
@@ -290,5 +313,8 @@ private:
   CountryParentNameGetterFn m_countryParentNameGetterFn;
 
   TimeGetterT m_currentTimeGetter;
+
+  std::optional<RoutingOptions> m_requestRoutingOptions;
+  RoutingOptions::RoadType m_previousRoutingOptions = 0;
 };
 }  // namespace routing

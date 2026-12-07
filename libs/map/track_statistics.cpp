@@ -1,5 +1,7 @@
 #include "map/track_statistics.hpp"
 
+#include "kml/serdes_common.hpp"
+
 #include "geometry/mercator.hpp"
 
 #include "platform/distance.hpp"
@@ -7,19 +9,9 @@
 
 void TrackStatistics::CalculateDuration(kml::MultiGeometry const & geometry)
 {
-  if (!geometry.HasTimestamps())
-    return;
-
-  for (size_t i = 0; i < geometry.m_timestamps.size(); ++i)
-  {
-    ASSERT(geometry.HasTimestampsFor(i), ());
-    auto const & ts = geometry.m_timestamps[i];
+  for (auto const & ts : geometry.m_timestamps)
     if (!ts.empty())
-    {
-      ASSERT_GREATER_OR_EQUAL(ts.back(), ts.front(), ());
-      m_duration += ts.back() - ts.front();
-    }
-  }
+      m_duration += static_cast<double>(ts.back()) - ts.front();
 }
 
 void TrackStatistics::AddGpsInfoPoint(location::GpsInfo const & point)
@@ -36,7 +28,7 @@ void TrackStatistics::AddGpsInfoPoint(location::GpsInfo const & point)
 
   if (point.HasAltitude())
   {
-    auto const altitude = geometry::Altitude(point.m_altitude);
+    auto const altitude = kml::ToAltitude(point.m_altitude);
 
     if (m_previousAltitude != geometry::kInvalidAltitude)
     {
@@ -57,6 +49,10 @@ void TrackStatistics::AddGpsInfoPoint(location::GpsInfo const & point)
 
     m_previousAltitude = altitude;
   }
+  else
+  {
+    m_hasMissingAltitude = true;
+  }
 
   m_previousPoint = pt;
   m_previousTimestamp = point.m_timestamp;
@@ -69,7 +65,7 @@ std::string TrackStatistics::GetFormattedLength() const
 
 std::string TrackStatistics::GetFormattedDuration() const
 {
-  return platform::Duration(static_cast<int>(m_duration)).GetPlatformLocalizedString();
+  return platform::Duration(m_duration).GetPlatformLocalizedString();
 }
 
 std::string TrackStatistics::GetFormattedAscent() const

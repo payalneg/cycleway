@@ -1,9 +1,9 @@
-• Izberite pohodniške in kolesarske poti, da si ogledate njihove grafe nadmorske višine
-• Pravilno zavijanje zemljevida na antimeridianu (±180° zemljepisne dolžine)
-• Spremenite vse barve zaznamkov in sledi v kategoriji naenkrat
-• Boljše iskanje hišnih številk, več zajetih ameriških naslovov
-• Podatki OSM od 4. aprila
-• Način načrtovanega videza v nastavitvah
-• Popravljena delitev zaznamkov/sledi z drugimi aplikacijami
-• Popravljeno nalaganje popravkov zemljevidov v OSM
-…več na omaps.org/news
+• Shranjena pot: izberite začetek na zemljevidu ali višinskem profilu. Sledite v katero koli smer.
+• Hitrejše iskanje, boljši rezultati iskanja naslovov v ZDA in Kanadi
+• Podatki OSM: 2. december
+• Izogibajte se stopnicam peš ali s kolesom ter neasfaltiranim cestam s kolesom
+• Pohodniške poti označujejo zahtevne poti, da se jim lahko izognete
+• Boljše snemanje poti in obnovitev GPS-signala
+• Popravki za Android Auto
+• Hitrejše in bolj tekoče animacije zemljevida
+Več na omaps.org/news

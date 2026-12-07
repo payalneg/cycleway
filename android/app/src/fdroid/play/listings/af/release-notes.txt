@@ -1,9 +1,9 @@
-• Kies stap- en fietspaaie om hul hoogtediagramme te sien
-• Korrekte kaartomvatting by die antimeridiaan (±180° lengtegraad)
-• Verander alle boekmerk- en roetekleure in 'n kategorie gelyktydig
-• Verbeterde soektog na huisnommers, meer Amerikaanse adresse word nou gedek
-• OSM-data vanaf 4 April
-• Beplande voorkomsmodus in Instellings
-• Deling van boekmerke/roetes met ander toepassings is reggestel
-• Oplaai van kaartwysigings na OSM is reggestel
-…meer by omaps.org/news
+• Kies waar om op die kaart of hoogtediagram by 'n gestoorde roete aan te sluit. Volg dit in enige rigting.
+• Beter adresopsporing in die VSA en Kanada. Vinniger soektog oral
+• OpenStreetMap-data per 2 Desember
+• Vermy trappe te voet of per fiets, en onverharde paaie per fiets
+• Staproetes merk moeilike roetes sodat jy dit kan vermy
+• Verbeterde spooropname en GPS-herstel
+• Android Auto-regstellings
+• Vinniger, gladder kaartanimasies
+Meer by omaps.org/af/news

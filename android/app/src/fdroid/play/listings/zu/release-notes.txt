@@ -1,7 +1,9 @@
-• Khetha izindlela zokuhamba ngezinyawo nezokugibela ibhayisikili ukuze ubone amashadi abo wokuphakama
-• Ukugoqwa kwemephu okufanele e-antimeridian (±180° ubude)
-• Shintsha yonke imibala yamabookmark nemizila esigabeni ngasikhathi sinye
-• Ukusesha okungcono kwezinombolo zezindlu, kuhlanganiswe amakheli amaningi ase-US
-• Idatha ye-OSM kusukela mhla zingama-4 ku-Ephreli
-• Imodi yokubonakala ehleliwe kuzilungiselelo
-…okuningi ku-omaps.org/news
+• Khetha isiqalo ebalazweni noma eshadini lokuphakama, ulandele umzila ogciniwe kunoma yiluphi uhlangothi
+• Ukuseshwa okusheshayo, imiphumela yekheli engcono e-US naseCanada
+• OSM: 2 Disemba
+• Gwema izitebhisi ngezinyawo noma ngebhayisikili, nemigwaqo engakhonkiwe ngebhayisikili
+• Imigudu enzima iphawuliwe ukuze uyigweme uma uhamba ngezinyawo
+• Ukuqoshwa komzila nokubuyiswa kwe-GPS okuthuthukile
+• Izilungiso ze-Android Auto
+• Imephu inyakaza ngokushesha nangokushelela
+Kabanzi ku-omaps.org/news

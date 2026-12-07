@@ -1,9 +1,9 @@
-• Tschernai rutas d'excursiun e da velo per vesair diagrams d'autezza
-• Visualisaziun correcta da la carta a l'antimeridian (±180°)
-• Midai colurs da segnapostas e percurs en ina categoria
-• Meglier retschertga per numers da chasa, dapli adressas US
-• Datas OSM dal 4 d'avrigl
-• Modus d'appariziun planisà en las configuraziuns
-• Corregì la partiziun da segnapostas/percurs ad autras apps
-• Corregì il transferiment da modificaziuns ad OSM
-…dapli sin omaps.org/news
+• Suonda in fastiz memorisà en omaduas direcziuns d’in punct sin la charta u il profil d’autezza anora
+• Tschertga pli svelta dapertut, meglra tschertga d’adressas en ils SUA ed il Canada
+• Datas OSM dals 2 da december
+• Evitescha stgalas a pe ed en velo, e vias betg asfaltadas en velo
+• Sendas difficilas èn marcadas sin rutas a pe e sa laschan evitar
+• Registraziun da fastizs e recepziun GPS meglieradas
+• Correcturas per Android Auto
+• Animaziuns pli sveltas e fluidas
+Dapli sin omaps.org/news

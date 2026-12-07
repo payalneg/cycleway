@@ -1,9 +1,9 @@
-• OSM podaci o mapama od 10. marta, podaci s Wikipedije od 1. marta
-• Detaljnije izohipse za kineske pokrajine
-• Dodani redovi stabala, kožne radnje i radnje koje prodaju vjerske proizvode
-• Dodana podrška za uslovna ograničenja brzine
-• Tanzanija podijeljena na manje regija
-• Poboljšan prikaz radnog vremena objekata
-• Ispravljeno nekoliko padova aplikacije
-• Poboljšani prijevodi naziva aplikacija i zemalja
-…više na omaps.org/news
+• Odaberite gdje ćete se na mapi ili profilu nadmorske visine priključiti na spremljenu stazu. Pratite je u bilo kojem smjeru
+• Bolja pretraga adresa u SAD-u i Kanadi. Brža pretraga svugdje
+• OpenStreetMap podaci od 2. decembra
+• Izbjegavajte stepenice pješice ili biciklom, i neasfaltirane ceste biciklom
+• Pješačke rute označavaju teške staze kako biste ih mogli izbjeći
+• Poboljšano snimanje staze i GPS oporavak
+• Popravci za Android Auto
+• Brže i glađe animacije karte
+Više na omaps.org/news

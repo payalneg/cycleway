@@ -21,9 +21,6 @@ set(SRC
   classificator.hpp
   classificator_loader.cpp
   classificator_loader.hpp
-  complex/serdes.cpp
-  complex/serdes.hpp
-  complex/serdes_utils.hpp
   complex/tree_node.hpp
   cuisines.cpp
   cuisines.hpp
@@ -40,18 +37,17 @@ set(SRC
   drawing_rule_def.hpp
   drawing_rules.cpp
   drawing_rules.hpp
-  drules_include.hpp
+  drules_format.cpp
+  drules_format.hpp
   drules_selector.cpp
   drules_selector.hpp
   drules_selector_parser.cpp
   drules_selector_parser.hpp
-  drules_struct.pb.cc
-  drules_struct.pb.h
+  drules_struct.hpp
   edit_journal.cpp
   edit_journal.hpp
   editable_map_object.cpp
   editable_map_object.hpp
-  fake_feature_ids.cpp
   fake_feature_ids.hpp
   feature.cpp
   feature.hpp
@@ -89,7 +85,6 @@ set(SRC
   index_builder.hpp
   interval_index.hpp
   interval_index_builder.hpp
-  isolines_info.cpp
   isolines_info.hpp
   map_object.cpp
   map_object.hpp
@@ -105,6 +100,7 @@ set(SRC
   postcodes_matcher.hpp  # it's in indexer EditableMapObject depends on postcodes_matcher
   rank_table.cpp
   rank_table.hpp
+  route_relation.cpp
   route_relation.hpp
   road_shields_parser.cpp
   road_shields_parser.hpp
@@ -133,18 +129,13 @@ set(SRC
   unique_index.hpp
   utils.cpp
   utils.hpp
+  v2/cell_trie.hpp
+  v2/ids_packet.hpp
+  v2/succinct_wrapper.hpp
   validate_and_format_contacts.cpp
   validate_and_format_contacts.hpp
+  value_set.hpp
 )
-
-set(OTHER_FILES drules_struct.proto)
-
-# Disable warnings.
-set_source_files_properties(drules_struct.pb.cc PROPERTIES COMPILE_FLAGS
-  "$<$<CXX_COMPILER_ID:AppleClang,Clang>:-Wno-shorten-64-to-32> $<$<CXX_COMPILER_ID:GNU>:-Wno-deprecated-declarations>"
-)
-
-file(COPY ${OTHER_FILES} DESTINATION ${CMAKE_BINARY_DIR})
 
 omim_add_library(${PROJECT_NAME} ${SRC})
 
@@ -152,7 +143,6 @@ target_link_libraries(${PROJECT_NAME}
   PUBLIC
     platform
     geometry
-    protobuf
     coding
     om::timezone
 )

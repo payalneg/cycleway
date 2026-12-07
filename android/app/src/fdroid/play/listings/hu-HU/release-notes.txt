@@ -1,8 +1,9 @@
-• Válassza ki a túra- és kerékpáros útvonalakat, hogy megnézze a magassági diagramjaikat.
-• A térkép megfelelő megjelenítése az antimeridiánnál (±180° hosszúság)
-• Egyszerre megváltoztathatja az összes könyvjelző és nyomvonal színét egy kategóriában.
-• Jobb keresés a házszámokra, több amerikai cím lefedése
-• OSM-adatok április 4-től
-• Ütemezett megjelenési mód a Beállításokban
-• Javított könyvjelzők/nyomvonalak megosztása más alkalmazásokkal
-…még több az omaps.org/hu/news oldalon
+• Válassz kezdőpontot a térképen vagy a magasságprofilon, és kövesd a mentett nyomvonalat bármelyik irányban
+• Jobb címkeresés az Egyesült Államokban és Kanadában. Gyorsabb keresés mindenhol
+• OSM: december 2.
+• Gyalog és kerékpárral kerülhetők a lépcsők, kerékpárral a burkolatlan utak is
+• A gyalogos útvonalak jelzik a nehéz ösvényeket, így elkerülheted őket
+• Jobb útvonal-rögzítés és GPS-helyreállítás
+• Android Auto-javítások
+• Gyorsabb, simább térképanimációk
+Továbbiak: omaps.org/hu/news

@@ -1,13 +1,9 @@
 #include "drape/batcher.hpp"
 #include "drape/batcher_helpers.hpp"
-#include "drape/cpu_buffer.hpp"
 #include "drape/index_storage.hpp"
 #include "drape/vertex_array_buffer.hpp"
 
 #include "base/assert.hpp"
-#include "base/stl_helpers.hpp"
-
-#include <utility>
 
 namespace dp
 {
@@ -112,9 +108,9 @@ IndicesRange Batcher::InsertTriangleList(ref_ptr<GraphicsContext> context, Rende
 }
 
 void Batcher::InsertTriangleStrip(ref_ptr<GraphicsContext> context, RenderState const & state,
-                                  ref_ptr<AttributeProvider> params)
+                                  ref_ptr<AttributeProvider> params, bool canDivide)
 {
-  InsertTriangleStrip(context, state, params, nullptr);
+  InsertPrimitives<TriangleStripBatch>(context, state, params, nullptr, 0 /* vertexStride */, canDivide);
 }
 
 IndicesRange Batcher::InsertTriangleStrip(ref_ptr<GraphicsContext> context, RenderState const & state,
@@ -241,10 +237,10 @@ void Batcher::FinalizeBucket(ref_ptr<GraphicsContext> context, RenderState const
 
 void Batcher::Flush(ref_ptr<GraphicsContext> context)
 {
-  ASSERT(m_flushInterface != NULL, ());
+  ASSERT(m_flushInterface, ());
   std::for_each(m_buckets.begin(), m_buckets.end(), [this, context](TBuckets::value_type & bucket)
   {
-    ASSERT(bucket.second != nullptr, ());
+    ASSERT(bucket.second, ());
     bucket.second->GetBuffer()->Preflush(context);
     m_flushInterface(bucket.first, std::move(bucket.second));
   });
@@ -267,7 +263,8 @@ IndicesRange Batcher::InsertPrimitives(ref_ptr<GraphicsContext> context, RenderS
     wrapper.SetVAO(vao);
 
     TBatcher batch(wrapper, std::forward<TArgs>(batcherArgs)...);
-    batch.SetCanDivideStreams(handle == nullptr);
+    // An overlay handle needs undivided streams, on top of the batch's own restriction.
+    batch.SetCanDivideStreams(batch.CanDivideStreams() && handle == nullptr);
     batch.SetVertexStride(vertexStride);
     batch.BatchData(context, params);
 

@@ -13,6 +13,13 @@
 #include "base/string_utils.hpp"
 #include "base/timer.hpp"
 
+#include <algorithm>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+#include <glaze/util/zmij.hpp>
+
 namespace kml
 {
 namespace
@@ -25,7 +32,6 @@ std::string_view constexpr kStyleUrl = "styleUrl";
 std::string_view constexpr kPair = "Pair";
 std::string_view constexpr kExtendedData = "ExtendedData";
 std::string_view constexpr kCompilation = "mwm:compilation";
-std::string_view constexpr kCompilationFooter = "</mwm:compilation>\n";
 std::string_view constexpr kExtendedDataHeader = "<ExtendedData xmlns:mwm=\"https://omaps.app\">\n";
 std::string_view constexpr kExtendedDataFooter = "</ExtendedData>\n";
 std::string_view constexpr kCoordinates = "coordinates";
@@ -35,7 +41,7 @@ bool IsTrack(std::string const & s)
   return s == "Track" || s == "gx:Track";
 }
 
-bool IsCoord(std::string const & s)
+bool IsCoord(std::string_view s)
 {
   return s == "coord" || s == "gx:coord";
 }
@@ -89,8 +95,9 @@ PredefinedColor ExtractPlacemarkPredefinedColor(std::string const & s)
   if (s == "#placemark-bluegray")
     return PredefinedColor::BlueGray;
 
-  // Default color.
-  return PredefinedColor::Red;
+  // Unknown styleUrl: not a preset. The caller resolves StyleMap aliases and may read an explicit
+  // custom IconStyle color; a truly colorless pin is coerced to the default preset later.
+  return PredefinedColor::None;
 }
 
 constexpr std::string_view GetStyleForPredefinedColor(PredefinedColor color)
@@ -130,24 +137,55 @@ BookmarkIcon GetIcon(std::string const & iconName)
   return BookmarkIcon::None;
 }
 
-void SaveStyle(Writer & writer, std::string_view style, std::string_view const indent)
+void SaveColorToABGR(Writer & writer, uint32_t rgba)
+{
+  writer << NumToHex(static_cast<uint8_t>(rgba & 0xFF)) << NumToHex(static_cast<uint8_t>((rgba >> 8) & 0xFF))
+         << NumToHex(static_cast<uint8_t>((rgba >> 16) & 0xFF)) << NumToHex(static_cast<uint8_t>((rgba >> 24) & 0xFF));
+}
+
+// Preset style: a tintable <Icon><href> plus an explicit <color> so 3rd-party viewers that honour
+// IconStyle color render the right hue (the preset name in the style id keeps old OM compatible).
+void SaveStyle(Writer & writer, std::string_view style, uint32_t iconColorRGBA, std::string_view const indent)
 {
   if (style.empty())
     return;
 
-  writer << indent << kIndent2 << "<Style id=\"" << style << "\">\n"
-         << indent << kIndent4 << "<IconStyle>\n"
-         << indent << kIndent6 << "<Icon>\n"
+  writer << indent << kIndent2 << "<Style id=\"" << style << "\">\n" << indent << kIndent4 << "<IconStyle>\n";
+  writer << indent << kIndent6 << "<color>";
+  SaveColorToABGR(writer, iconColorRGBA);
+  writer << "</color>\n";
+  writer << indent << kIndent6 << "<Icon>\n"
          << indent << kIndent8 << "<href>https://omaps.app/placemarks/" << style << ".png</href>\n"
          << indent << kIndent6 << "</Icon>\n"
          << indent << kIndent4 << "</IconStyle>\n"
          << indent << kIndent2 << "</Style>\n";
 }
 
-void SaveColorToABGR(Writer & writer, uint32_t rgba)
+// Shared document-level style id for a custom (non-preset) color, referenced by every bookmark of
+// that exact color via <styleUrl>.
+std::string GetStyleForCustomColor(uint32_t rgba)
 {
-  writer << NumToHex(static_cast<uint8_t>(rgba & 0xFF)) << NumToHex(static_cast<uint8_t>((rgba >> 8) & 0xFF))
-         << NumToHex(static_cast<uint8_t>((rgba >> 16) & 0xFF)) << NumToHex(static_cast<uint8_t>((rgba >> 24) & 0xFF));
+  return "placemark-" + NumToHex(rgba);
+}
+
+// One <Style> per unique custom color across all bookmarks. No <Icon><href>: there is no per-color
+// asset, and a dead href makes 3rd-party viewers fall back unpredictably; the <color> alone lets
+// them tint a default pin.
+void SaveCustomColorStyles(Writer & writer, std::vector<BookmarkData> const & bookmarksData)
+{
+  std::set<uint32_t> customColors;
+  for (auto const & bm : bookmarksData)
+    if (IsCustomBookmarkColor(bm.m_color))
+      customColors.insert(bm.m_color.m_rgba);
+
+  for (auto const rgba : customColors)
+  {
+    writer << kIndent2 << "<Style id=\"" << GetStyleForCustomColor(rgba) << "\">\n" << kIndent4 << "<IconStyle>\n";
+    writer << kIndent6 << "<color>";
+    SaveColorToABGR(writer, rgba);
+    writer << "</color>\n";
+    writer << kIndent4 << "</IconStyle>\n" << kIndent2 << "</Style>\n";
+  }
 }
 
 std::string TimestampToString(Timestamp const & timestamp)
@@ -212,68 +250,45 @@ void SaveStringsMap(Writer & writer, std::map<std::string, std::string> const & 
   writer << indent << "</mwm:" << tagName << ">\n";
 }
 
-void SaveCategoryData(Writer & writer, CategoryData const & categoryData, std::string const & extendedServerId,
-                      std::vector<CategoryData> const * compilationData);
-
-void SaveCategoryExtendedData(Writer & writer, CategoryData const & categoryData, std::string const & extendedServerId,
-                              std::vector<CategoryData> const * compilationData)
+void SaveCategoryExtendedData(Writer & writer, CategoryData const & categoryData)
 {
-  if (compilationData)
-  {
-    writer << kIndent2 << kExtendedDataHeader;
-  }
-  else
-  {
-    std::string compilationAttributes;
-    if (categoryData.m_compilationId != kInvalidCompilationId)
-      compilationAttributes += " id=\"" + strings::to_string(categoryData.m_compilationId) + "\"";
-    compilationAttributes += " type=\"" + DebugPrint(categoryData.m_type) + "\"";
-    writer << kIndent4 << "<" << kCompilation << compilationAttributes << ">\n";
-  }
+  writer << kIndent2 << kExtendedDataHeader;
 
-  auto const & indent = compilationData ? kIndent4 : kIndent6;
-
-  if (!extendedServerId.empty() && compilationData)
-    writer << indent << "<mwm:serverId>" << extendedServerId << "</mwm:serverId>\n";
-
-  SaveLocalizableString(writer, categoryData.m_name, "name", indent);
-  SaveLocalizableString(writer, categoryData.m_annotation, "annotation", indent);
-  SaveLocalizableString(writer, categoryData.m_description, "description", indent);
-
-  if (!compilationData)
-    writer << indent << "<mwm:visibility>" << (categoryData.m_visible ? "1" : "0") << "</mwm:visibility>\n";
+  SaveLocalizableString(writer, categoryData.m_name, "name", kIndent4);
+  SaveLocalizableString(writer, categoryData.m_annotation, "annotation", kIndent4);
+  SaveLocalizableString(writer, categoryData.m_description, "description", kIndent4);
 
   if (!categoryData.m_imageUrl.empty())
-    writer << indent << "<mwm:imageUrl>" << categoryData.m_imageUrl << "</mwm:imageUrl>\n";
+    writer << kIndent4 << "<mwm:imageUrl>" << categoryData.m_imageUrl << "</mwm:imageUrl>\n";
 
   if (!categoryData.m_authorId.empty() || !categoryData.m_authorName.empty())
   {
-    writer << indent << "<mwm:author id=\"" << categoryData.m_authorId << "\">";
+    writer << kIndent4 << "<mwm:author id=\"" << categoryData.m_authorId << "\">";
     SaveStringWithCDATA(writer, categoryData.m_authorName);
     writer << "</mwm:author>\n";
   }
 
   if (categoryData.m_lastModified != Timestamp())
   {
-    writer << indent << "<mwm:lastModified>" << TimestampToString(categoryData.m_lastModified)
+    writer << kIndent4 << "<mwm:lastModified>" << TimestampToString(categoryData.m_lastModified)
            << "</mwm:lastModified>\n";
   }
 
   double constexpr kEps = 1e-5;
   if (fabs(categoryData.m_rating) > kEps)
-    writer << indent << "<mwm:rating>" << strings::to_string(categoryData.m_rating) << "</mwm:rating>\n";
+    writer << kIndent4 << "<mwm:rating>" << strings::to_string(categoryData.m_rating) << "</mwm:rating>\n";
 
   if (categoryData.m_reviewsNumber > 0)
   {
-    writer << indent << "<mwm:reviewsNumber>" << strings::to_string(categoryData.m_reviewsNumber)
+    writer << kIndent4 << "<mwm:reviewsNumber>" << strings::to_string(categoryData.m_reviewsNumber)
            << "</mwm:reviewsNumber>\n";
   }
 
-  writer << indent << "<mwm:accessRules>" << DebugPrint(categoryData.m_accessRules) << "</mwm:accessRules>\n";
+  writer << kIndent4 << "<mwm:accessRules>" << DebugPrint(categoryData.m_accessRules) << "</mwm:accessRules>\n";
 
-  SaveStringsArray(writer, categoryData.m_tags, "tags", indent);
+  SaveStringsArray(writer, categoryData.m_tags, "tags", kIndent4);
 
-  SaveStringsArray(writer, categoryData.m_toponyms, "toponyms", indent);
+  SaveStringsArray(writer, categoryData.m_toponyms, "toponyms", kIndent4);
 
   std::vector<std::string_view> languageCodes;
   languageCodes.reserve(categoryData.m_languageCodes.size());
@@ -281,47 +296,39 @@ void SaveCategoryExtendedData(Writer & writer, CategoryData const & categoryData
     if (auto const str = StringUtf8Multilang::GetLangByCode(lang); !str.empty())
       languageCodes.push_back(str);
 
-  SaveStringsArray(writer, languageCodes, "languageCodes", indent);
+  SaveStringsArray(writer, languageCodes, "languageCodes", kIndent4);
 
-  SaveStringsMap(writer, categoryData.m_properties, "properties", indent);
+  SaveStringsMap(writer, categoryData.m_properties, "properties", kIndent4);
 
-  if (compilationData)
-    for (auto const & compilationDatum : *compilationData)
-      SaveCategoryData(writer, compilationDatum, {} /* extendedServerId */, nullptr /* compilationData */);
-
-  if (compilationData)
-    writer << kIndent2 << kExtendedDataFooter;
-  else
-    writer << kIndent4 << kCompilationFooter;
+  writer << kIndent2 << kExtendedDataFooter;
 }
 
-void SaveCategoryData(Writer & writer, CategoryData const & categoryData, std::string const & extendedServerId,
-                      std::vector<CategoryData> const * compilationData)
+void SaveCategoryData(Writer & writer, CategoryData const & categoryData)
 {
-  if (compilationData)
+  for (uint8_t i = 0; i < base::Underlying(PredefinedColor::Count); ++i)
   {
-    for (uint8_t i = 0; i < base::Underlying(PredefinedColor::Count); ++i)
-      SaveStyle(writer, GetStyleForPredefinedColor(static_cast<PredefinedColor>(i)), kIndent0);
-
-    // Use CDATA if we have special symbols in the name.
-    if (auto name = GetDefaultLanguage(categoryData.m_name))
-    {
-      writer << kIndent2 << "<name>";
-      SaveStringWithCDATA(writer, *name);
-      writer << "</name>\n";
-    }
-
-    if (auto const description = GetDefaultLanguage(categoryData.m_description))
-    {
-      writer << kIndent2 << "<description>";
-      SaveStringWithCDATA(writer, *description);
-      writer << "</description>\n";
-    }
-
-    writer << kIndent2 << "<visibility>" << (categoryData.m_visible ? "1" : "0") << "</visibility>\n";
+    auto const color = static_cast<PredefinedColor>(i);
+    SaveStyle(writer, GetStyleForPredefinedColor(color), ColorFromPredefinedColor(color).GetRGBA(), kIndent0);
   }
 
-  SaveCategoryExtendedData(writer, categoryData, extendedServerId, compilationData);
+  // Use CDATA if we have special symbols in the name.
+  if (auto const name = GetStringForExport(categoryData.m_name); !name.empty())
+  {
+    writer << kIndent2 << "<name>";
+    SaveStringWithCDATA(writer, name);
+    writer << "</name>\n";
+  }
+
+  if (auto const description = GetStringForExport(categoryData.m_description); !description.empty())
+  {
+    writer << kIndent2 << "<description>";
+    SaveStringWithCDATA(writer, description);
+    writer << "</description>\n";
+  }
+
+  writer << kIndent2 << "<visibility>" << (categoryData.m_visible ? "1" : "0") << "</visibility>\n";
+
+  SaveCategoryExtendedData(writer, categoryData);
 }
 
 void SaveBookmarkExtendedData(Writer & writer, BookmarkData const & bookmarkData)
@@ -365,8 +372,6 @@ void SaveBookmarkExtendedData(Writer & writer, BookmarkData const & bookmarkData
     SaveStringsArray(writer, boundTracks, "boundTracks", kIndent6);
   }
 
-  writer << kIndent6 << "<mwm:visibility>" << (bookmarkData.m_visible ? "1" : "0") << "</mwm:visibility>\n";
-
   if (!bookmarkData.m_nearestToponym.empty())
   {
     writer << kIndent6 << "<mwm:nearestToponym>";
@@ -379,15 +384,6 @@ void SaveBookmarkExtendedData(Writer & writer, BookmarkData const & bookmarkData
 
   SaveStringsMap(writer, bookmarkData.m_properties, "properties", kIndent6);
 
-  if (!bookmarkData.m_compilations.empty())
-  {
-    writer << kIndent6 << "<mwm:compilations>";
-    writer << strings::to_string(bookmarkData.m_compilations.front());
-    for (size_t c = 1; c < bookmarkData.m_compilations.size(); ++c)
-      writer << "," << strings::to_string(bookmarkData.m_compilations[c]);
-    writer << "</mwm:compilations>\n";
-  }
-
   writer << kIndent4 << kExtendedDataFooter;
 }
 
@@ -395,22 +391,35 @@ void SaveBookmarkData(Writer & writer, BookmarkData const & bookmarkData)
 {
   writer << kIndent2 << "<Placemark>\n";
   writer << kIndent4 << "<name>";
-  auto const defaultLang = StringUtf8Multilang::GetLangByCode(kDefaultLangCode);
-  SaveStringWithCDATA(writer, GetPreferredBookmarkName(bookmarkData, defaultLang));
+  SaveStringWithCDATA(writer, GetPreferredBookmarkName(bookmarkData, "default"));
   writer << "</name>\n";
 
-  if (auto const description = GetDefaultLanguage(bookmarkData.m_description))
+  if (auto const description = GetStringForExport(bookmarkData.m_description); !description.empty())
   {
     writer << kIndent4 << "<description>";
-    SaveStringWithCDATA(writer, *description);
+    SaveStringWithCDATA(writer, description);
     writer << "</description>\n";
   }
+
+  // Use the standard KML <visibility> element (default is visible, so emit only when hidden).
+  if (!bookmarkData.m_visible)
+    writer << kIndent4 << "<visibility>0</visibility>\n";
 
   if (bookmarkData.m_timestamp != Timestamp())
     writer << kIndent4 << "<TimeStamp><when>" << TimestampToString(bookmarkData.m_timestamp) << "</when></TimeStamp>\n";
 
-  auto const style = GetStyleForPredefinedColor(bookmarkData.m_color.m_predefinedColor);
-  writer << kIndent4 << "<styleUrl>#" << style << "</styleUrl>\n"
+  // Custom colors reference a shared #placemark-<rgbahex> style; presets keep #placemark-<name> so
+  // old OM still matches by name. A bookmark that slipped through unnormalized as {None, 0} falls
+  // back to the default preset rather than emitting an empty styleUrl.
+  std::string styleUrl;
+  if (IsCustomBookmarkColor(bookmarkData.m_color))
+    styleUrl = GetStyleForCustomColor(bookmarkData.m_color.m_rgba);
+  else if (auto const preset = GetStyleForPredefinedColor(bookmarkData.m_color.m_predefinedColor); !preset.empty())
+    styleUrl = preset;
+  else
+    styleUrl = GetStyleForPredefinedColor(PredefinedColor::Red);
+
+  writer << kIndent4 << "<styleUrl>#" << styleUrl << "</styleUrl>\n"
          << kIndent4 << "<Point><coordinates>" << PointToLineString(bookmarkData.m_point) << "</coordinates></Point>\n";
 
   SaveBookmarkExtendedData(writer, bookmarkData);
@@ -426,100 +435,47 @@ void SaveTrackLayer(Writer & writer, TrackLayer const & layer, std::string_view 
   writer << indent << "<width>" << strings::to_string(layer.m_lineWidth) << "</width>\n";
 }
 
-void SaveLineStrings(Writer & writer, MultiGeometry const & geom)
+void SaveTimedTrackSection(Writer & writer, MultiGeometry::LineT const & line, MultiGeometry::TimeT const & times,
+                           std::string_view indent)
 {
-  auto linesIndent = kIndent4;
-  auto const lineStringsSize = geom.GetNumberOfLinesWithouTimestamps();
+  writer << indent << "<gx:Track>\n";
+  for (auto const time : times)
+    writer << indent << kIndent4 << "<when>" << base::SecondsSinceEpochToString(time) << "</when>\n";
 
-  if (lineStringsSize > 1)
-  {
-    linesIndent = kIndent8;
-    writer << kIndent4 << "<MultiGeometry>\n";
-  }
+  for (auto const & point : line)
+    writer << indent << kIndent4 << "<gx:coord>" << PointToGxString(point) << "</gx:coord>\n";
 
-  for (size_t lineIndex = 0; lineIndex < geom.m_lines.size(); ++lineIndex)
-  {
-    auto const & line = geom.m_lines[lineIndex];
-    if (line.empty())
-    {
-      LOG(LERROR, ("Unexpected empty Track"));
-      continue;
-    }
-
-    // Skip the tracks with the timestamps when writing the <LineString> points.
-    if (geom.HasTimestampsFor(lineIndex))
-      continue;
-
-    writer << linesIndent << "<LineString><coordinates>";
-
-    writer << PointToLineString(line[0]);
-    for (size_t pointIndex = 1; pointIndex < line.size(); ++pointIndex)
-      writer << " " << PointToLineString(line[pointIndex]);
-
-    writer << "</coordinates></LineString>\n";
-  }
-
-  if (lineStringsSize > 1)
-    writer << kIndent4 << "</MultiGeometry>\n";
-}
-
-void SaveGxTracks(Writer & writer, MultiGeometry const & geom)
-{
-  auto linesIndent = kIndent4;
-  auto const gxTracksSize = geom.GetNumberOfLinesWithTimestamps();
-
-  if (gxTracksSize > 1)
-  {
-    linesIndent = kIndent8;
-    writer << kIndent4 << "<gx:MultiTrack>\n";
-    /// @TODO(KK): add the <altitudeMode>absolute</altitudeMode> if needed
-  }
-
-  for (size_t lineIndex = 0; lineIndex < geom.m_lines.size(); ++lineIndex)
-  {
-    auto const & line = geom.m_lines[lineIndex];
-    if (line.empty())
-    {
-      LOG(LERROR, ("Unexpected empty Track"));
-      continue;
-    }
-
-    // Skip the tracks without the timestamps when writing the <gx:Track> points.
-    if (!geom.HasTimestampsFor(lineIndex))
-      continue;
-
-    writer << linesIndent << "<gx:Track>\n";
-    /// @TODO(KK): add the <altitudeMode>absolute</altitudeMode> if needed
-
-    auto const & timestamps = geom.m_timestamps[lineIndex];
-    CHECK_EQUAL(line.size(), timestamps.size(), ());
-
-    for (auto const & time : timestamps)
-      writer << linesIndent << kIndent4 << "<when>" << base::SecondsSinceEpochToString(time) << "</when>\n";
-
-    for (auto const & point : line)
-      writer << linesIndent << kIndent4 << "<gx:coord>" << PointToGxString(point) << "</gx:coord>\n";
-
-    writer << linesIndent << "</gx:Track>\n";
-  }
-
-  if (gxTracksSize > 1)
-    writer << kIndent4 << "</gx:MultiTrack>\n";
+  writer << indent << "</gx:Track>\n";
 }
 
 void SaveTrackGeometry(Writer & writer, MultiGeometry const & geom)
 {
-  size_t const sz = geom.m_lines.size();
-  if (sz == 0)
+  ASSERT(geom.IsValid(), ());
+  // gx:MultiTrack accepts only timed sections. MultiGeometry keeps mixed sections in source order.
+  bool const allTimed = std::ranges::all_of(geom.m_timestamps, [](auto const & times) { return !times.empty(); });
+  bool const multipleSections = geom.m_lines.size() > 1;
+  std::string_view const wrapper = allTimed ? "gx:MultiTrack" : "MultiGeometry";
+  auto const indent = multipleSections ? kIndent8 : kIndent4;
+  if (multipleSections)
+    writer << kIndent4 << "<" << wrapper << ">\n";
+
+  for (size_t i = 0; i < geom.m_lines.size(); ++i)
   {
-    LOG(LERROR, ("Unexpected empty MultiGeometry"));
-    return;
+    auto const & line = geom.m_lines[i];
+    if (auto const & times = geom.m_timestamps[i]; !times.empty())
+    {
+      SaveTimedTrackSection(writer, line, times, indent);
+      continue;
+    }
+
+    writer << indent << "<LineString><coordinates>" << PointToLineString(line.front());
+    for (size_t j = 1; j < line.size(); ++j)
+      writer << " " << PointToLineString(line[j]);
+    writer << "</coordinates></LineString>\n";
   }
 
-  CHECK_EQUAL(geom.m_lines.size(), geom.m_timestamps.size(), ("Number of coordinates and timestamps should match"));
-
-  SaveLineStrings(writer, geom);
-  SaveGxTracks(writer, geom);
+  if (multipleSections)
+    writer << kIndent4 << "</" << wrapper << ">\n";
 }
 
 void SaveTrackExtendedData(Writer & writer, TrackData const & trackData)
@@ -540,7 +496,30 @@ void SaveTrackExtendedData(Writer & writer, TrackData const & trackData)
   }
   writer << kIndent6 << "</mwm:additionalStyle>\n";
 
-  writer << kIndent6 << "<mwm:visibility>" << (trackData.m_visible ? "1" : "0") << "</mwm:visibility>\n";
+  if (!trackData.m_routerType.empty())
+  {
+    writer << kIndent6 << "<mwm:routerType>";
+    SaveStringWithCDATA(writer, trackData.m_routerType);
+    writer << "</mwm:routerType>\n";
+  }
+
+  if (!trackData.m_stops.empty())
+  {
+    writer << kIndent6 << "<mwm:stops>\n";
+    for (auto const & stop : trackData.m_stops)
+    {
+      writer << kIndent8 << "<mwm:stop>\n";
+      writer << kIndent10 << "<mwm:point>" << PointToString(stop.m_point, ',') << "</mwm:point>\n";
+      if (!stop.m_name.empty())
+      {
+        writer << kIndent10 << "<mwm:name>";
+        SaveStringWithCDATA(writer, stop.m_name);
+        writer << "</mwm:name>\n";
+      }
+      writer << kIndent8 << "</mwm:stop>\n";
+    }
+    writer << kIndent6 << "</mwm:stops>\n";
+  }
 
   SaveStringsArray(writer, trackData.m_nearestToponyms, "nearestToponyms", kIndent6);
   SaveStringsMap(writer, trackData.m_properties, "properties", kIndent6);
@@ -551,19 +530,24 @@ void SaveTrackExtendedData(Writer & writer, TrackData const & trackData)
 void SaveTrackData(Writer & writer, TrackData const & trackData)
 {
   writer << kIndent2 << "<Placemark>\n";
-  if (auto name = GetDefaultLanguage(trackData.m_name))
+  if (auto const name = GetStringForExport(trackData.m_name); !name.empty())
   {
     writer << kIndent4 << "<name>";
-    SaveStringWithCDATA(writer, *name);
+    SaveStringWithCDATA(writer, name);
     writer << "</name>\n";
   }
 
-  if (auto const description = GetDefaultLanguage(trackData.m_description))
+  if (auto const description = GetStringForExport(trackData.m_description); !description.empty())
   {
     writer << kIndent4 << "<description>";
-    SaveStringWithCDATA(writer, *description);
+    SaveStringWithCDATA(writer, description);
     writer << "</description>\n";
   }
+
+  // Use the standard KML <visibility> element (default is visible, so emit only when hidden).
+  // Other KML readers honor it too, and it round-trips via the shared m_visible parse state.
+  if (!trackData.m_visible)
+    writer << kIndent4 << "<visibility>0</visibility>\n";
 
   if (trackData.m_layers.empty())
     MYTHROW(KmlWriter::WriteKmlException, ("Layers list is empty."));
@@ -582,29 +566,119 @@ void SaveTrackData(Writer & writer, TrackData const & trackData)
   writer << kIndent2 << "</Placemark>\n";
 }
 
-bool ParsePoint(std::string_view s, char const * delim, m2::PointD & pt, geometry::Altitude & altitude)
+void SaveAreaNumber(Writer & writer, double value)
+{
+  char buffer[64];
+  // The standard floating-point to_chars is unavailable on older supported iOS versions.
+  auto const end = glz::to_chars(buffer, value);
+  writer << std::string_view(buffer, end - buffer);
+}
+
+void SaveAreaRing(Writer & writer, AreaRing const & ring, std::string_view boundary)
+{
+  CHECK_GREATER_OR_EQUAL(ring.size(), 3, ());
+  writer << kIndent6 << "<" << boundary << "><LinearRing><coordinates>\n";
+  for (size_t i = 0; i <= ring.size(); ++i)
+  {
+    auto const & point = ring[i % ring.size()];
+    writer << kIndent8;
+    SaveAreaNumber(writer, point.m_latLon.m_lon);
+    writer << ",";
+    SaveAreaNumber(writer, point.m_latLon.m_lat);
+    if (point.m_altitude)
+    {
+      writer << ",";
+      SaveAreaNumber(writer, *point.m_altitude);
+    }
+    writer << "\n";
+  }
+  writer << kIndent6 << "</coordinates></LinearRing></" << boundary << ">\n";
+}
+
+void SaveAreaData(Writer & writer, AreaData const & area)
+{
+  CHECK(!area.m_polygons.empty(), ());
+  writer << kIndent2 << "<Placemark>\n";
+  if (auto const name = GetStringForExport(area.m_name); !name.empty())
+  {
+    writer << kIndent4 << "<name>";
+    SaveStringWithCDATA(writer, name);
+    writer << "</name>\n";
+  }
+  if (!area.m_visible)
+    writer << kIndent4 << "<visibility>0</visibility>\n";
+  if (auto const description = GetStringForExport(area.m_description); !description.empty())
+  {
+    writer << kIndent4 << "<description>";
+    SaveStringWithCDATA(writer, description);
+    writer << "</description>\n";
+  }
+  if (area.m_timestamp != Timestamp{})
+    writer << kIndent4 << "<TimeStamp><when>" << TimestampToString(area.m_timestamp) << "</when></TimeStamp>\n";
+  writer << kIndent4 << "<Style><LineStyle><color>";
+  SaveColorToABGR(writer, area.m_style.m_outlineColor);
+  writer << "</color><width>";
+  SaveAreaNumber(writer, area.m_style.m_outlineWidth);
+  writer << "</width></LineStyle><PolyStyle><color>";
+  SaveColorToABGR(writer, area.m_style.m_fillColor);
+  writer << "</color><fill>" << (area.m_style.m_fill ? "1" : "0") << "</fill><outline>"
+         << (area.m_style.m_outline ? "1" : "0") << "</outline></PolyStyle></Style>\n";
+  writer << kIndent4 << kExtendedDataHeader;
+  SaveLocalizableString(writer, area.m_name, "name", kIndent6);
+  SaveLocalizableString(writer, area.m_description, "description", kIndent6);
+  SaveStringsMap(writer, area.m_properties, "properties", kIndent6);
+  if (area.m_isMultiPolygon)
+    writer << kIndent6 << "<mwm:multiPolygon>1</mwm:multiPolygon>\n";
+  if (area.m_altitudeIsWgs84)
+    writer << kIndent6 << "<mwm:altitudeIsWgs84>1</mwm:altitudeIsWgs84>\n";
+  writer << kIndent4 << kExtendedDataFooter;
+  if (area.m_polygons.size() > 1)
+    writer << kIndent4 << "<MultiGeometry>\n";
+  for (auto const & polygon : area.m_polygons)
+  {
+    writer << kIndent4 << "<Polygon>\n";
+    if (polygon.m_extrude)
+      writer << kIndent6 << "<extrude>1</extrude>\n";
+    if (!polygon.m_altitudeMode.empty())
+    {
+      auto const tag = polygon.m_altitudeMode == "relativeToSeaFloor" || polygon.m_altitudeMode == "clampToSeaFloor"
+                         ? "gx:altitudeMode"
+                         : "altitudeMode";
+      writer << kIndent6 << "<" << tag << ">";
+      SaveStringWithCDATA(writer, polygon.m_altitudeMode);
+      writer << "</" << tag << ">\n";
+    }
+    SaveAreaRing(writer, polygon.m_outer, "outerBoundaryIs");
+    for (auto const & hole : polygon.m_holes)
+      SaveAreaRing(writer, hole, "innerBoundaryIs");
+    writer << kIndent4 << "</Polygon>\n";
+  }
+  if (area.m_polygons.size() > 1)
+    writer << kIndent4 << "</MultiGeometry>\n";
+  writer << kIndent2 << "</Placemark>\n";
+}
+
+bool ParsePoint(std::string_view s, char const * delim, m2::PointD & pt, geometry::Altitude & altitude,
+                bool singleTuple = false)
 {
   // Order in string is: lon, lat, z.
   strings::SimpleTokenizer iter(s, delim);
-  if (!iter)
+  double lon, lat;
+  if (!iter || !strings::to_double(*iter, lon) || !++iter || !strings::to_double(*iter, lat) ||
+      !IsValidLatLon(lat, lon))
     return false;
 
-  double lon;
-  if (strings::to_double(*iter, lon) && mercator::ValidLon(lon) && ++iter)
+  if (++iter)
   {
-    double lat;
-    if (strings::to_double(*iter, lat) && mercator::ValidLat(lat))
-    {
-      pt = mercator::FromLatLon(lat, lon);
-
-      double rawAltitude;
-      if (++iter && strings::to_double(*iter, rawAltitude))
-        altitude = static_cast<geometry::Altitude>(round(rawAltitude));
-
-      return true;
-    }
+    auto const elevation = *iter;
+    if (singleTuple && ++iter)
+      return false;
+    double rawAltitude;
+    if (strings::to_double(elevation, rawAltitude))
+      altitude = ToAltitude(rawAltitude);
   }
-  return false;
+  pt = mercator::FromLatLon(lat, lon);
+  return true;
 }
 
 bool ParsePoint(std::string_view s, char const * delim, m2::PointD & pt)
@@ -613,17 +687,14 @@ bool ParsePoint(std::string_view s, char const * delim, m2::PointD & pt)
   return ParsePoint(s, delim, pt, dummyAltitude);
 }
 
-bool ParsePointWithAltitude(std::string_view s, char const * delim, geometry::PointWithAltitude & point)
+std::optional<geometry::PointWithAltitude> ParsePointWithAltitude(std::string_view s, char const * delim,
+                                                                  bool singleTuple = false)
 {
   geometry::Altitude altitude = geometry::kInvalidAltitude;
   m2::PointD pt;
-  if (ParsePoint(s, delim, pt, altitude))
-  {
-    point.SetPoint(pt);
-    point.SetAltitude(altitude);
-    return true;
-  }
-  return false;
+  if (!ParsePoint(s, delim, pt, altitude, singleTuple))
+    return std::nullopt;
+  return geometry::PointWithAltitude(pt, altitude);
 }
 }  // namespace
 
@@ -632,7 +703,10 @@ void KmlWriter::Write(FileData const & fileData)
   m_writer << kKmlHeader;
 
   // Save category.
-  SaveCategoryData(m_writer, fileData.m_categoryData, fileData.m_serverId, &fileData.m_compilationsData);
+  SaveCategoryData(m_writer, fileData.m_categoryData);
+
+  // One shared style per unique custom bookmark color (presets are emitted by SaveCategoryData).
+  SaveCustomColorStyles(m_writer, fileData.m_bookmarksData);
 
   // Save bookmarks.
   for (auto const & bookmarkData : fileData.m_bookmarksData)
@@ -642,13 +716,13 @@ void KmlWriter::Write(FileData const & fileData)
   for (auto const & trackData : fileData.m_tracksData)
     SaveTrackData(m_writer, trackData);
 
+  for (auto const & area : fileData.m_areasData)
+    SaveAreaData(m_writer, area);
+
   m_writer << kKmlFooter;
 }
 
-KmlParser::KmlParser(FileData & data)
-  : m_data(data)
-  , m_categoryData(&m_data.m_categoryData)
-  , m_attrCode(StringUtf8Multilang::kUnsupportedLanguageCode)
+KmlParser::KmlParser(FileData & data) : m_data(data), m_attrCode(StringUtf8Multilang::kUnsupportedLanguageCode)
 {
   ResetPoint();
 }
@@ -663,6 +737,7 @@ void KmlParser::ResetPoint()
   m_timestamp = {};
 
   m_color = 0;
+  m_iconColor = 0;
   m_styleId.clear();
   m_mapStyleId.clear();
   m_styleUrlKey.clear();
@@ -678,43 +753,103 @@ void KmlParser::ResetPoint()
   m_trackLayers.clear();
   m_trackWidth = kDefaultTrackWidth;
   m_icon = BookmarkIcon::None;
+  m_trackStops.clear();
+  m_currentTrackStopPoint.reset();
+  m_currentTrackStopName.clear();
+  m_trackRouterType.clear();
 
   m_geometry.Clear();
   m_geometryType = GEOMETRY_TYPE_UNKNOWN;
-  m_skipTimes.clear();
-  m_lastTrackPointsCount = std::numeric_limits<size_t>::max();
+  m_polygon.reset();
+  m_areaPolygons.clear();
+  m_invalidArea = false;
+  m_areaIsMultiPolygon = false;
+  m_areaAltitudeIsWgs84 = false;
+  m_areaStyle = {};
+  m_inlineAreaStyle = {};
+  m_areaStyleReference.clear();
+}
+
+void KmlParser::ResolveAreaStyles()
+{
+  for (auto const & pending : m_pendingAreaStyles)
+  {
+    auto & style = m_data.m_areasData[pending.m_areaIndex].m_style;
+    std::string_view reference = pending.m_reference;
+    std::unordered_set<std::string_view> visited;
+    while (reference.starts_with('#') && visited.insert(reference).second)
+    {
+      auto const id = reference.substr(1);
+      if (auto const it = m_areaStyles.find(id); it != m_areaStyles.end())
+      {
+        it->second.Apply(style);
+        break;
+      }
+      auto const alias = m_mapStyle2Style.find(id);
+      if (alias == m_mapStyle2Style.end())
+        break;
+      reference = alias->second;
+    }
+    pending.m_inline.Apply(style);
+  }
+}
+
+void KmlParser::ParseAreaRing(std::string_view value, AreaRing & ring)
+{
+  if (!ring.empty())
+    m_invalidArea = true;
+  strings::Tokenize(value, " \n\r\t", [&](std::string_view tuple)
+  {
+    auto const comma = tuple.find(',');
+    auto const altitude = comma == std::string_view::npos ? comma : tuple.find(',', comma + 1);
+    AreaPoint point;
+    if (comma == std::string_view::npos || !strings::to_double(tuple.substr(0, comma), point.m_latLon.m_lon) ||
+        !strings::to_double(
+            tuple.substr(comma + 1, altitude == std::string_view::npos ? altitude : altitude - comma - 1),
+            point.m_latLon.m_lat))
+    {
+      m_invalidArea = true;
+      return;
+    }
+    if (altitude != std::string_view::npos)
+    {
+      double z;
+      if (!strings::to_double(tuple.substr(altitude + 1), z))
+      {
+        m_invalidArea = true;
+        return;
+      }
+      point.m_altitude = z;
+    }
+    ring.push_back(point);
+  });
 }
 
 void KmlParser::SetOrigin(std::string const & s)
 {
-  m_geometryType = GEOMETRY_TYPE_POINT;
-
   m2::PointD pt;
   if (ParsePoint(s, ", \n\r\t", pt))
-    m_org = pt;
-}
-
-void KmlParser::ParseAndAddPoints(MultiGeometry::LineT & line, std::string_view s, char const * blockSeparator,
-                                  char const * coordSeparator)
-{
-  strings::Tokenize(s, blockSeparator, [&](std::string_view v)
   {
-    geometry::PointWithAltitude point;
-    if (ParsePointWithAltitude(v, coordSeparator, point))
-      line.emplace_back(point);
-    else
-      LOG(LWARNING, ("Can not parse KML coordinates from", v));
-  });
+    m_geometryType = GEOMETRY_TYPE_POINT;
+    m_org = pt;
+  }
+  else
+    LOG(LWARNING, ("Can not parse KML point coordinates from", s));
 }
 
 void KmlParser::ParseLineString(std::string const & s)
 {
-  // If m_org is not empty, then it's still a Bookmark but with track data
-  if (m_org == m2::PointD::Zero())
+  if (m_geometryType != GEOMETRY_TYPE_POINT)
     m_geometryType = GEOMETRY_TYPE_LINE;
 
   MultiGeometry::LineT line;
-  ParseAndAddPoints(line, s, " \n\r\t", ",");
+  strings::Tokenize(s, " \n\r\t", [&](std::string_view coordinates)
+  {
+    if (auto const point = ParsePointWithAltitude(coordinates, ","))
+      line.push_back(*point);
+    else
+      LOG(LWARNING, ("Can not parse KML coordinates from", coordinates));
+  });
 
   if (line.size() > 1)
   {
@@ -725,71 +860,33 @@ void KmlParser::ParseLineString(std::string const & s)
 
 bool KmlParser::MakeValid()
 {
-  if (m_geometry.IsValid())
-  {
-    for (size_t lineIdx = 0; lineIdx < m_geometry.m_lines.size(); ++lineIdx)
-    {
-      auto & timestamps = m_geometry.m_timestamps[lineIdx];
-      if (timestamps.empty())
-        continue;
-
-      std::set<size_t> * skipSet = nullptr;
-      if (auto it = m_skipTimes.find(lineIdx); it != m_skipTimes.end())
-        skipSet = &it->second;
-
-      size_t const pointsSize = m_geometry.m_lines[lineIdx].size();
-      if (pointsSize + (skipSet ? skipSet->size() : 0) != timestamps.size())
-      {
-        MYTHROW(kml::DeserializerKml::DeserializeException,
-                ("Timestamps size", timestamps.size(), "mismatch with the points size:", pointsSize,
-                 "for the track:", lineIdx));
-      }
-
-      if (skipSet)
-      {
-        MultiGeometry::TimeT newTimes;
-        newTimes.reserve(timestamps.size() - skipSet->size());
-
-        for (size_t i = 0; i < timestamps.size(); ++i)
-          if (!skipSet->contains(i))
-            newTimes.push_back(timestamps[i]);
-        timestamps.swap(newTimes);
-      }
-    }
-  }
-
   if (GEOMETRY_TYPE_POINT == m_geometryType)
   {
-    if (mercator::ValidX(m_org.x) && mercator::ValidY(m_org.y))
-    {
-      // Set default name.
-      if (m_name.empty() && m_featureTypes.empty())
-        m_name[kDefaultLang] = PointToLineString(m_org);
+    // SetOrigin() sets this type only together with a validated m_org.
+    // Set default name.
+    if (m_name.empty() && m_featureTypes.empty())
+      m_name[kDefaultLang] = PointToLineString(m_org);
 
-      // Set default pin.
-      if (m_predefinedColor == PredefinedColor::None)
-        m_predefinedColor = PredefinedColor::Red;
-
-      return true;
-    }
-    return false;
+    return true;
   }
   else if (GEOMETRY_TYPE_LINE == m_geometryType)
   {
-    return m_geometry.IsValid();
+    return m_geometry.HasLines();
   }
 
   return false;
 }
 
-void KmlParser::ParseColor(std::string const & value)
+// static
+bool KmlParser::ParseColor(std::string const & value, uint32_t & color)
 {
   auto const fromHex = FromHex(value);
   if (fromHex.size() != 4)
-    return;
+    return false;
 
   // Color positions in HEX – aabbggrr.
-  m_color = ToRGBA(fromHex[3], fromHex[2], fromHex[1], fromHex[0]);
+  color = ToRGBA(fromHex[3], fromHex[2], fromHex[1], fromHex[0]);
+  return true;
 }
 
 bool KmlParser::GetColorForStyle(std::string_view styleUrl, uint32_t & color) const
@@ -800,6 +897,21 @@ bool KmlParser::GetColorForStyle(std::string_view styleUrl, uint32_t & color) co
   // Remove leading '#' symbol
   auto const it = m_styleUrl2Color.find(styleUrl.substr(1));
   if (it != m_styleUrl2Color.cend())
+  {
+    color = it->second;
+    return true;
+  }
+  return false;
+}
+
+bool KmlParser::GetIconColorForStyle(std::string_view styleUrl, uint32_t & color) const
+{
+  if (styleUrl.empty())
+    return false;
+
+  // Remove leading '#' symbol
+  auto const it = m_styleUrl2IconColor.find(styleUrl.substr(1));
+  if (it != m_styleUrl2IconColor.cend())
   {
     color = it->second;
     return true;
@@ -822,22 +934,50 @@ double KmlParser::GetTrackWidthForStyle(std::string_view styleUrl) const
 
 bool KmlParser::Push(std::string movedTag)
 {
-  std::string const & tag = m_tags.emplace_back(std::move(movedTag));
-
-  if (tag == kCompilation)
+  // Collections are not supported: returning false makes XmlParser skip the whole subtree.
+  if (movedTag == kCompilation)
   {
-    m_categoryData = &m_compilationData;
-    m_compilationData.m_accessRules = m_data.m_categoryData.m_accessRules;
+    ++m_droppedCompilations;
+    return false;
   }
-  else if (IsProcessTrackTag())
+
+  m_tags.emplace_back(std::move(movedTag));
+
+  auto const & tag = m_tags.back();
+  if (tag == kStyle)
+  {
+    m_styleId.clear();
+    m_areaStyle = {};
+  }
+  else if (tag == kStyleMap)
+  {
+    m_mapStyleId.clear();
+    m_styleUrlKey.clear();
+  }
+  else if (tag == kPair)
+    m_styleUrlKey.clear();
+  if (tag == "Polygon" && m_tags.size() > 1 && (GetTagFromEnd(1) == kPlacemark || GetTagFromEnd(1) == "MultiGeometry"))
+  {
+    if (m_polygon)
+      m_invalidArea = true;
+    m_polygon.emplace();
+  }
+  else if (tag == "LinearRing" && m_polygon && GetTagFromEnd(1) == "innerBoundaryIs" && GetTagFromEnd(2) == "Polygon")
+    m_polygon->m_holes.emplace_back();
+
+  if (IsProcessTrackTag())
   {
     m_geometryType = GEOMETRY_TYPE_LINE;
     m_geometry.m_lines.emplace_back();
     m_geometry.m_timestamps.emplace_back();
+    m_skippedTrackCoordinates.clear();
   }
-  else if (IsProcessTrackCoord())
+  else if (IsProcessTrackTag(1))
   {
-    m_lastTrackPointsCount = m_geometry.m_lines.back().size();
+    if (IsCoord(tag))
+      m_trackCoordinate.reset();
+    else if (IsTimestamp(tag))
+      m_geometry.m_timestamps.back().push_back(base::INVALID_TIME_STAMP);
   }
   return true;
 }
@@ -847,43 +987,16 @@ void KmlParser::AddAttr(std::string attr, std::string value)
   strings::AsciiToLower(attr);
 
   if (IsValidAttribute(kStyle, value, attr))
-  {
     m_styleId = value;
-  }
   else if (IsValidAttribute(kStyleMap, value, attr))
-  {
     m_mapStyleId = value;
-  }
-  else if (IsValidAttribute(kCompilation, value, attr))
-  {
-    if (!strings::to_uint64(value, m_categoryData->m_compilationId))
-      m_categoryData->m_compilationId = 0;
-  }
 
   if (attr == "code")
-  {
     m_attrCode = StringUtf8Multilang::GetLangIndex(value);
-  }
   else if (attr == "id")
-  {
     m_attrId = value;
-  }
   else if (attr == "key")
-  {
     m_attrKey = value;
-  }
-  else if (attr == "type" && !value.empty() && GetTagFromEnd(0) == kCompilation)
-  {
-    strings::AsciiToLower(value);
-    if (value == "category")
-      m_categoryData->m_type = CompilationType::Category;
-    else if (value == "collection")
-      m_categoryData->m_type = CompilationType::Collection;
-    else if (value == "day")
-      m_categoryData->m_type = CompilationType::Day;
-    else
-      m_categoryData->m_type = CompilationType::Category;
-  }
 }
 
 bool KmlParser::IsValidAttribute(std::string_view type, std::string const & value,
@@ -898,16 +1011,43 @@ std::string const & KmlParser::GetTagFromEnd(size_t n) const
   return m_tags[m_tags.size() - n - 1];
 }
 
-bool KmlParser::IsProcessTrackTag() const
+bool KmlParser::IsProcessTrackTag(size_t offset) const
 {
-  size_t const n = m_tags.size();
-  return n >= 3 && IsTrack(m_tags[n - 1]) && (m_tags[n - 2] == kPlacemark || m_tags[n - 3] == kPlacemark);
+  if (m_tags.size() < offset + 3 || !IsTrack(GetTagFromEnd(offset)))
+    return false;
+  auto const & parent = GetTagFromEnd(offset + 1);
+  return parent == kPlacemark || (GetTagFromEnd(offset + 2) == kPlacemark &&
+                                  (parent == "MultiGeometry" || parent == "MultiTrack" || parent == "gx:MultiTrack"));
 }
 
-bool KmlParser::IsProcessTrackCoord() const
+void KmlParser::FinishTrackSection()
 {
-  size_t const n = m_tags.size();
-  return n >= 4 && IsTrack(m_tags[n - 2]) && IsCoord(m_tags[n - 1]);
+  auto & line = m_geometry.m_lines.back();
+  if (line.size() < 2)
+  {
+    m_geometry.m_lines.pop_back();
+    m_geometry.m_timestamps.pop_back();
+    return;
+  }
+
+  auto & times = m_geometry.m_timestamps.back();
+  size_t const coordinateCount = line.size() + m_skippedTrackCoordinates.size();
+  if (!times.empty() && times.size() != coordinateCount)
+  {
+    LOG(LWARNING, ("KML track timestamp count does not match coordinates", GetDefaultStr(m_name)));
+    times.clear();
+  }
+  else if (!times.empty() && !m_skippedTrackCoordinates.empty())
+  {
+    auto skipped = m_skippedTrackCoordinates.begin();
+    size_t kept = 0;
+    for (size_t i = 0; i < coordinateCount; ++i)
+      if (skipped != m_skippedTrackCoordinates.end() && i == *skipped)
+        ++skipped;
+      else
+        times[kept++] = times[i];
+    times.resize(kept);
+  }
 }
 
 void KmlParser::Pop(std::string_view tag)
@@ -916,6 +1056,25 @@ void KmlParser::Pop(std::string_view tag)
 
   if (tag == kPlacemark)
   {
+    if (!m_areaPolygons.empty())
+    {
+      if (!m_invalidArea && NormalizeAreaGeometry(m_areaPolygons))
+      {
+        AreaData area;
+        area.m_name = m_name;
+        area.m_description = m_description;
+        area.m_visible = m_visible;
+        area.m_timestamp = m_timestamp;
+        area.m_properties = m_properties;
+        area.m_polygons = std::move(m_areaPolygons);
+        area.m_isMultiPolygon = m_areaIsMultiPolygon;
+        area.m_altitudeIsWgs84 = m_areaAltitudeIsWgs84;
+        m_pendingAreaStyles.push_back({m_data.m_areasData.size(), m_areaStyleReference, m_inlineAreaStyle});
+        m_data.m_areasData.push_back(std::move(area));
+      }
+      else
+        LOG(LWARNING, ("Ignoring invalid KML polygon", m_name));
+    }
     if (MakeValid())
     {
       if (GEOMETRY_TYPE_POINT == m_geometryType)
@@ -923,8 +1082,10 @@ void KmlParser::Pop(std::string_view tag)
         BookmarkData data;
         data.m_name = std::move(m_name);
         data.m_description = std::move(m_description);
-        data.m_color.m_predefinedColor = m_predefinedColor;
-        data.m_color.m_rgba = m_color;
+        // The custom bookmark color is the IconStyle color, never the LineStyle color used for
+        // tracks. Normalize enforces the invariant: forces a custom color opaque, and an unset
+        // {None, 0} falls back to the default preset.
+        data.m_color = NormalizeBookmarkColorData({m_predefinedColor, m_iconColor});
         data.m_icon = m_icon;
         data.m_viewportScale = m_viewportScale;
         data.m_timestamp = m_timestamp;
@@ -936,7 +1097,6 @@ void KmlParser::Pop(std::string_view tag)
         data.m_nearestToponym = std::move(m_nearestToponym);
         data.m_minZoom = m_minZoom;
         data.m_properties = std::move(m_properties);
-        data.m_compilations = std::move(m_compilations);
 
         // Here we set custom name from 'name' field for KML-files exported from 3rd-party services.
         if (data.m_name.size() == 1 && data.m_name.begin()->first == kDefaultLangCode && data.m_customName.empty() &&
@@ -948,7 +1108,7 @@ void KmlParser::Pop(std::string_view tag)
         m_data.m_bookmarksData.push_back(std::move(data));
 
         // There is a track stored inside a bookmark
-        if (m_geometry.IsValid())
+        if (m_geometry.HasLines())
         {
           BookmarkData const & bookmarkData = m_data.m_bookmarksData.back();
           TrackData trackData;
@@ -961,6 +1121,8 @@ void KmlParser::Pop(std::string_view tag)
           trackData.m_visible = m_visible;
           trackData.m_nearestToponyms = std::move(m_nearestToponyms);
           trackData.m_properties = bookmarkData.m_properties;
+          trackData.m_stops = std::move(m_trackStops);
+          trackData.m_routerType = std::move(m_trackRouterType);
           m_data.m_tracksData.push_back(std::move(trackData));
         }
       }
@@ -976,10 +1138,17 @@ void KmlParser::Pop(std::string_view tag)
         data.m_visible = m_visible;
         data.m_nearestToponyms = std::move(m_nearestToponyms);
         data.m_properties = std::move(m_properties);
+        data.m_stops = std::move(m_trackStops);
+        data.m_routerType = std::move(m_trackRouterType);
         m_data.m_tracksData.push_back(std::move(data));
       }
     }
     ResetPoint();
+  }
+  else if (tag == "Polygon" && m_polygon)
+  {
+    m_areaPolygons.push_back(std::move(*m_polygon));
+    m_polygon.reset();
   }
   else if (tag == kStyle)
   {
@@ -987,23 +1156,34 @@ void KmlParser::Pop(std::string_view tag)
     {
       if (!m_styleId.empty())
       {
+        m_areaStyles[m_styleId] = m_areaStyle;
         m_styleUrl2Color[m_styleId] = m_color;
+        m_styleUrl2IconColor[m_styleId] = m_iconColor;
         m_styleUrl2Width[m_styleId] = m_trackWidth;
         m_color = 0;
+        m_iconColor = 0;
         m_trackWidth = kDefaultTrackWidth;
       }
     }
+    else if (GetTagFromEnd(1) == kPlacemark)
+      m_areaStyle.Apply(m_inlineAreaStyle);
+    else if (m_tags.size() > 3 && GetTagFromEnd(1) == kPair && GetTagFromEnd(2) == kStyleMap &&
+             m_styleUrlKey == "normal")
+    {
+      if (GetTagFromEnd(3) == kPlacemark)
+        m_areaStyle.Apply(m_inlineAreaStyle);
+      else if (GetTagFromEnd(3) == kDocument && !m_mapStyleId.empty())
+        m_areaStyles[m_mapStyleId] = m_areaStyle;
+    }
+    m_areaStyle = {};
   }
   else if ((tag == "LineStyle" && m_tags.size() > 2 && GetTagFromEnd(2) == kPlacemark) ||
            (tag == "mwm:additionalLineStyle" && m_tags.size() > 3 && GetTagFromEnd(3) == kPlacemark))
   {
-    // This code assumes that <Style> is stored inside <Placemark>.
-    // It is a violation of KML format, but it must be here to support
-    // loading of KML files which were stored by older versions of OMaps.
+    // Placemark LineStyle and additionalLineStyle elements contribute track layers.
     TrackLayer layer;
     layer.m_lineWidth = m_trackWidth;
-    // Fix wrongly parsed transparent color, see https://github.com/organicmaps/organicmaps/issues/5800
-    // TODO: Remove this fix in 2024 when all users will have their imported GPX files fixed.
+    // Missing or nearly transparent colors need a visible fallback for track display (#5800).
     if (m_color == 0 || (m_color & 0xFF) < 10)
       layer.m_color.m_rgba = kDefaultTrackColor;
     else
@@ -1013,43 +1193,27 @@ void KmlParser::Pop(std::string_view tag)
     m_trackWidth = kDefaultTrackWidth;
     m_color = 0;
   }
-  else if (tag == kCompilation)
-  {
-    m_data.m_compilationsData.push_back(std::move(m_compilationData));
-    m_categoryData = &m_data.m_categoryData;
-  }
   else if (IsProcessTrackTag())
   {
-    // Simple line validation.
-    auto & lines = m_geometry.m_lines;
-    ASSERT(!lines.empty(), ());
-    if (lines.back().size() < 2)
-    {
-      lines.pop_back();
-      m_geometry.m_timestamps.pop_back();
-    }
-    else
-    {
-      // KML does not require <when> timestamps to be ordered, but downstream time
-      // metadata code assumes they are monotonic non-decreasing. Drop broken
-      // timestamps rather than the track -- geometry is preserved.
-      auto & timestamps = m_geometry.m_timestamps.back();
-      if (!std::is_sorted(timestamps.begin(), timestamps.end()))
-      {
-        LOG(LWARNING, ("Non-monotonic timestamps in track, dropping them"));
-        timestamps.clear();
-      }
-    }
+    FinishTrackSection();
   }
-  else if (IsProcessTrackCoord())
+  else if (IsCoord(tag) && IsProcessTrackTag(1))
   {
-    // Check if coordinate was not added.
-    if (m_geometry.m_lines.back().size() == m_lastTrackPointsCount)
-    {
-      // Add skip coordinate/timestamp index.
-      auto & e = m_skipTimes[m_geometry.m_lines.size() - 1];
-      e.insert(m_lastTrackPointsCount + e.size());
-    }
+    // Each gx:coord consumes one source timestamp index.
+    auto & line = m_geometry.m_lines.back();
+    if (m_trackCoordinate)
+      line.push_back(*m_trackCoordinate);
+    else
+      m_skippedTrackCoordinates.push_back(line.size() + m_skippedTrackCoordinates.size());
+  }
+  else if (tag == "mwm:stop" && m_tags.size() >= 4 && GetTagFromEnd(1) == "mwm:stops" &&
+           GetTagFromEnd(2) == kExtendedData && GetTagFromEnd(3) == kPlacemark)
+  {
+    // A malformed stop (without a valid point) is skipped, the track itself is kept.
+    if (m_currentTrackStopPoint)
+      m_trackStops.push_back({*m_currentTrackStopPoint, std::move(m_currentTrackStopName)});
+    m_currentTrackStopPoint.reset();
+    m_currentTrackStopName.clear();
   }
 
   m_tags.pop_back();
@@ -1069,127 +1233,136 @@ void KmlParser::CharData(std::string & value)
     string_view const pppTag = count > 3 ? m_tags[count - 4] : string_view{};
     string_view const ppppTag = count > 4 ? m_tags[count - 5] : string_view{};
 
-    auto const TrackTag = [this, &prevTag, &currTag, &value]()
+    if (m_polygon)
     {
-      if (!IsTrack(prevTag))
-        return false;
-
-      if (IsTimestamp(currTag))
+      if (currTag == kCoordinates && prevTag == "LinearRing")
       {
-        auto & timestamps = m_geometry.m_timestamps;
-        ASSERT(!timestamps.empty(), ());
-
-        /// @todo Add INVALID_TIME_STAMP post processing like in GpxParser?
-        auto const timestamp = base::StringToTimestamp(value);
-        ASSERT(timestamp != base::INVALID_TIME_STAMP, (value));
-
-        timestamps.back().emplace_back(timestamp);
+        if (ppTag == "outerBoundaryIs")
+          ParseAreaRing(value, m_polygon->m_outer);
+        else if (ppTag == "innerBoundaryIs" && !m_polygon->m_holes.empty())
+          ParseAreaRing(value, m_polygon->m_holes.back());
+        return;
       }
+      if (prevTag == "Polygon")
+      {
+        if (currTag == "altitudeMode" || currTag == "gx:altitudeMode")
+          m_polygon->m_altitudeMode = value;
+        if (currTag == "extrude")
+          m_polygon->m_extrude = value == "1" || value == "true";
+        return;
+      }
+    }
+    if (prevTag == "PolyStyle")
+    {
+      uint32_t color;
+      if (currTag == "color" && ParseColor(value, color))
+        m_areaStyle.m_fillColor = color;
+      if (value == "0" || value == "false" || value == "1" || value == "true")
+      {
+        if (currTag == "fill")
+          m_areaStyle.m_fill = value == "1" || value == "true";
+        if (currTag == "outline")
+          m_areaStyle.m_outline = value == "1" || value == "true";
+      }
+      return;
+    }
+
+    if (IsProcessTrackTag(1))
+    {
+      if (IsTimestamp(currTag))
+        m_geometry.m_timestamps.back().back() = base::StringToTimestamp(value);
       else if (IsCoord(currTag))
       {
-        auto & lines = m_geometry.m_lines;
-        ASSERT(!lines.empty(), ());
-        ParseAndAddPoints(lines.back(), value, "\n\r\t", " ");
+        m_trackCoordinate = ParsePointWithAltitude(value, " \n\r\t", true /* singleTuple */);
+        if (!m_trackCoordinate)
+          LOG(LWARNING, ("Can not parse KML track coordinates from", value));
       }
-      return true;
-    };
+      return;
+    }
 
     if (prevTag == kDocument)
     {
       if (currTag == "name")
-        m_categoryData->m_name[kDefaultLang] = value;
+        m_data.m_categoryData.m_name[kDefaultLang] = value;
       else if (currTag == "description")
-        m_categoryData->m_description[kDefaultLang] = value;
+        m_data.m_categoryData.m_description[kDefaultLang] = value;
       else if (currTag == "visibility")
-        m_categoryData->m_visible = value != "0";
+        m_data.m_categoryData.m_visible = value != "0";
     }
-    else if ((prevTag == kExtendedData && ppTag == kDocument) ||
-             (prevTag == kCompilation && ppTag == kExtendedData && pppTag == kDocument))
+    else if (prevTag == kExtendedData && ppTag == kDocument)
     {
       if (currTag == "mwm:author")
       {
-        m_categoryData->m_authorName = value;
-        m_categoryData->m_authorId = m_attrId;
+        m_data.m_categoryData.m_authorName = value;
+        m_data.m_categoryData.m_authorId = m_attrId;
         m_attrId.clear();
       }
       else if (currTag == "mwm:lastModified")
       {
         auto const ts = base::StringToTimestamp(value);
         if (ts != base::INVALID_TIME_STAMP)
-          m_categoryData->m_lastModified = TimestampClock::from_time_t(ts);
+          m_data.m_categoryData.m_lastModified = TimestampClock::from_time_t(ts);
       }
       else if (currTag == "mwm:accessRules")
       {
         // 'Private' is here for back-compatibility.
         if (value == "Private" || value == "Local")
-          m_categoryData->m_accessRules = AccessRules::Local;
+          m_data.m_categoryData.m_accessRules = AccessRules::Local;
         else if (value == "DirectLink")
-          m_categoryData->m_accessRules = AccessRules::DirectLink;
+          m_data.m_categoryData.m_accessRules = AccessRules::DirectLink;
         else if (value == "P2P")
-          m_categoryData->m_accessRules = AccessRules::P2P;
+          m_data.m_categoryData.m_accessRules = AccessRules::P2P;
         else if (value == "Paid")
-          m_categoryData->m_accessRules = AccessRules::Paid;
+          m_data.m_categoryData.m_accessRules = AccessRules::Paid;
         else if (value == "Public")
-          m_categoryData->m_accessRules = AccessRules::Public;
+          m_data.m_categoryData.m_accessRules = AccessRules::Public;
         else if (value == "AuthorOnly")
-          m_categoryData->m_accessRules = AccessRules::AuthorOnly;
+          m_data.m_categoryData.m_accessRules = AccessRules::AuthorOnly;
       }
       else if (currTag == "mwm:imageUrl")
       {
-        m_categoryData->m_imageUrl = value;
+        m_data.m_categoryData.m_imageUrl = value;
       }
       else if (currTag == "mwm:rating")
       {
-        if (!strings::to_double(value, m_categoryData->m_rating))
-          m_categoryData->m_rating = 0.0;
+        if (!strings::to_double(value, m_data.m_categoryData.m_rating))
+          m_data.m_categoryData.m_rating = 0.0;
       }
       else if (currTag == "mwm:reviewsNumber")
       {
-        if (!strings::to_uint(value, m_categoryData->m_reviewsNumber))
-          m_categoryData->m_reviewsNumber = 0;
-      }
-      else if (currTag == "mwm:serverId")
-      {
-        m_data.m_serverId = value;
-      }
-      else if (currTag == "mwm:visibility")
-      {
-        m_categoryData->m_visible = value != "0";
+        if (!strings::to_uint(value, m_data.m_categoryData.m_reviewsNumber))
+          m_data.m_categoryData.m_reviewsNumber = 0;
       }
     }
-    else if (((pppTag == kDocument && ppTag == kExtendedData) ||
-              (ppppTag == kDocument && pppTag == kExtendedData && ppTag == kCompilation)) &&
-             currTag == "mwm:lang")
+    else if (pppTag == kDocument && ppTag == kExtendedData && currTag == "mwm:lang")
     {
       if (prevTag == "mwm:name" && m_attrCode >= 0)
-        m_categoryData->m_name[m_attrCode] = value;
+        m_data.m_categoryData.m_name[m_attrCode] = value;
       else if (prevTag == "mwm:description" && m_attrCode >= 0)
-        m_categoryData->m_description[m_attrCode] = value;
+        m_data.m_categoryData.m_description[m_attrCode] = value;
       else if (prevTag == "mwm:annotation" && m_attrCode >= 0)
-        m_categoryData->m_annotation[m_attrCode] = value;
+        m_data.m_categoryData.m_annotation[m_attrCode] = value;
       m_attrCode = StringUtf8Multilang::kUnsupportedLanguageCode;
     }
-    else if (((pppTag == kDocument && ppTag == kExtendedData) ||
-              (ppppTag == kDocument && pppTag == kExtendedData && ppTag == kCompilation)) &&
-             currTag == "mwm:value")
+    else if (pppTag == kDocument && ppTag == kExtendedData && currTag == "mwm:value")
     {
       if (prevTag == "mwm:tags")
       {
-        m_categoryData->m_tags.push_back(value);
+        m_data.m_categoryData.m_tags.push_back(value);
       }
       else if (prevTag == "mwm:toponyms")
       {
-        m_categoryData->m_toponyms.push_back(value);
+        m_data.m_categoryData.m_toponyms.push_back(value);
       }
       else if (prevTag == "mwm:languageCodes")
       {
         auto const lang = StringUtf8Multilang::GetLangIndex(value);
         if (lang != StringUtf8Multilang::kUnsupportedLanguageCode)
-          m_categoryData->m_languageCodes.push_back(lang);
+          m_data.m_categoryData.m_languageCodes.push_back(lang);
       }
       else if (prevTag == "mwm:properties" && !m_attrKey.empty())
       {
-        m_categoryData->m_properties[m_attrKey] = value;
+        m_data.m_categoryData.m_properties[m_attrKey] = value;
         m_attrKey.clear();
       }
     }
@@ -1206,28 +1379,54 @@ void KmlParser::CharData(std::string & value)
         //        language in extended data.
         // 2. We have NOT read extended data yet (or at all). In this case m_name must be empty.
         // If extended data will be read, it can rewrite "default" language, since we prefer extended data.
+        //
+        // Plain KML elements are interoperability projections and carry no provenance that lets the
+        // parser distinguish a projected value from an explicit default. A round trip therefore
+        // retains the projected value as default while preserving translations from ExtendedData.
         if (m_name.find(kDefaultLang) == m_name.end())
           m_name[kDefaultLang] = value;
       }
+      else if (currTag == "visibility")
+      {
+        // Placemark visibility is retained independently of category visibility for all saved geometry kinds.
+        m_visible = value != "0";
+      }
       else if (currTag == kStyleUrl)
       {
-        // Bookmark draw style.
-        m_predefinedColor = ExtractPlacemarkPredefinedColor(value);
+        m_areaStyleReference = value;
+        // Bookmark draw style. Resolve a StyleMap alias to its target style first, so a StyleMap
+        // that points at a preset (#placemark-red) is still classified as that preset.
+        std::string effectiveStyle = value;
+        m_predefinedColor = ExtractPlacemarkPredefinedColor(effectiveStyle);
+        if (m_predefinedColor == PredefinedColor::None)
+        {
+          auto const it = m_mapStyle2Style.find(value.substr(1));
+          if (it != m_mapStyle2Style.end() && !it->second.empty())
+          {
+            effectiveStyle = it->second;
+            m_predefinedColor = ExtractPlacemarkPredefinedColor(effectiveStyle);
+          }
+        }
 
         // Here we support old-style hotel placemarks.
-        if (value == "#placemark-hotel")
+        if (effectiveStyle == "#placemark-hotel")
         {
           m_predefinedColor = PredefinedColor::Blue;
           m_icon = BookmarkIcon::Hotel;
         }
 
-        // Track draw style.
+        // Only a non-preset style carries an explicit custom bookmark color in its IconStyle; for a
+        // preset we ignore the style color (presets now also emit <color> for 3rd-party fidelity).
+        if (m_predefinedColor == PredefinedColor::None)
+          GetIconColorForStyle(effectiveStyle, m_iconColor);
+
+        // Track draw style (line color) — resolved independently of the icon color above.
         if (!GetColorForStyle(value, m_color))
         {
-          // Remove leading '#' symbol.
-          std::string const styleId = m_mapStyle2Style[value.substr(1)];
-          if (!styleId.empty())
-            GetColorForStyle(styleId, m_color);
+          // Remove leading '#' symbol; find() avoids inserting empty alias entries on a miss.
+          auto const it = m_mapStyle2Style.find(value.substr(1));
+          if (it != m_mapStyle2Style.end() && !it->second.empty())
+            GetColorForStyle(it->second, m_color);
         }
         TrackLayer layer;
         layer.m_lineWidth = GetTrackWidthForStyle(value);
@@ -1244,18 +1443,33 @@ void KmlParser::CharData(std::string & value)
     {
       if (currTag == "color")
       {
-        ParseColor(value);
+        if (ParseColor(value, m_color) && prevTag == "LineStyle")
+          m_areaStyle.m_outlineColor = m_color;
       }
       else if (currTag == "width")
       {
         double val;
         if (strings::to_double(value, val))
+        {
           m_trackWidth = val;
+          if (prevTag == "LineStyle" && val >= 0)
+            m_areaStyle.m_outlineWidth = std::min(val, kMaxLineWidth);
+        }
       }
+    }
+    else if (prevTag == "IconStyle")
+    {
+      // Both document-level (<Style id><IconStyle><color>) and inline placemark IconStyle colors
+      // land here: doc-level is stored into m_styleUrl2IconColor on Pop(kStyle); an inline color
+      // stays on m_iconColor and is consumed when the placemark is popped.
+      if (currTag == "color")
+        ParseColor(value, m_iconColor);
     }
     else if (ppTag == kStyleMap && prevTag == kPair && currTag == kStyleUrl && m_styleUrlKey == "normal")
     {
-      if (!m_mapStyleId.empty())
+      if (pppTag == kPlacemark)
+        m_areaStyleReference = value;
+      else if (!m_mapStyleId.empty())
         m_mapStyle2Style[m_mapStyleId] = value;
     }
     else if (ppTag == kStyleMap && prevTag == kPair && currTag == "key")
@@ -1274,13 +1488,13 @@ void KmlParser::CharData(std::string & value)
         if (currTag == kCoordinates)
           ParseLineString(value);
       }
-      else if (TrackTag())
-      {
-        // noop
-      }
       else if (prevTag == kExtendedData)
       {
-        if (currTag == "mwm:scale")
+        if (currTag == "mwm:multiPolygon")
+          m_areaIsMultiPolygon = value == "1";
+        else if (currTag == "mwm:altitudeIsWgs84")
+          m_areaAltitudeIsWgs84 = value == "1";
+        else if (currTag == "mwm:scale")
         {
           double scale;
           if (!strings::to_double(value, scale))
@@ -1298,10 +1512,6 @@ void KmlParser::CharData(std::string & value)
         {
           m_icon = GetIcon(value);
         }
-        else if (currTag == "mwm:visibility")
-        {
-          m_visible = value != "0";
-        }
         else if (currTag == "mwm:nearestToponym")
         {
           m_nearestToponym = value;
@@ -1313,19 +1523,9 @@ void KmlParser::CharData(std::string & value)
           else if (m_minZoom > 19)
             m_minZoom = 19;
         }
-        else if (currTag == "mwm:compilations")
+        else if (currTag == "mwm:routerType")
         {
-          m_compilations.clear();
-          for (strings::SimpleTokenizer tupleIter(value, ","); tupleIter; ++tupleIter)
-          {
-            CompilationId compilationId = kInvalidCompilationId;
-            if (!strings::to_uint(*tupleIter, compilationId))
-            {
-              m_compilations.clear();
-              break;
-            }
-            m_compilations.push_back(compilationId);
-          }
+          m_trackRouterType = value;
         }
       }
       else if (prevTag == "TimeStamp")
@@ -1353,10 +1553,6 @@ void KmlParser::CharData(std::string & value)
       {
         if (currTag == kCoordinates)
           ParseLineString(value);
-      }
-      else if (TrackTag())
-      {
-        // noop
       }
     }
     else if (pppTag == kPlacemark)
@@ -1398,21 +1594,21 @@ void KmlParser::CharData(std::string & value)
           }
         }
       }
-      else if ((ppTag == "MultiTrack" || ppTag == "gx:MultiTrack") && TrackTag())
+    }
+    else if (ppppTag == kPlacemark && pppTag == kExtendedData && ppTag == "mwm:stops" && prevTag == "mwm:stop")
+    {
+      if (currTag == "mwm:point")
       {
-        // noop
+        m2::PointD pt;
+        if (ParsePoint(value, ", \n\r\t", pt))
+          m_currentTrackStopPoint = pt;
+      }
+      else if (currTag == "mwm:name")
+      {
+        m_currentTrackStopName = value;
       }
     }
   }
-}
-
-// static
-kml::TrackLayer KmlParser::GetDefaultTrackLayer()
-{
-  kml::TrackLayer layer;
-  layer.m_lineWidth = kDefaultTrackWidth;
-  layer.m_color.m_rgba = kDefaultTrackColor;
-  return layer;
 }
 
 DeserializerKml::DeserializerKml(FileData & fileData) : m_fileData(fileData)

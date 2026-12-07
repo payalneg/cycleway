@@ -1,56 +1,39 @@
-## Kaart
+## Tracks & bladwijzers
+• NIEUW! Volg een opgeslagen track. Tik op „Navigeren“ en kies je startpunt op de kaart of het hoogteprofiel
+• Keer de richting om in de planner en bekijk de hoogtewinst en -verlies voor het komende traject
+• Tik op een weergegeven wandel- of fietsroute om deze te volgen zonder deze eerst op te slaan
+• Richtingspijlen verschijnen alleen op het geselecteerde traject of wandelpad
+• Sleep over de hoogtekaart om het geselecteerde punt op de kaart in beeld te houden, zelfs bij lange tracks en routes
+• Problemen met opgenomen tracks opgelost
+• Geïmporteerde tracks behouden bruikbare delen, zelfs wanneer tijdstempels onvolledig zijn
+• Wanneer je een bladwijzer maakt voor een plaats die via een geolink is geopend, behoudt de bladwijzer de aangepaste naam van de link
 
-- NIEUW! Correcte kaartovergang bij de antimeridiaan tijdens het slepen en draaien
-- OpenStreetMap-gegevens bijgewerkt per 4 april
-- Wikipedia-gegevens bijgewerkt per 1 april
-- Pictogrammen toegevoegd voor foodcourts en stadspoorten
-- Subcategorieën voor kledingwinkels toegevoegd: dames, heren, kinderen, bruiloft, sport, ondergoed en kantoorkleding
-- Kleuren van de metrolijnen in Sydney gecorrigeerd
-- Weergave van openingstijden gecorrigeerd voor plaatsen met verschuivingen in zonsopgang/zonsondergang
+## Routing en navigatie
+• NIEUW! Wandelroutes markeren moeilijke paden en routes die moeilijk te zien zijn. Tik op een waarschuwing om te zien hoe lang het traject is, of schakel ‘Vermijd moeilijke paden’ in
+• Schakel „Vermijd trappen“ in tijdens het wandelen of fietsen. Fietsers kunnen ook onverharde wegen vermijden
+• De hoogtekaart blijft zichtbaar terwijl de app een wandel- of fietsroute herberekent
+• Routes die zijn opgeslagen als KML of gedeeld als KMZ behouden de routevoorkeuren die zijn gebruikt om ze te berekenen
+• Een crash bij het overschakelen naar CarPlay terwijl de kaart volledig was ingezoomd, is verholpen
+• De routebegeleiding stopt als je het parcours dat je volgt of de bladwijzerlijst waarin het is opgenomen, verwijdert
+• Routeberekeningen zijn gecorrigeerd wanneer een route halverwege een weg met een voorwaardelijke snelheidslimiet begint of eindigt
+• Een overbodige vraag om hoogtelijnen tijdens het rijden bij te werken is verwijderd
 
-## Routebepaling en navigatie
+## Kaart, zoeken & downloads
+• OpenStreetMap-gegevens per 2 december
+• Verbeterde adreszoekfunctie in de VS en Canada. Het zoeken gaat overal sneller
+• Snellere kaartanimaties
+• Het scrollen op de kaart bij de polen en bij het vegen direct na een knijpgebaar is verholpen
+• Wanneer je een track selecteert in een regio die je niet hebt gedownload, kun je via een knop de kaart downloaden
+• Als een download niet opnieuw kan worden gestart, legt de app uit waarom en biedt de app aan om mobiele data in te schakelen indien nodig
+• Een crash verholpen die kon optreden bij het bijwerken of verwijderen van een kaart
+• Als een server tijdens het downloaden van een kaart niet meer reageert, probeert de app eerder de volgende server
+• Verbeterde namen voor gondels, stoeltjesliften en andere liften in het Perzisch, Arabisch, Russisch en Oekraïens
 
-- NIEUW! Tik op een fiets- of wandelroute om deze te selecteren en de hoogtekaart te bekijken
-- Verbeterde meerkleurige weergave voor wandel- en fietsroutes
-- Fietsnavigatie maakt nu gebruik van kompasrichting bij lage snelheden
-- Systeemfout bij het plannen van routes in de buurt van bepaalde regionale grenzen verholpen
-- Je kunt nu een geldige route starten, zelfs wanneer je wordt gevraagd om extra kaarten te downloaden
+## Plaatsen & bewerken
+• De wekelijkse openingstijden beginnen nu met vandaag en tonen aparte tijdsvakken voor locaties die tijdens de lunch gesloten zijn
+• De kaart toont nu de namen van parkeergarages
+• De plaatsnaam blijft zichtbaar in de plaatsgegevens nadat je een bladwijzer hebt bewerkt
+• Het veld „Verdieping“ geeft nu aan dat de begane grond 0 is
+• Crashes verholpen bij het toevoegen van een plaats waarvoor een kaartdownload nodig is en bij het openen van het menu na het sluiten van ‘Layers’
 
-## Bladwijzers en routes
-
-- NIEUW! Wijzig alle bladwijzer- en trackkleuren in een categorie in één keer
-- De schatting van hoogtewinst en -verlies op trackgrafieken is aangepast om beter aan te sluiten bij andere apps
-- Verbeterde weergave van HTML-inhoud met tabellen en afbeeldingen in bladwijzerdetails
-- Verticale scheidingslijnen toegevoegd voor tracks met meerdere segmenten in de hoogtekaart
-- Puntenselectie in de hoogtekaart voor geïnterpoleerde punten verholpen
-- Probleem verholpen waarbij GPS-trackopname punten tussen segmenten oversloeg
-- GeoJSON-import verholpen
-- Crash bij het exporteren van tracks verholpen
-
-## Zoeken
-
-- Betere zoekfunctie in de VS, met twee miljoen extra adressen geparst uit TIGER Census-gegevens
-- Bijgewerkte zoekcategorieën: "Bread" toegevoegd voor bakkerijen, "Shawarma" voor de keuken, en andere verbeteringen in synoniemen
-- Verbeterd zoeken op huisnummer
-- Amerikaanse synoniemen voor straatnaam toegevoegd: highway, hwy, freeway, fwy
-- Zoekresultaten gerepareerd wanneer stads- en staatsnamen hetzelfde zijn
-
-## Editor / OpenStreetMap
-
-- Je kunt nu een nieuwe plaats toevoegen aan OpenStreetMap nadat je je huidige positie op de kaart hebt geselecteerd
-- De verkeerde uitlijning van het kruisje in de editor bij het indrukken van "Plaats toevoegen" is verholpen
-- Het aanraakgebied van knoppen in de navigatiebalk "Plaats toevoegen" is vergroot
-
-## UI en UX
-
-- Verbeterde modale gebaren: uitlijnen op de dichtstbijzijnde stap, sluiten bij pannen langs de rand en de vorige status herstellen bij heropenen
-- De afhandeling van zomertijd voor tijdzones is verholpen
-
-## Stabiliteit en lokalisatie
-
-- Verbeterde stabiliteit en prestaties, lager batterijverbruik
-- Vertaalbestanden bijgewerkt
-
-## Platformondersteuning
-
-- Vanwege wijzigingen in TestFlight en de App Store ondersteunt deze release alleen iOS 15 en hoger. iOS 12, 13 en 14 worden niet langer ondersteund.
+Volledige versie-informatie op organicmaps.app/nl/news

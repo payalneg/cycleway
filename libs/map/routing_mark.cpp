@@ -3,6 +3,8 @@
 #include "drape_frontend/color_constants.hpp"
 #include "drape_frontend/visual_params.hpp"
 
+#include "indexer/scales.hpp"
+
 #include "platform/localization.hpp"
 
 #include <algorithm>
@@ -15,9 +17,7 @@ df::ColorConstant constexpr kRouteMarkSecondaryText = "RouteMarkSecondaryText";
 df::ColorConstant constexpr kRouteMarkSecondaryTextOutline = "RouteMarkSecondaryTextOutline";
 
 df::ColorConstant constexpr kTransitMarkPrimaryText = "TransitMarkPrimaryText";
-df::ColorConstant constexpr kTransitMarkPrimaryTextOutline = "TransitMarkPrimaryTextOutline";
 df::ColorConstant constexpr kTransitMarkSecondaryText = "TransitMarkSecondaryText";
-df::ColorConstant constexpr kTransitMarkSecondaryTextOutline = "TransitMarkSecondaryTextOutline";
 
 float constexpr kRouteMarkPrimaryTextSize = 10.5f;
 float constexpr kRouteMarkSecondaryTextSize = 10.0f;
@@ -43,9 +43,24 @@ float constexpr kSpeedCameraOutlineWidth = 2.0f;
 
 int constexpr kMinSpeedCameraZoom = 13;
 int constexpr kMinSpeedCameraTitleZoom = 13;
+
+// RouteAltMark constants — ETA balloon (rounded rect) drawn on each route variant. Sized to be
+// legible at typical zoom levels; white background with dark text for readability over the route line.
+float constexpr kRouteAltMarkTextSize = 10.0f;
+float constexpr kRouteAltMarkTextMargin = 6.0f;
+float constexpr kRouteAltMarkRadius = 12.0f;
+float constexpr kRouteAltMarkOutlineWidth = 2.0f;
+int constexpr kMinRouteAltMarkZoom = 7;
+
+// Direct colors — theme color constants (e.g. "RouteMarkInterBg") resolve unpredictably across themes
+// so we hard-code the balloon palette to keep the ETA text readable on any background.
+dp::Color const kRouteAltMarkBg{255, 255, 255, 255};            // white
+dp::Color const kRouteAltMarkText{34, 34, 34, 255};             // near-black
+dp::Color const kRouteAltMarkActiveOutline{36, 116, 233, 255};  // route-blue
+dp::Color const kRouteAltMarkAltOutline{160, 160, 160, 255};    // muted gray
 }  // namespace
 
-RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROUTING)
+RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg, Type type) : UserMark(ptOrg, type)
 {
   m_titleDecl.m_anchor = dp::Top;
   m_titleDecl.m_primaryTextFont.m_color = df::GetColorConstant(kRouteMarkPrimaryText);
@@ -102,12 +117,6 @@ bool RouteMarkPoint::IsEqualFullType(RouteMarkType type, size_t intermediateInde
   return m_markData.m_pointType == type;
 }
 
-void RouteMarkPoint::SetIsMyPosition(bool isMyPosition)
-{
-  SetDirty();
-  m_markData.m_isMyPosition = isMyPosition;
-}
-
 void RouteMarkPoint::SetPassed(bool isPassed)
 {
   SetDirty();
@@ -147,6 +156,7 @@ uint32_t RouteMarkPoint::GetIndex() const
 void RouteMarkPoint::SetMarkData(RouteMarkData && data)
 {
   SetDirty();
+  m_ptOrg = data.m_position;
   m_markData = std::move(data);
   m_titleDecl.m_primaryText = m_markData.m_title;
   if (!m_titleDecl.m_primaryText.empty())
@@ -156,6 +166,16 @@ void RouteMarkPoint::SetMarkData(RouteMarkData && data)
   }
   else
     m_titleDecl.m_secondaryText.clear();
+}
+
+void RouteMarkPoint::SetPosition(m2::PointD const & position)
+{
+  ASSERT_EQUAL(m_ptOrg, m_markData.m_position, ());
+  if (m_markData.m_position == position)
+    return;
+  SetDirty();
+  m_ptOrg = position;
+  m_markData.m_position = position;
 }
 
 drape_ptr<df::UserPointMark::TitlesInfo> RouteMarkPoint::GetTitleDecl() const
@@ -230,19 +250,17 @@ drape_ptr<df::UserPointMark::SymbolNameZoomInfo> RouteMarkPoint::GetSymbolNames(
   return symbol;
 }
 
-// This should be tested if the routing algorithm can handle this
-size_t const RoutePointsLayout::kMaxIntermediatePointsCount = 100;
-
 RoutePointsLayout::RoutePointsLayout(BookmarkManager & manager)
   : m_manager(manager)
   , m_editSession(manager.GetEditSession())
 {}
 
-void RoutePointsLayout::AddRoutePoint(RouteMarkData && data)
+RouteMarkPoint * RoutePointsLayout::AddRoutePoint(RouteMarkData && data)
 {
   auto const count = m_manager.GetUserMarkIds(UserMark::Type::ROUTING).size();
-  if (count == kMaxIntermediatePointsCount + 2)
-    return;
+  ASSERT_LESS_OR_EQUAL(count, kMaxRoutePointsCount, ());
+  if (count >= kMaxRoutePointsCount)
+    return nullptr;
 
   RouteMarkPoint * sameTypePoint = GetRoutePointForEdit(data.m_pointType, data.m_intermediateIndex);
   if (sameTypePoint != nullptr)
@@ -280,6 +298,7 @@ void RoutePointsLayout::AddRoutePoint(RouteMarkData && data)
   }
   auto * newPoint = m_editSession.CreateUserMark<RouteMarkPoint>(data.m_position);
   newPoint->SetMarkData(std::move(data));
+  return newPoint;
 }
 
 bool RoutePointsLayout::RemoveRoutePoint(RouteMarkType type, size_t intermediateIndex)
@@ -588,11 +607,12 @@ drape_ptr<df::UserPointMark::SymbolNameZoomInfo> TransitMark::GetSymbolNames() c
 void TransitMark::GetDefaultTransitTitle(dp::TitleDecl & titleDecl)
 {
   titleDecl = dp::TitleDecl();
+  // White outline in both themes, because titles are usually colored with the transit line color.
   titleDecl.m_primaryTextFont.m_color = df::GetColorConstant(kTransitMarkPrimaryText);
-  titleDecl.m_primaryTextFont.m_outlineColor = df::GetColorConstant(kTransitMarkPrimaryTextOutline);
+  titleDecl.m_primaryTextFont.m_outlineColor = dp::Color::White();
   titleDecl.m_primaryTextFont.m_size = kTransitMarkTextSize;
   titleDecl.m_secondaryTextFont.m_color = df::GetColorConstant(kTransitMarkSecondaryText);
-  titleDecl.m_secondaryTextFont.m_outlineColor = df::GetColorConstant(kTransitMarkSecondaryTextOutline);
+  titleDecl.m_secondaryTextFont.m_outlineColor = dp::Color::White();
   titleDecl.m_secondaryTextFont.m_size = kTransitMarkTextSize;
 }
 
@@ -673,6 +693,123 @@ dp::Anchor SpeedCameraMark::GetAnchor() const
   return dp::Center;
 }
 
+// RouteAltMark -------------------------------------------------------------------------------------
+
+RouteAltMark::RouteAltMark(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROUTE_ALT)
+{
+  auto const vs = static_cast<float>(df::VisualParams::Instance().GetVisualScale());
+
+  m_titleDecl.m_anchor = dp::Center;
+  // Near-black text on a white background — readable over any route color.
+  m_titleDecl.m_primaryTextFont.m_color = kRouteAltMarkText;
+  m_titleDecl.m_primaryTextFont.m_size = kRouteAltMarkTextSize;
+
+  df::ColoredSymbolViewParams params;
+  params.m_anchor = dp::Center;
+  params.m_shape = df::ColoredSymbolViewParams::Shape::RoundedRectangle;
+  params.m_radiusInPixels = kRouteAltMarkRadius * vs;
+  // Generous padding around the text — m_addTextSize=true *adds* this floor to the measured text
+  // dimensions, so big margins guarantee a comfortably-sized balloon even for short ETAs like "4 min".
+  auto const minSize = 2.0f * (kRouteAltMarkOutlineWidth + kRouteAltMarkTextMargin);
+  params.m_sizeInPixels = m2::PointF(minSize, minSize) * vs;
+  params.m_outlineWidth = kRouteAltMarkOutlineWidth * vs;
+  m_textBg.m_zoomInfo[kMinRouteAltMarkZoom] = params;
+  m_textBg.m_addTextSize = true;
+
+  // Initial palette = alternative (gray outline); flipped via SetIsActive() for the followed route.
+  RefreshBackground();
+}
+
+void RouteAltMark::SetEta(std::string const & etaText)
+{
+  if (m_titleDecl.m_primaryText == etaText)
+    return;
+  SetDirty();
+  m_titleDecl.m_primaryText = etaText;
+}
+
+void RouteAltMark::SetIsActive(bool isActive)
+{
+  if (m_isActive == isActive)
+    return;
+  SetDirty();
+  m_isActive = isActive;
+  RefreshBackground();
+}
+
+void RouteAltMark::SetRouteIdx(size_t idx)
+{
+  if (m_routeIdx == idx)
+    return;
+  SetDirty();
+  m_routeIdx = idx;
+}
+
+int RouteAltMark::GetMinZoom() const
+{
+  return kMinRouteAltMarkZoom;
+}
+
+int RouteAltMark::GetMinTitleZoom() const
+{
+  return kMinRouteAltMarkZoom;
+}
+
+void RouteAltMark::SetPixelOffset(m2::PointF const & offsetPx)
+{
+  auto const vs = static_cast<float>(df::VisualParams::Instance().GetVisualScale());
+  m2::PointF const offsetVs = offsetPx * vs;
+  bool const hasOffset = offsetPx.x != 0.0f || offsetPx.y != 0.0f;
+  SetDirty();
+  m_pixelOffsetPx = offsetPx;
+  for (auto & kv : m_textBg.m_zoomInfo)
+  {
+    kv.second.m_offset = offsetVs;
+    kv.second.m_drawTail = hasOffset;
+  }
+}
+
+drape_ptr<df::UserPointMark::SymbolOffsets> RouteAltMark::GetSymbolOffsets() const
+{
+  if (m_pixelOffsetPx.x == 0.0f && m_pixelOffsetPx.y == 0.0f)
+    return nullptr;
+  // m_titleDecl uses dp::Center anchor, which makes TitleDecl::m_primaryOffset a no-op
+  // in CalculateTextOffsets — the symbol offset is what shifts the text. Match the body's
+  // vs-scaled pixel offset so the ETA text follows the balloon.
+  auto const vs = static_cast<float>(df::VisualParams::Instance().GetVisualScale());
+  auto offsets = make_unique_dp<SymbolOffsets>(scales::UPPER_STYLE_SCALE, m_pixelOffsetPx * vs);
+  return offsets;
+}
+
+drape_ptr<df::UserPointMark::TitlesInfo> RouteAltMark::GetTitleDecl() const
+{
+  if (m_titleDecl.m_primaryText.empty())
+    return nullptr;
+  auto titleInfo = make_unique_dp<TitlesInfo>();
+  titleInfo->push_back(m_titleDecl);
+  return titleInfo;
+}
+
+drape_ptr<df::UserPointMark::ColoredSymbolZoomInfo> RouteAltMark::GetColoredSymbols() const
+{
+  if (m_titleDecl.m_primaryText.empty())
+    return nullptr;
+  return make_unique_dp<ColoredSymbolZoomInfo>(m_textBg);
+}
+
+void RouteAltMark::RefreshBackground()
+{
+  // White fill (always) keeps the dark ETA text readable regardless of the route's color.
+  // Outline distinguishes active vs alternative: active gets route-blue, alternatives get muted gray.
+  dp::Color const outline = m_isActive ? kRouteAltMarkActiveOutline : kRouteAltMarkAltOutline;
+
+  for (auto & kv : m_textBg.m_zoomInfo)
+  {
+    kv.second.m_color = kRouteAltMarkBg;
+    kv.second.m_outlineColor = outline;
+  }
+}
+
 RoadWarningMark::RoadWarningMark(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROAD_WARNING) {}
 
 uint16_t RoadWarningMark::GetPriority() const
@@ -685,6 +822,11 @@ uint16_t RoadWarningMark::GetPriority() const
     case Toll: return static_cast<uint16_t>(Priority::RoadWarningFirstToll);
     case Ferry: return static_cast<uint16_t>(Priority::RoadWarningFirstFerry);
     case Dirty: return static_cast<uint16_t>(Priority::RoadWarningFirstDirty);
+    case Steps: return static_cast<uint16_t>(Priority::RoadWarningFirstSteps);
+    case Gate: return static_cast<uint16_t>(Priority::RoadWarningFirstGate);
+    case LiftGate: return static_cast<uint16_t>(Priority::RoadWarningFirstLiftGate);
+    case DifficultTrail: return static_cast<uint16_t>(Priority::RoadWarningFirstDifficultTrail);
+    case ExpertTrail: return static_cast<uint16_t>(Priority::RoadWarningFirstExpertTrail);
     case Count: CHECK(false, ()); break;
     }
   }
@@ -724,6 +866,11 @@ drape_ptr<df::UserPointMark::SymbolNameZoomInfo> RoadWarningMark::GetSymbolNames
   case Toll: symbolName = "warning-paid_road"; break;
   case Ferry: symbolName = "warning-ferry"; break;
   case Dirty: symbolName = "warning-unpaved_road"; break;
+  case Steps: symbolName = "warning-steps"; break;
+  case Gate: symbolName = "warning-gate"; break;
+  case LiftGate: symbolName = "warning-lift_gate"; break;
+  case DifficultTrail:
+  case ExpertTrail: symbolName = "warning-difficult_trail"; break;
   case Count: CHECK(false, ()); break;
   }
   auto symbol = make_unique_dp<SymbolNameZoomInfo>();
@@ -740,6 +887,11 @@ std::string RoadWarningMark::GetLocalizedRoadWarningType(RoadWarningMarkType typ
   case Toll: return platform::GetLocalizedString("toll_road");
   case Ferry: return platform::GetLocalizedString("ferry_crossing");
   case Dirty: return platform::GetLocalizedString("unpaved_road");
+  case Steps: return platform::GetLocalizedString("road_warning_steps");
+  case Gate: return platform::GetLocalizedString("road_warning_gate");
+  case LiftGate: return platform::GetLocalizedString("road_warning_lift_gate");
+  case DifficultTrail: return platform::GetLocalizedTypeName("highway-path-difficult");
+  case ExpertTrail: return platform::GetLocalizedTypeName("highway-path-expert");
   case Count: CHECK(false, ("Invalid road warning mark type", type)); break;
   }
   return {};
@@ -753,7 +905,59 @@ std::string DebugPrint(RoadWarningMarkType type)
   case Toll: return "Toll";
   case Ferry: return "Ferry";
   case Dirty: return "Dirty";
+  case Steps: return "Steps";
+  case Gate: return "Gate";
+  case LiftGate: return "LiftGate";
+  case DifficultTrail: return "DifficultTrail";
+  case ExpertTrail: return "ExpertTrail";
   case Count: return "Count";
   }
   UNREACHABLE();
+}
+
+bool IsWarningShownFor(RoadWarningMarkType type, routing::RouterType router)
+{
+  using routing::RouterType;
+  bool const isCar = (router == RouterType::Vehicle);
+  bool const isPedestrianOrBicycle = (router == RouterType::Pedestrian || router == RouterType::Bicycle);
+  switch (type)
+  {
+    using enum RoadWarningMarkType;
+  case Toll:
+  case Dirty:
+  case LiftGate: return isCar;
+  case Steps: return isPedestrianOrBicycle;
+  case DifficultTrail:
+  case ExpertTrail: return router == RouterType::Pedestrian;
+  case Ferry:
+  case Gate: return isCar || isPedestrianOrBicycle;
+  case Count: break;
+  }
+  return false;
+}
+
+RoadWarningMarkType ChooseRoadWarning(routing::RoutingOptions options, routing::RouterType router)
+{
+  using Road = routing::RoutingOptions::Road;
+  // Priority order, highest first. Router-type filtering is applied here, so Steps (pedestrian/
+  // bicycle) and Dirty (car) never compete: an unpaved staircase still yields Steps for a pedestrian.
+  std::pair<Road, RoadWarningMarkType> const order[] = {
+      {Road::Toll, RoadWarningMarkType::Toll},
+      {Road::Ferry, RoadWarningMarkType::Ferry},
+      {Road::ExpertTrail, RoadWarningMarkType::ExpertTrail},
+      {Road::DifficultTrail, RoadWarningMarkType::DifficultTrail},
+      {Road::Steps, RoadWarningMarkType::Steps},
+      {Road::Dirty, RoadWarningMarkType::Dirty},
+  };
+  for (auto const & [road, mark] : order)
+    if (options.Has(road) && IsWarningShownFor(mark, router))
+      return mark;
+  return RoadWarningMarkType::Count;
+}
+
+bool IsAvoidableRoadWarning(RoadWarningMarkType type)
+{
+  using enum RoadWarningMarkType;
+  return type == Toll || type == Ferry || type == Dirty || type == Steps || type == DifficultTrail ||
+         type == ExpertTrail;
 }

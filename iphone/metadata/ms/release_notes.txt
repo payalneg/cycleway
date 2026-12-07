@@ -1,56 +1,39 @@
-## Peta
+## Jejak dan penanda buku
+• BAHARU! Ikuti jejak yang disimpan. Ketik “Navigasi (Navigate)” dan pilih titik mula pada peta atau profil ketinggian
+• Tukar arah dalam perancang dan lihat kenaikan serta penurunan ketinggian bagi bahagian yang akan datang
+• Ketuk laluan mendaki atau berbasikal yang telah dipetakan untuk mengikutinya tanpa menyimpannya terlebih dahulu
+• Anak panah arah hanya dipaparkan pada jejak atau denai yang dipilih
+• Seret di sepanjang carta ketinggian untuk mengekalkan titik terpilih dalam pandangan pada peta, walaupun pada jejak dan laluan panjang
+• Masalah dengan jejak yang direkod telah diselesaikan
+• Bahagian jejak yang masih boleh digunakan dikekalkan semasa import walaupun cap masanya tidak lengkap
+• Apabila anda menyimpan tempat yang dibuka melalui pautan geo sebagai penanda buku, nama yang diberikan dalam pautan itu dikekalkan
 
-- BARU! Peta kini dipaparkan dengan betul merentasi antimeridian semasa diseret dan diputar
-- Data OpenStreetMap dikemas kini setakat 4 April
-- Data Wikipedia dikemas kini setakat 1 April
-- Ditambah ikon untuk medan selera dan pintu gerbang bandar
-- Ditambah subkategori kedai pakaian: wanita, lelaki, kanak-kanak, perkahwinan, sukan, pakaian dalam, serta pakaian pejabat
-- Dibaiki warna laluan kereta bawah tanah Sydney
-- Dibaiki paparan waktu buka untuk tempat dengan perbezaan waktu matahari terbit/terbenam
+## Perancangan laluan dan navigasi
+• BARU! Laluan berjalan menandakan laluan sukar dan jejak yang sukar dilihat. Ketik amaran untuk melihat panjang bahagian itu, atau hidupkan "Elakkan denai sukar (Avoid difficult trails)"
+• Hidupkan "Elakkan tangga (Avoid stairs)" apabila berjalan kaki atau berbasikal. Penunggang basikal juga boleh mengelakkan jalan yang tidak berturap
+• Graf ketinggian kekal kelihatan semasa aplikasi mengira semula laluan berjalan kaki atau berbasikal
+• Laluan yang disimpan sebagai KML atau dikongsi sebagai KMZ mengekalkan tetapan yang digunakan semasa mengira laluan
+• Masalah aplikasi terhenti ketika beralih ke CarPlay pada zum maksimum telah dibaiki
+• Panduan akan berakhir jika anda memadam trek yang anda ikuti atau senarai penanda buku yang mengandungkannya
+• Memperbaiki pengiraan laluan apabila laluan bermula atau berakhir di bahagian tengah jalan dengan had laju bersyarat
+• Menghilangkan permintaan yang tidak perlu untuk mengemas kini garis kontur semasa memandu
 
-## Perutean dan Navigasi
+## Peta, carian & muat turun
+• Data OpenStreetMap setakat 2 Disember
+• Pencarian alamat dipertingkatkan di AS dan Kanada. Carian kini lebih pantas di mana-mana
+• Animasi peta lebih pantas
+• Masalah tatal peta berhampiran kutub dan semasa menyapu skrin sejurus selepas isyarat mencubit telah diperbaiki
+• Apabila anda memilih jejak di kawasan yang belum anda muat turun, butang membolehkan anda memuat turun peta
+• Jika muat turun tidak dapat disambung semula, aplikasi akan menerangkan sebabnya dan menawarkan untuk mengaktifkan data mudah alih apabila diperlukan
+• Masalah aplikasi terhenti ketika mengemas kini atau memadam peta telah dibaiki
+• Jika pelayan berhenti bertindak balas semasa memuat turun peta, aplikasi akan mencuba pelayan seterusnya lebih awal
+• Istilah untuk gondola, lif kerusi dan lif lain telah diperbaik dalam bahasa Parsi, Arab, Rusia dan Ukraine
 
-- BARU! Ketik laluan berbasikal atau mendaki untuk memilihnya dan melihat carta ketinggiannya
-- Paparan pelbagai warna untuk laluan mendaki dan berbasikal dipertingkatkan
-- Navigasi berbasikal kini menggunakan arah kompas pada kelajuan rendah
-- Ralat sistem semasa merancang laluan berhampiran beberapa sempadan wilayah telah dibaiki
-- Anda kini boleh memulakan laluan yang sah walaupun diminta memuat turun peta tambahan
+## Tempat & penyuntingan
+• Waktu operasi mingguan kini bermula dengan hari ini. Dua tempoh berasingan ditunjukkan bagi tempat yang ditutup sewaktu makan tengah hari
+• Peta kini memaparkan nama kompleks garaj
+• Nama tempat kekal kelihatan dalam butiran tempat selepas anda menyunting penanda buku
+• Medan "Tingkat (Floor)" kini menerangkan bahawa tingkat bawah adalah 0
+• Diperbaiki kegagalan aplikasi semasa menambah tempat yang memerlukan muat turun peta dan semasa membuka menu selepas menutup Lapisan
 
-## Penanda Buku dan Jejak
-
-- BARU! Tukar semua warna penanda buku dan jejak dalam satu kategori sekaligus
-- Anggaran kenaikan dan penurunan ketinggian pada graf jejak dilaraskan supaya lebih sepadan dengan aplikasi lain
-- Paparan kandungan HTML dengan jadual dan imej dalam butiran penanda buku dipertingkatkan
-- Ditambah pemisah menegak untuk jejak berbilang segmen dalam carta ketinggian
-- Dibaiki pemilihan titik dalam carta ketinggian untuk titik yang diinterpolasi
-- Dibaiki rakaman jejak GPS yang kehilangan titik di antara segmen
-- Dibaiki import GeoJSON
-- Dibaiki ranap semasa mengeksport jejak
-
-## Carian
-
-- Carian di Amerika Syarikat dipertingkatkan, dengan dua juta alamat tambahan yang dihuraikan daripada data Banci TIGER
-- Kategori carian dikemas kini: "Roti" ditambah untuk kedai roti, "Shawarma" untuk masakan, serta penambahbaikan sinonim lain
-- Carian alamat nombor rumah dipertingkatkan
-- Ditambah sinonim jalan di AS: highway, hwy, freeway, fwy
-- Dibaiki keputusan carian apabila nama bandar dan negeri adalah sama
-
-## Editor / OpenStreetMap
-
-- Anda kini boleh menambah tempat baharu ke OpenStreetMap selepas memilih kedudukan semasa anda pada peta
-- Dibaiki ketidakselarasan garis silang penyunting apabila menekan "Tambah Tempat"
-- Kawasan sentuhan butang dalam bar navigasi "Tambah Tempat" diperbesar
-
-## UI dan UX
-
-- Gestur modal dipertingkatkan: lekap pada langkah terdekat, tutup apabila menggeser dari tepi, dan pulihkan keadaan sebelumnya apabila dibuka semula
-- Dibaiki pengendalian waktu penjimatan siang untuk zon waktu
-
-## Kestabilan dan Penyetempatan
-
-- Kestabilan dan prestasi dipertingkatkan, penggunaan bateri dikurangkan
-- Terjemahan dikemas kini
-
-## Sokongan Platform
-
-- Disebabkan perubahan pada TestFlight dan App Store, keluaran ini hanya menyokong iOS 15 dan yang lebih baharu. iOS 12, 13, dan 14 tidak lagi disokong.
+Nota keluaran terperinci di organicmaps.app/news

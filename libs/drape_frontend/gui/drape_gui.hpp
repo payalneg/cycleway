@@ -6,8 +6,11 @@
 
 #include "drape/drape_global.hpp"
 
+#include "coding/string_utf8_multilang.hpp"
+
 #include "geometry/rect2d.hpp"
 
+#include <cstdint>
 #include <mutex>
 
 class ScreenBase;
@@ -27,11 +30,26 @@ public:
   void SetVisibleViewport(m2::RectD const & rect);
   m2::RectD GetVisibleViewport() const;
 
+  // StringUtf8Multilang code of the system UI locale, used as the HarfBuzz `locl` hint when
+  // shaping UI text (ruler, copyright, debug overlays). Set once at engine init from
+  // languages::GetCurrentNorm() and remains kUnsupportedLanguageCode when the system locale is
+  // not recognized -- ToHarfbuzzLanguage short-circuits negative codes to HB_LANGUAGE_INVALID.
+  void SetUILang(int8_t lang) { m_uiLang = lang; }
+  int8_t GetUILang() const { return m_uiLang; }
+
   bool IsInUserAction() const { return m_inUserAction; }
   void SetInUserAction(bool isInUserAction) { m_inUserAction = isInUserAction; }
 
-  bool IsCopyrightActive() const { return m_isCopyrightActive; }
-  void DeactivateCopyright() { m_isCopyrightActive = false; }
+  enum class CopyrightState
+  {
+    Pending,
+    Visible,
+    Fading,
+    Hidden
+  };
+  CopyrightState GetCopyrightState() const { return m_copyrightState; }
+  void SetCopyrightState(CopyrightState state) { m_copyrightState = state; }
+  bool IsCopyrightActive() const { return m_copyrightState != CopyrightState::Hidden; }
 
   void ConnectOnCompassTappedHandler(Shape::TTapHandler const & handler);
   void CallOnCompassTappedHandler();
@@ -42,7 +60,7 @@ public:
 private:
   RulerHelper m_rulerHelper;
 
-  bool m_isCopyrightActive = true;
+  CopyrightState m_copyrightState = CopyrightState::Pending;
 
   Shape::TTapHandler m_onCompassTappedHandler;
 
@@ -51,6 +69,7 @@ private:
   m2::PointF m_surfaceSize;
 
   bool m_inUserAction = false;
+  int8_t m_uiLang = StringUtf8Multilang::kUnsupportedLanguageCode;
   ScaleFpsHelper m_scaleFpsHelper;
 };
 }  // namespace gui

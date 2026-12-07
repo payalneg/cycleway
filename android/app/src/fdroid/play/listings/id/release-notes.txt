@@ -1,9 +1,9 @@
-• Pilih rute pendakian dan bersepeda untuk melihat grafik ketinggiannya
-• Tampilan peta yang benar di antimeridian (±180° bujur)
-• Mengubah semua warna penanda dan lintasan dalam satu kategori sekaligus
-• Pencarian nomor rumah yang lebih baik, lebih banyak alamat AS yang tercakup
-• Data OSM per tanggal 4 April
-• Mode tampilan terjadwal di Pengaturan
-• Berbagi penanda/trek ke aplikasi lain telah diperbaiki
-• Pengunggahan pengeditan peta ke OSM telah diperbaiki
-…selengkapnya di omaps.org/id/news
+• Pilih titik awal di peta atau profil elevasi dan ikuti trek tersimpan ke arah mana pun
+• Pencarian lebih cepat, hasil alamat yang lebih baik di AS dan Kanada
+• Data OSM: 2 Desember
+• Hindari tangga saat berjalan atau bersepeda, serta jalan tak beraspal saat bersepeda
+• Jalur yang sulit saat berjalan kaki: peringatan dan opsi untuk menghindarinya
+• Perekaman jalur yang lebih baik dan pemulihan GPS
+• Perbaikan Android Auto
+• Animasi peta lebih cepat dan lancar
+Selengkapnya di omaps.org/id/news

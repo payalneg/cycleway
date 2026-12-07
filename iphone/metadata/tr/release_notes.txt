@@ -1,56 +1,39 @@
-## Harita
+## İzler ve yer imleri
+• YENİ! Kaydedilmiş bir izi takip edin. “Navigasyon”e dokunun ve harita veya yükseklik grafiği üzerinde başlangıç noktanızı seçin
+• Planlayıcıda yönü tersine çevirin ve önünüzdeki bölüm için yükseklik kazancını ve kaybını görün
+• Haritada gösterilen bir yürüyüş veya bisiklet rotasına dokunarak, önce kaydetmeden rotayı takip edebilirsiniz
+• Yön okları yalnızca seçilen iz veya patikada görünür
+• Uzun izler ve rotalarda bile seçilen noktayı haritada görünür tutmak için yükseklik grafiği üzerinde sürükleyin
+• Kaydedilmiş izlerle ilgili sorunlar giderildi
+• İçe aktarılan izler, zaman damgaları eksik olsa bile kullanılabilir bölümlerini korur
+• Bir coğrafi bağlantıdan açılan bir yeri yer imlerine eklediğinizde, yer imi bağlantıdaki özel adı korur
 
-- YENİ! Sürükleme ve döndürme sırasında harita artık antimeridyende doğru şekilde sarılıyor
-- OpenStreetMap verileri 4 Nisan itibarıyla güncellendi
-- Wikipedia verileri 1 Nisan itibarıyla güncellendi
-- Yemek alanları ve şehir kapıları için simgeler eklendi
-- Giyim mağazası alt kategorileri eklendi: kadın, erkek, çocuk, düğün, spor, iç giyim ve ofis giyimi
-- Sidney metro hattı renkleri düzeltildi
-- Güneş doğumu/batımı farkı olan yerler için çalışma saatleri gösterimi düzeltildi
+## Rota Oluşturma ve Navigasyon
+• YENİ! Yürüyüş rotaları, zorlu parkurları ve görülmesi zor yolları işaretler. Bir uyarıya dokunarak bölümün uzunluğunu görebilir veya “Zorlu patikalardan kaçın” özelliğini etkinleştirebilirsiniz
+• Yürürken veya bisiklet sürerken “Merdivenlerden kaçın” seçeneğini etkinleştirin. Bisikletçiler ayrıca asfaltlanmamış yollardan da kaçınabilirler
+• Uygulama bir yürüyüş veya bisiklet rotasını yeniden hesaplarken yükseklik grafiği görünür kalır
+• KML olarak kaydedilen veya KMZ olarak paylaşılan rotalar, hesaplanırken kullanılan rota tercihlerini korur
+• Harita tamamen yakınlaştırılmışken CarPlay’e geçildiğinde meydana gelen çökme sorunu giderildi
+• Takip ettiğiniz izi veya bu izi içeren yer imi listesini silerseniz rehberlik sona erer
+• Koşullu hız sınırı olan bir yolun ortasında başlayan veya biten rotaların hesaplamaları düzeltildi
+• Sürüş sırasında kontur çizgilerini güncellemeye yönelik gereksiz bir uyarı kaldırıldı
 
-## Rota Planlama ve Navigasyon
+## Harita, arama ve indirmeler
+• Aralık ayı itibarıyla OpenStreetMap verileri
+• ABD ve Kanada’da adres araması iyileştirildi. Arama her yerde daha hızlıdır
+• Daha hızlı harita animasyonları
+• Kutupların yakınında ve sıkıştırma hareketinden hemen sonra kaydırma yapıldığında harita kaydırma sorunu düzeltildi
+• İndirmediğiniz bir bölgedeki bir izi seçtiğinizde, bir düğme aracılığıyla haritayı indirebilirsiniz
+• İndirme işlemi yeniden başlatılamazsa, uygulama bunun nedenini açıklar ve gerektiğinde mobil veriyi etkinleştirmeyi önerir
+• Haritayı güncellerken veya silerken meydana gelebilen bir çökme sorunu giderildi
+• Harita indirilirken bir sunucu yanıt vermemeye başlarsa, uygulama bir sonraki sunucuyu daha erken dener
+• Farsça, Arapça, Rusça ve Ukraynaca dillerinde gondol, telesiyej ve diğer teleferiklerin isimleri iyileştirildi
 
-- YENİ! Bir bisiklet veya yürüyüş rotasına dokunarak seçin ve yükseklik grafiğini görüntüleyin
-- Yürüyüş ve bisiklet rotaları için çok renkli görüntüleme iyileştirildi
-- Bisiklet navigasyonu artık düşük hızlarda pusula yönünü kullanıyor
-- Bazı bölge sınırlarının yakınında rota planlarken ortaya çıkan bir sistem hatası düzeltildi
-- Artık ek haritaları indirmeniz istendiğinde bile geçerli bir rotaya başlayabilirsiniz
+## Yerler ve düzenleme
+• Haftalık çalışma saatleri artık bugünden başlıyor ve öğle arasında kapanan mekanlar için ayrı zaman aralıkları gösteriliyor
+• Harita artık otopark komplekslerinin adlarını gösteriyor
+• Bir yer imini düzenledikten sonra yerin adı ayrıntılar bölümünde görünür kalır
+• “Kat” alanı artık zemin katın 0 olduğunu açıklamaktadır
+• Harita indirilmesi gereken bir yer eklenirken ve Katmanlar kapatıldıktan sonra menü açıldığında meydana gelen çökmeler düzeltildi
 
-## Yer İşaretleri ve İzler
-
-- YENİ! Bir kategorideki tüm yer işareti ve iz renklerini tek seferde değiştirin
-- Diğer uygulamalarla daha iyi uyum sağlaması için iz grafiklerindeki yükseklik kazancı ve kaybı tahminleri ayarlandı
-- Yer işareti ayrıntılarında tablolar ve resimler içeren HTML içeriğinin görüntülenmesi iyileştirildi
-- Yükseklik grafiğinde çok segmentli izler için dikey ayırıcılar eklendi
-- Yükseklik grafiğinde enterpolasyonlu noktaların seçimi düzeltildi
-- GPS iz kaydında segmentler arasında noktaların düşmesi sorunu düzeltildi
-- GeoJSON içe aktarma sorunu düzeltildi
-- İzleri dışa aktarırken meydana gelen çökme sorunu düzeltildi
-
-## Arama
-
-- TIGER Nüfus Sayımı verilerinden ayrıştırılan iki milyon ek adresle ABD'de daha iyi arama
-- Güncellenen arama kategorileri: fırınlar için "Bread", "Shawarma" mutfağı ve diğer eşanlamlı iyileştirmeler eklendi
-- Ev numarası adres araması iyileştirildi
-- ABD sokak eşanlamlıları eklendi: highway, hwy, freeway, fwy
-- Şehir ve eyalet adları aynı olduğunda arama sonuçları düzeltildi
-
-## Düzenleyici / OpenStreetMap
-
-- Artık harita üzerinde mevcut konumunuzu seçtikten sonra OpenStreetMap'e yeni bir yer ekleyebilirsiniz
-- "Yer Ekle" düğmesine basıldığında düzenleyicideki artı işaretinin yanlış hizalanması sorunu düzeltildi
-- "Yer Ekle" gezinme çubuğundaki düğmelerin dokunma alanı genişletildi
-
-## Kullanıcı Arayüzü ve Kullanıcı Deneyimi
-
-- Modal hareketler iyileştirildi: en yakın adıma kaydırma, kenardan kaydırmada kapatma ve yeniden açıldığında önceki durumun geri yüklenmesi
-- Saat dilimleri için yaz saati uygulaması işleme sorunu düzeltildi
-
-## Kararlılık ve Yerelleştirme
-
-- Kararlılık ve performans iyileştirildi, pil tüketimi azaltıldı
-- Çeviriler güncellendi
-
-## Platform Desteği
-
-- TestFlight ve App Store'daki değişiklikler nedeniyle, bu sürüm yalnızca iOS 15 ve sonraki sürümleri desteklemektedir. iOS 12, 13 ve 14 artık desteklenmemektedir.
+Ayrıntılı sürüm notlarını organicmaps.app/tr/news adresinde inceleyin

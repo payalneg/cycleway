@@ -5,6 +5,10 @@ final class ThemeManager: NSObject {
 
   override private init() {
     super.init()
+    NotificationCenter.default.addObserver(self,
+                                           selector: #selector(contentSizeCategoryDidChange),
+                                           name: UIContentSizeCategory.didChangeNotification,
+                                           object: nil)
   }
 
   private func update(theme: MWMTheme) {
@@ -22,7 +26,7 @@ final class ThemeManager: NSObject {
     updateSystemUserInterfaceStyle(effectivePreference)
 
     let actualTheme: MWMTheme = { theme in
-      let isVehicleRouting = MWMRouter.isRoutingActive() && (MWMRouter.type() == .vehicle)
+      let isVehicleRouting = MWMRouter.isRoutingActive() && (MWMRouter.renderType() == .vehicle)
       switch theme {
       case .day: fallthrough
       case .vehicleDay: return isVehicleRouting ? .vehicleDay : .day
@@ -43,7 +47,7 @@ final class ThemeManager: NSObject {
 
     if !StyleManager.shared.hasTheme() {
       isNightMode = newNightMode
-      StyleManager.shared.setTheme(MainTheme(fonts: Fonts()))
+      StyleManager.shared.setTheme(MainTheme())
     } else if isNightMode != newNightMode {
       // Re-apply styles for non-dynamic properties (CGColor, themed images).
       isNightMode = newNightMode
@@ -52,7 +56,15 @@ final class ThemeManager: NSObject {
   }
 
   @objc static func invalidate() {
+    // On macOS, UIKit keeps delivering appearance/trait changes while the app terminates,
+    // after applicationWillTerminate: has destroyed the C++ Framework. Skip theming to avoid
+    // calling GetFramework() on a destroyed singleton (which trips its CHECK and aborts).
+    guard !FrameworkHelper.isFrameworkDestroyed() else { return }
     instance.update(theme: Settings.theme())
+  }
+
+  @objc private func contentSizeCategoryDidChange() {
+    StyleManager.shared.update()
   }
 
   private func updateSystemUserInterfaceStyle(_ theme: MWMTheme) {

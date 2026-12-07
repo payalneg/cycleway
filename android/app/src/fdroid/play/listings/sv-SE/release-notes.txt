@@ -1,9 +1,9 @@
-• Välj vandrings- och cykelleder för att se deras höjddiagram
-• Korrekt kartanpassning vid antimeridianen (±180° longitud)
-• Ändra alla bokmärkes- och spårfärger i en kategori på en gång
-• Bättre sökning efter husnummer, fler amerikanska adresser täckta
-• OSM-data från och med den 4 april
-• Schemalagt utseendeläge i Inställningar
-• Fixat delning av bokmärken/spår till andra appar
-• Fixat uppladdning av kartredigeringar till OSM
-…mer på omaps.org/sv/news
+• Välj startpunkt på kartan eller höjdprofilen och följ ett sparat spår åt valfritt håll
+• Bättre adressökning i USA och Kanada. Snabbare sökning överallt
+• OpenStreetMap-data från 2 december
+• Undvik trappor till fots och på cykel samt grus- och jordvägar på cykel
+• Svåra stigar markeras på gångrutter så att du kan undvika dem
+• Bättre spårinspelning och återhämtning när GPS-signalen försvinner
+• Rättelser för Android Auto
+• Snabbare, mjukare kartanimationer
+Mer på omaps.org/sv/news

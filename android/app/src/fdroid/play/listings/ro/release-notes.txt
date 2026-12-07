@@ -1,8 +1,9 @@
-• Selectarea traseelor de drumeție și ciclism pentru a vedea graficele de altitudine ale acestora
-• Afișarea corectă a hărții la antimeridian (±180° longitudine)
-• Schimbarea simultană a culorilor tuturor marcajelor și traseelor dintr-o categorie
-• Căutare mai bună pentru numerele de casă, mai multe adrese din SUA acoperite
-• Date OSM începând cu 4 aprilie
-• Mod de afișare programat în Setări
-• S-a remediat partajarea marcajelor/traseelor către alte aplicații
-…mai multe la omaps.org/news
+• Alege punctul de pornire pe hartă sau pe profilul de altitudine și urmează traseul salvat în ambele sensuri
+• Căutare mai rapidă peste tot și adrese mai ușor de găsit în SUA și Canada
+• Date OSM: 2 decembrie
+• Evită scările pe jos sau cu bicicleta și drumurile neasfaltate cu bicicleta
+• Poți vedea și evita potecile dificile pe rutele pietonale
+• Înregistrare îmbunătățită a traseelor și recuperare GPS
+• Corecții pentru Android Auto
+• Animații mai rapide și mai fluide
+Mai multe pe omaps.org/news

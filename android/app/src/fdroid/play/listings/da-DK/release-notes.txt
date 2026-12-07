@@ -1,10 +1,9 @@
-• Vælg vandre- og cykelruter for at se deres højdekurver
-• Korrekt kortindpakning ved antimeridianen (±180° længdegrad)
-• Skift alle bogmærke- og sporfarver i en kategori på én gang
-• Bedre søgning efter husnumre, flere amerikanske adresser dækket
-• OSM-data fra den 4. april
-• Planlagt udseende i Indstillinger
-• Fikseret deling af bogmærker/spor til andre apps
-• Rettet upload af kortredigeringer til OSM
-• Tilføjet nyligt anvendt kategorihistorik i kortredigeringen
-…mere på omaps.org/news
+• Vælg startpunktet på kortet eller højdeprofilen, og følg et gemt spor i begge retninger
+• Bedre adressesøgning i USA og Canada. Hurtigere søgning overalt
+• OpenStreetMap-data fra 2. december
+• Undgå trapper til fods og på cykel, og undgå også grus- og jordveje på cykel
+• Svære stier er markeret på vandreruter, så du kan undgå dem
+• Bedre sporoptagelse og genoprettelse af GPS-forbindelsen
+• Rettelser til Android Auto
+• Hurtigere og mere flydende kortanimationer
+Mere på omaps.org/news

@@ -1,8 +1,9 @@
-• Yüksəklik qrafiklərini görmək üçün yürüş və velosiped marşrutlarını seçin
-• Antimeridian (±180° uzunluq) üzrə xəritənin düzgün bükülməsi
-• Bir kateqoriyada bütün nişan və iz rənglərini eyni anda dəyişdirin
-• Ev nömrələri üçün daha yaxşı axtarış, daha çox ABŞ ünvanı əhatə olunur
-• 4 aprel tarixli OSM məlumatları
-• Parametrlərdə planlaşdırılmış görünüş rejimi
-• Nişan/izlərin digər tətbiqlərlə paylaşılmasında problem aradan qaldırıldı
-…omaps.org/news saytında daha çox
+• Xəritə və ya yüksəklik qrafikində başlanğıcı seçib saxlanmış treki hər iki istiqamətdə izləyin
+• ABŞ və Kanadada ünvan axtarışı təkmilləşdi. Axtarış hər yerdə sürətləndi
+• OSM məlumatları: 2 dekabr
+• Piyada və ya velosipedlə pilləkənlərdən, velosipedlə isə asfalt olunmamış yollardan yayın
+• Piyada marşrutlarında çətin cığırlar göstərilir və onlardan yan keçmək olur
+• Trek yazısı və GPS bərpası yaxşılaşdı
+• Android Auto düzəlişləri
+• Daha sürətli və axıcı animasiyalar
+Ətraflı: omaps.org/news

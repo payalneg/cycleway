@@ -1,9 +1,9 @@
-• Izvēlieties pārgājienu un riteņbraukšanas maršrutus, lai skatītu to augstuma diagrammas
-• Pareiza kartes iesaiņošana pie antimeridiāna (±180° garuma)
-• Mainīt visas grāmatzīmju un trases krāsas kategorijā uzreiz
-• Labāka māju numuru meklēšana, aptverts vairāk ASV adrešu
-• OSM dati no 4. aprīļa
-• Plānotais izskata režīms iestatījumos
-• Novērsta grāmatzīmju/trašu koplietošana ar citām lietotnēm
-• Fiksēta karšu rediģējumu augšupielāde OSM
-…vairāk vietnē omaps.org/news
+• Saglabāts ceļš: izvēlieties sākuma punktu kartē vai augstuma profilā. Turpiniet ceļu jebkurā virzienā.
+• Ātrāka meklēšana, precīzāki adrešu rezultāti ASV un Kanādā
+• OSM dati: 2. decembris
+• Izvairieties no kāpņu kāpšanas kājām vai ar velosipēdu, kā arī no neasfaltētiem ceļiem, braucot ar velosipēdu
+• Grūti ceļi pastaigās: brīdinājumi un iespēja tos apiet
+• Uzlabota pēdojumu reģistrēšana un GPS atjaunošana
+• „Android Auto“ labojumi
+• Ātrākas, plūdenākas kartes animācijas
+Plašāk: omaps.org/news
