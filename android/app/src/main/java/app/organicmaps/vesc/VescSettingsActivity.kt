@@ -4,13 +4,19 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import app.organicmaps.R
+import app.organicmaps.sdk.Router
+import app.organicmaps.sdk.routing.RoutingController
 
 /**
  * Pairing and link state for the head unit.
@@ -26,6 +32,7 @@ class VescSettingsActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var device: TextView
     private lateinit var sendNavigation: Switch
+    private lateinit var vehicle: RadioGroup
 
     private val tick = object : Runnable {
         override fun run() {
@@ -36,10 +43,21 @@ class VescSettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(buildLayout())
+        setContentView(ScrollView(this).apply { addView(buildLayout()) })
         sendNavigation.isChecked = VescSettings.get(this).sendNavigation
         sendNavigation.setOnCheckedChangeListener { _, checked ->
             VescSettings.get(this).sendNavigation = checked
+        }
+        val picked = VescSettings.get(this).vehicle ?: VescVehicle.of(Router.get())
+        vehicle.check(checkedId(picked))
+        vehicle.setOnCheckedChangeListener { _, id ->
+            val option = VescVehicle.entries.firstOrNull { checkedId(it) == id }
+                ?: return@setOnCheckedChangeListener
+            VescSettings.get(this).vehicle = option
+            Router.set(option.router)
+            // Re-plan the route on screen, if there is one, for the new profile.
+            val controller = RoutingController.get()
+            if (controller.isPlanning()) controller.setRouterType(option.router)
         }
     }
 
@@ -107,6 +125,35 @@ class VescSettingsActivity : AppCompatActivity() {
                 setPadding(0, pad / 4, 0, pad)
             },
         )
+
+        root.addView(
+            TextView(this).apply {
+                text = getString(R.string.vesc_vehicle_title)
+                textSize = 16f
+                setPadding(0, pad / 4, 0, 0)
+            },
+        )
+        root.addView(
+            TextView(this).apply {
+                text = getString(R.string.vesc_vehicle_summary)
+                textSize = 13f
+                alpha = 0.6f
+            },
+        )
+        vehicle = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            setPadding(0, pad / 4, 0, pad / 2)
+        }
+        for (option in VescVehicle.entries) {
+            vehicle.addView(
+                RadioButton(this).apply {
+                    id = checkedId(option)
+                    text = getString(option.labelRes)
+                },
+                params(0),
+            )
+        }
+        root.addView(vehicle, params(pad / 2))
 
         root.addView(
             Button(this).apply {
@@ -178,6 +225,11 @@ class VescSettingsActivity : AppCompatActivity() {
     )
 
     companion object {
+        /** Radio ids for the transport picker: stable, and far from aapt's range. */
+        private const val VEHICLE_ID_BASE = 0x5E0000
+
+        private fun checkedId(option: VescVehicle): Int = VEHICLE_ID_BASE + option.ordinal
+
         /** Package id kept from the app's first release; the label is "Settings". */
         private const val VESC_SETTINGS_PACKAGE = "com.vescdisplay.lite"
     }

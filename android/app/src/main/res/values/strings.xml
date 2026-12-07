@@ -940,6 +940,16 @@
     <string name="vesc_device_none">No display paired yet</string>
     <!-- Button: everything that is not about this ride lives in the companion app -->
     <string name="vesc_open_lite">Other settings — VESC Display Settings</string>
+
+    <!-- SECTION: transport type for the route -->
+    <!-- Transport type: motorcycle. Organic Maps builds it on the car profile -->
+    <string name="vesc_vehicle_motorcycle">Motorcycle</string>
+    <string name="vesc_vehicle_car">Car</string>
+    <string name="vesc_vehicle_bicycle">Bicycle</string>
+    <string name="vesc_vehicle_pedestrian">On foot</string>
+    <!-- Title of the transport picker on the pairing screen -->
+    <string name="vesc_vehicle_title">Transport</string>
+    <string name="vesc_vehicle_summary">What the route is built for</string>
     <string name="vesc_display_hint">Brightness and rotation are set on the display itself; firmware, files and notifications live in VESC Display Settings.</string>
     <!-- Shown when the companion app is not installed -->
     <string name="vesc_lite_missing">VESC Display Settings is not installed</string>

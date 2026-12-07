@@ -24,10 +24,15 @@
       android:orientation="horizontal">
 
       <app.organicmaps.widget.RoutingToolbarButton
+        android:id="@+id/motorcycle"
+        style="@style/MwmWidget.RoutingToolbarCell"
+        android:button="@drawable/ic_motorcycle"
+        android:checked="true" />
+
+      <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/vehicle"
         style="@style/MwmWidget.RoutingToolbarCell"
-        android:button="@drawable/ic_car"
-        android:checked="true" />
+        android:button="@drawable/ic_car" />
 
       <app.organicmaps.widget.RoutingToolbarButton
         android:id="@+id/pedestrian"

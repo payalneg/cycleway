@@ -927,6 +927,14 @@
     <string name="vesc_send_navigation_summary">Манёвры, позиция и линия маршрута во время ведения — даже с погашенным экраном</string>
     <string name="vesc_device_none">Дисплей ещё не сопряжён</string>
     <string name="vesc_open_lite">Остальные настройки — VESC Display Settings</string>
+
+    <!-- SECTION: transport type for the route -->
+    <string name="vesc_vehicle_motorcycle">Мотоцикл</string>
+    <string name="vesc_vehicle_car">Машина</string>
+    <string name="vesc_vehicle_bicycle">Велосипед</string>
+    <string name="vesc_vehicle_pedestrian">Пешком</string>
+    <string name="vesc_vehicle_title">Транспорт</string>
+    <string name="vesc_vehicle_summary">Для чего строится маршрут</string>
     <string name="vesc_display_hint">Яркость и поворот настраиваются на самом дисплее; прошивка, файлы и уведомления — в VESC Display Settings.</string>
     <string name="vesc_lite_missing">VESC Display Settings не установлен</string>
     <!-- Tab label for the spectrum color picker mode -->

@@ -124,6 +124,8 @@ import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
 import app.organicmaps.vesc.VescLinkService;
 import app.organicmaps.vesc.VescNavFeed;
 import app.organicmaps.vesc.VescPermissions;
+import app.organicmaps.vesc.VescSettings;
+import app.organicmaps.vesc.VescVehicle;
 import app.organicmaps.widget.placepage.PlacePageController;
 import app.organicmaps.widget.placepage.PlacePageViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -530,6 +532,12 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // Android 12+ wants BLUETOOTH_SCAN/CONNECT before anything can scan or
     // connect; the link itself starts from onResume once the grant lands.
     VescPermissions.request(this);
+
+    // The transport type picked last is the starting point for every route, so
+    // a rider does not have to re-pick it in the route screen on each launch.
+    final VescVehicle vehicle = VescSettings.get(this).getVehicle();
+    if (vehicle != null)
+      Router.set(vehicle.getRouter());
 
     mIntentConsumed = isIntentConsumed(savedInstanceState, getIntent());
 

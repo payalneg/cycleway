@@ -30,6 +30,8 @@ import app.organicmaps.sdk.routing.TransitRouteInfo;
 import app.organicmaps.settings.DrivingOptionsActivity;
 import app.organicmaps.util.UiUtils;
 import app.organicmaps.util.Utils;
+import app.organicmaps.vesc.VescSettings;
+import app.organicmaps.vesc.VescVehicle;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -344,6 +346,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private void setupRouterButtons()
   {
+    setRouterClick(R.id.motorcycle, Router.Vehicle);
     setRouterClick(R.id.vehicle, Router.Vehicle);
     setRouterClick(R.id.pedestrian, Router.Pedestrian);
     setRouterClick(R.id.transit, Router.Transit);
@@ -364,7 +367,15 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private void setRouterClick(@IdRes int buttonId, @NonNull Router router)
   {
-    mRouterTypes.findViewById(buttonId).setOnClickListener(v -> onRouterButtonClicked(router));
+    mRouterTypes.findViewById(buttonId).setOnClickListener(v -> {
+      // Car and motorcycle share the car profile, so remember which of the two
+      // cells was tapped: it is what the picker has to check on the next open.
+      if (buttonId == R.id.motorcycle)
+        VescSettings.get(requireContext()).setVehicle(VescVehicle.MOTORCYCLE);
+      else if (buttonId == R.id.vehicle || buttonId == R.id.bicycle || buttonId == R.id.pedestrian)
+        VescSettings.get(requireContext()).setVehicle(VescVehicle.of(router));
+      onRouterButtonClicked(router);
+    });
   }
 
   private void onRouterButtonClicked(@NonNull Router router)
@@ -400,16 +411,22 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   }
 
   @IdRes
-  private static int routerToButtonId(@NonNull Router router)
+  private int routerToButtonId(@NonNull Router router)
   {
     return switch (router)
     {
-      case Vehicle -> R.id.vehicle;
+      case Vehicle -> isMotorcyclePicked() ? R.id.motorcycle : R.id.vehicle;
       case Pedestrian -> R.id.pedestrian;
       case Transit -> R.id.transit;
       case Bicycle -> R.id.bicycle;
       case Ruler -> R.id.ruler;
     };
+  }
+
+  /** Car and motorcycle share a profile; the remembered pick decides the cell. */
+  private boolean isMotorcyclePicked()
+  {
+    return VescSettings.get(requireContext()).getVehicle() == VescVehicle.MOTORCYCLE;
   }
 
   private void updateProgressLabels()

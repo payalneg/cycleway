@@ -1,0 +1,44 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24">
+
+  <!-- Rear wheel -->
+  <path
+    android:fillColor="#00000000"
+    android:pathData="M6,17.2m-2.9,0a2.9,2.9 0 1,0 5.8,0a2.9,2.9 0 1,0 -5.8,0"
+    android:strokeColor="#000000"
+    android:strokeWidth="1.7" />
+
+  <!-- Front wheel -->
+  <path
+    android:fillColor="#00000000"
+    android:pathData="M18,17.2m-2.9,0a2.9,2.9 0 1,0 5.8,0a2.9,2.9 0 1,0 -5.8,0"
+    android:strokeColor="#000000"
+    android:strokeWidth="1.7" />
+
+  <!-- Frame: rear hub up to the seat, then down to the engine -->
+  <path
+    android:fillColor="#00000000"
+    android:pathData="M6,17.2L9.6,12.2L14.4,12.2L13.2,17.2"
+    android:strokeColor="#000000"
+    android:strokeLineCap="round"
+    android:strokeWidth="1.7" />
+
+  <!-- Forks and handlebar -->
+  <path
+    android:fillColor="#00000000"
+    android:pathData="M18,17.2L15.4,9.6M13.8,9.6L17,9.6"
+    android:strokeColor="#000000"
+    android:strokeLineCap="round"
+    android:strokeWidth="1.7" />
+
+  <!-- Seat -->
+  <path
+    android:fillColor="#00000000"
+    android:pathData="M8.6,12.2L11.8,9.6L13.4,9.6"
+    android:strokeColor="#000000"
+    android:strokeLineCap="round"
+    android:strokeWidth="1.7" />
+</vector>

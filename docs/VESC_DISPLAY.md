@@ -32,6 +32,17 @@ The ground itself is not sent: the head unit composes the map from the vector
 package on its microSD card (`STATE` bit 1). Without that package the panel
 still shows the line and the manoeuvre, just no streets underneath.
 
+## Transport type
+
+The route screen's picker has **motorcycle**, car, pedestrian, transit,
+bicycle and ruler. Organic Maps has no motorcycle profile — a motorcycle rides
+the roads a car may ride, so both cells set `Router.Vehicle`; the pick is
+remembered in `VescSettings` so the right cell stays checked. The pairing
+screen lists the same four everyday types (motorcycle / car / bicycle / on
+foot): choosing one there sets the router and re-plans the route on screen.
+Either way the choice is applied at start-up, so a rider does not re-pick it on
+every launch.
+
 ## How it is wired
 
 ```

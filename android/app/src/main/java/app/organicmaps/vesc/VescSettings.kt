@@ -23,6 +23,14 @@ class VescSettings private constructor(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_NAVIGATION, true)
         set(value) = prefs.edit().putBoolean(KEY_NAVIGATION, value).apply()
 
+    /**
+     * The transport type picked last, kept so both the route screen and the
+     * pairing screen show the same one. Null until the rider picks one.
+     */
+    var vehicle: VescVehicle?
+        get() = VescVehicle.byName(prefs.getString(KEY_VEHICLE, null))
+        set(value) = prefs.edit().putString(KEY_VEHICLE, value?.name).apply()
+
     /** The last zoom the rider picked on the panel (its own buttons own this). */
     var zoom: Int
         get() = prefs.getInt(KEY_ZOOM, DEFAULT_ZOOM)
@@ -39,6 +47,7 @@ class VescSettings private constructor(private val prefs: SharedPreferences) {
         private const val KEY_ADDRESS = "device_address"
         private const val KEY_NAME = "device_name"
         private const val KEY_NAVIGATION = "send_navigation"
+        private const val KEY_VEHICLE = "vehicle"
         private const val KEY_ZOOM = "head_unit_zoom"
 
         /** Mirrors NAV_ZOOM_MIN / NAV_ZOOM_MAX in the firmware's main/nav_map.h. */
