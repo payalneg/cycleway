@@ -903,7 +903,7 @@
     <string name="vesc_send_navigation">Передавать навигацию на дисплей</string>
     <string name="vesc_send_navigation_summary">Манёвры, позиция и линия маршрута во время ведения — даже с погашенным экраном</string>
     <string name="vesc_device_none">Дисплей ещё не сопряжён</string>
-    <string name="vesc_open_lite">Остальные настройки — VESC Display Lite</string>
-    <string name="vesc_display_hint">Яркость и поворот настраиваются на самом дисплее; прошивка, файлы и уведомления — в VESC Display Lite.</string>
-    <string name="vesc_lite_missing">VESC Display Lite не установлен</string>
+    <string name="vesc_open_lite">Остальные настройки — VESC Display Settings</string>
+    <string name="vesc_display_hint">Яркость и поворот настраиваются на самом дисплее; прошивка, файлы и уведомления — в VESC Display Settings.</string>
+    <string name="vesc_lite_missing">VESC Display Settings не установлен</string>
 </resources>

@@ -146,7 +146,7 @@ class VescSettingsActivity : AppCompatActivity() {
 
     /** Everything that is not this ride lives in the companion app. */
     private fun openLite() {
-        val intent = packageManager.getLaunchIntentForPackage(VESC_LITE_PACKAGE)
+        val intent = packageManager.getLaunchIntentForPackage(VESC_SETTINGS_PACKAGE)
         if (intent == null) {
             Toast.makeText(this, R.string.vesc_lite_missing, Toast.LENGTH_LONG).show()
             return
@@ -178,6 +178,7 @@ class VescSettingsActivity : AppCompatActivity() {
     )
 
     companion object {
-        private const val VESC_LITE_PACKAGE = "com.vescdisplay.lite"
+        /** Package id kept from the app's first release; the label is "Settings". */
+        private const val VESC_SETTINGS_PACKAGE = "com.vescdisplay.lite"
     }
 }

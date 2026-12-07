@@ -922,8 +922,8 @@
     <!-- Shown when no head unit has been paired yet -->
     <string name="vesc_device_none">No display paired yet</string>
     <!-- Button: everything that is not about this ride lives in the companion app -->
-    <string name="vesc_open_lite">Other settings — VESC Display Lite</string>
-    <string name="vesc_display_hint">Brightness and rotation are set on the display itself; firmware, files and notifications live in VESC Display Lite.</string>
+    <string name="vesc_open_lite">Other settings — VESC Display Settings</string>
+    <string name="vesc_display_hint">Brightness and rotation are set on the display itself; firmware, files and notifications live in VESC Display Settings.</string>
     <!-- Shown when the companion app is not installed -->
-    <string name="vesc_lite_missing">VESC Display Lite is not installed</string>
+    <string name="vesc_lite_missing">VESC Display Settings is not installed</string>
 </resources>

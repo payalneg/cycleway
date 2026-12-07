@@ -9,7 +9,7 @@ Scope: **navigation only**, but self-contained: pairing (find / forget / link
 state) and the "send navigation" switch are in Navigator's own Settings → VESC
 Display, so it works without the companion app installed. Notification and media
 forwarding, the bike battery, firmware updates, files and the LISP editor live in
-**VESC Display Lite**; the same settings screen has a button that opens it.
+**VESC Display Settings**; the same settings screen has a button that opens it.
 
 ## What it does
 
@@ -109,7 +109,7 @@ line, the turn and the position on the panel. It pairs the display itself
 
 The head unit's *service* side — notification and media forwarding, the bike
 battery, firmware updates over Wi-Fi/BLE/USB, the file manager, the LISP editor,
-the ESP32-C3 helper — lives in **VESC Display Lite**. The button at the bottom
+the ESP32-C3 helper — lives in **VESC Display Settings**. The button at the bottom
 of the pairing screen opens it; without it Navigator still routes and guides.
 
 That split has one firmware consequence worth knowing: NotifBridge has a single
