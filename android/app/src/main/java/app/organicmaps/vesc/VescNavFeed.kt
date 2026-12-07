@@ -114,6 +114,7 @@ object VescNavFeed {
         lastRouteAt = 0L
         lastRouteKey = 0L
         zoom = appContext?.let { VescSettings.get(it).zoom } ?: DEFAULT_ZOOM
+        appContext?.let { VescLinkService.setRideActive(it, true) }
         link?.sendNavCtrl(VescProtocol.hello())
     }
 
@@ -121,6 +122,7 @@ object VescNavFeed {
     fun onNavigationStopped() {
         navigating = false
         lastRouteKey = 0L
+        appContext?.let { VescLinkService.setRideActive(it, false) }
         // Zero points clear the line and the manoeuvre plate; the head unit
         // has no other way of learning that the ride is over.
         link?.sendRoute(DoubleArray(0))

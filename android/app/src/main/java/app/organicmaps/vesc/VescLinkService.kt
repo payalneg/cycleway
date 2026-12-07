@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -55,6 +56,7 @@ class VescLinkService :
     override fun onDestroy() {
         Logger.i(TAG, "service destroyed")
         shuttingDown = true
+        setRideActive(this, false)
         MwmApplication.from(this).locationHelper.removeListener(this)
         link.close()
         VescNavFeed.detach()
@@ -145,6 +147,34 @@ class VescLinkService :
         private const val TAG = "VescLinkService"
         private const val CHANNEL_ID = "VESC_LINK"
         private const val NOTIFICATION_ID = 0x5E5C
+
+        /** Held while a ride is being fed: location updates must keep arriving
+         * with the phone's screen off, and our timers (route polling, VIEW
+         * pacing) must keep firing. Released when navigation stops so a parked
+         * bike does not pin the CPU. */
+        private var rideLock: PowerManager.WakeLock? = null
+
+        @JvmStatic
+        fun setRideActive(context: Context, active: Boolean) {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                ?: return
+            if (active) {
+                val lock = rideLock ?: pm.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "vesc:ride",
+                ).apply {
+                    setReferenceCounted(false)
+                    rideLock = this
+                }
+                if (!lock.isHeld) {
+                    lock.acquire(12 * 60 * 60 * 1000L)
+                }
+            } else {
+                rideLock?.let {
+                    if (it.isHeld) it.release()
+                }
+            }
+        }
 
         /** Last state the link reported, for the pairing screen. */
         @Volatile
