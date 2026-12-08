@@ -122,6 +122,7 @@ import app.organicmaps.util.WindowInsetUtils.BaselinePaddingInsetsListener;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetFragment;
 import app.organicmaps.util.bottomsheet.MenuBottomSheetItem;
 import app.organicmaps.vesc.VescLinkService;
+import app.organicmaps.vesc.VescMapCapture;
 import app.organicmaps.vesc.VescNavFeed;
 import app.organicmaps.vesc.VescPermissions;
 import app.organicmaps.widget.placepage.PlacePageController;
@@ -1028,6 +1029,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // A granted Bluetooth permission starts the head-unit link; the call is a
     // no-op while the service is already up.
     VescLinkService.startIfPermitted(this);
+    VescMapCapture.attach(findViewById(R.id.map));
     ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     makeNavigationBarTransparentInLightMode();
@@ -1085,6 +1087,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   protected void onPause()
   {
+    VescMapCapture.detach();
     if (mOnmapDownloader != null)
       mOnmapDownloader.onPause();
     MwmApplication.from(this).getSensorHelper().removeListener(this);
@@ -1096,6 +1099,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
   @Override
   protected void onStart()
   {
+    VescMapCapture.onActivityStart(this);
     RoutingController.get().attach(this);
     super.onStart();
 
@@ -1121,6 +1125,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
       LocationState.nativeRemoveListener();
     RoutingController.get().detach(this);
     MwmApplication.from(getApplicationContext()).getIsolinesManager().detach();
+    VescMapCapture.onActivityStop();
     Utils.keepScreenOn(false, getWindow());
 
     final String backUrl = Framework.nativeGetParsedBackUrl();
@@ -1427,6 +1432,7 @@ public class MwmActivity extends BaseMwmFragmentActivity
     // The panel follows the same ride: it needs the BLE link and the route.
     VescNavFeed.onNavigationStarted();
     VescLinkService.startIfPermitted(this);
+    VescMapCapture.attach(findViewById(R.id.map));
 
     // Don't start the background navigation service without fine location.
     if (!LocationUtils.checkFineLocationPermission(this))
@@ -1472,7 +1478,10 @@ public class MwmActivity extends BaseMwmFragmentActivity
     ThemeSwitcher.INSTANCE.synchronizeMapStyle(this, mMapController.isRenderingActive());
     // Route edits while planning land here too. The routing state is already PREPARE, hence the layout check.
     if (mMapButtonsViewModel.getLayoutMode().getValue() == MapButtonsController.LayoutMode.navigation)
+    {
       cancelNavigationSearch();
+      VescNavFeed.onNavigationStopped();
+    }
     else
       mMapButtonsViewModel.setSearchOption(null);
     mMapButtonsViewModel.setLayoutMode(MapButtonsController.LayoutMode.planning);

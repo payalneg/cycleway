@@ -925,6 +925,8 @@
     <string name="vesc_forget">Забыть дисплей</string>
     <string name="vesc_send_navigation">Передавать навигацию на дисплей</string>
     <string name="vesc_send_navigation_summary">Манёвры, позиция и линия маршрута во время ведения — даже с погашенным экраном</string>
+    <string name="vesc_vector_mode">Векторная карта (быстро)</string>
+    <string name="vesc_vector_mode_summary">Отправлять лёгкие векторные тайлы один раз и крутить карту на самом дисплее (выкл — картинка JPEG)</string>
     <string name="vesc_device_none">Дисплей ещё не сопряжён</string>
     <string name="vesc_open_lite">Остальные настройки — VESC Display Settings</string>
 

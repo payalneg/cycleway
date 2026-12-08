@@ -7,10 +7,15 @@ import android.os.Looper
 import android.os.SystemClock
 import app.organicmaps.MwmApplication
 import app.organicmaps.sdk.Framework
+import app.organicmaps.sdk.Map
 import app.organicmaps.sdk.bookmarks.data.MapObject
+import app.organicmaps.sdk.location.LocationState
 import app.organicmaps.sdk.routing.CarDirection
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.routing.RoutingInfo
+import app.organicmaps.sdk.search.SearchEngine
+import app.organicmaps.sdk.search.SearchListener
+import app.organicmaps.sdk.search.SearchResult
 import app.organicmaps.sdk.util.log.Logger
 
 /**
@@ -53,12 +58,47 @@ object VescNavFeed {
     private var lastGuideAt = 0L
     private var lastRouteAt = 0L
     private var lastRouteKey = 0L
+    private var planningRouteSent = false
+
+    private var activeSearchTs = 0L
+    private var activeSearchHits: List<VescProtocol.SearchHit> = emptyList()
+    private var searchListenerAttached = false
+
+    private val searchListener = object : SearchListener {
+        override fun onResultsUpdate(results: Array<SearchResult>, timestamp: Long) {
+            if (timestamp != activeSearchTs) {
+                return
+            }
+            activeSearchHits = results
+                .filter { it.type == SearchResult.TYPE_RESULT }
+                .take(6)
+                .map { r ->
+                    val label = if (r.name.isNotBlank()) {
+                        val region = r.description?.region
+                        if (!region.isNullOrBlank()) "${r.name}, $region" else r.name
+                    } else {
+                        r.description?.localizedFeatureType ?: ""
+                    }
+                    VescProtocol.SearchHit(r.lat, r.lon, label)
+                }
+        }
+
+        override fun onResultsEnd(timestamp: Long) {
+            if (timestamp != activeSearchTs) {
+                return
+            }
+            val hits = activeSearchHits
+            Logger.i(TAG, "panel search done: ${hits.size} result(s)")
+            link?.sendFound(hits)
+        }
+    }
 
     @JvmStatic
     fun attach(context: Context, link: VescLink) {
         appContext = context.applicationContext
         this.link = link
         zoom = VescSettings.get(context).zoom
+        onStreamModeChanged()
     }
 
     @JvmStatic
@@ -67,19 +107,54 @@ object VescNavFeed {
         appContext = null
         navigating = false
         headUnitVisible = false
+        onStreamModeChanged()
+    }
+
+    @JvmStatic
+    fun appContextOrNull(): Context? = appContext
+
+    @JvmStatic
+    fun activeLink(): VescLink? = link
+
+    @JvmStatic
+    fun onStreamModeChanged() {
+        VescMapCapture.updateState()
+        VescVectorStream.updateState()
+    }
+
+    @JvmStatic
+    fun shouldStreamPicture(): Boolean {
+        val l = link ?: return false
+        if (!l.isReady() || !headUnitVisible) {
+            return false
+        }
+        val ctx = appContext ?: return false
+        val s = VescSettings.get(ctx)
+        return s.sendNavigation && !s.vectorMode
+    }
+
+    @JvmStatic
+    fun shouldStreamVector(): Boolean {
+        val l = link ?: return false
+        if (!l.isReady() || !headUnitVisible) {
+            return false
+        }
+        val ctx = appContext ?: return false
+        val s = VescSettings.get(ctx)
+        return s.sendNavigation && s.vectorMode
     }
 
     @JvmStatic
     fun onLinkState(state: VescLink.State) {
         if (state == VescLink.State.READY) {
             link?.sendNavCtrl(VescProtocol.hello())
-            if (navigating) {
-                lastRouteAt = 0
-                lastRouteKey = 0
-            }
+            lastRouteAt = 0
+            lastRouteKey = 0
         } else if (state != VescLink.State.CONNECTING && state != VescLink.State.SCANNING) {
             headUnitVisible = false
+            VescVectorStream.onStoreEmpty()
         }
+        onStreamModeChanged()
     }
 
     /** Called on the service's main thread for every NAV-CTRL notification. */
@@ -92,17 +167,77 @@ object VescNavFeed {
                 "head unit: live=${state.live} visible=${state.visible} " +
                     "vector=${state.vectorGround} chunk=${state.maxChunk}",
             )
+            onStreamModeChanged()
             return
         }
-        VescProtocol.parseZoom(raw)?.let { level ->
-            zoom = level.coerceIn(VescSettings.MIN_ZOOM, VescSettings.MAX_ZOOM)
+        if (VescProtocol.isEmptyTiles(raw)) {
+            lastRouteAt = 0
+            lastRouteKey = 0
+            VescVectorStream.onStoreEmpty()
+            return
+        }
+        VescProtocol.parseDropped(raw)?.let { key ->
+            VescVectorStream.onTileDropped(key)
+            return
+        }
+        VescProtocol.parseZoom(raw)?.let { z ->
+            val prev = zoom
+            zoom = z.level.coerceIn(VescSettings.MIN_ZOOM, VescSettings.MAX_ZOOM)
             appContext?.let { VescSettings.get(it).zoom = zoom }
-            Logger.i(TAG, "panel zoom -> $zoom")
+            Logger.i(TAG, "panel zoom -> $zoom (dir=${z.dir})")
+            VescVectorStream.onZoom(zoom)
+            if (!shouldStreamVector() && Map.isEngineCreated()) {
+                when {
+                    z.dir == 1 || (z.dir == 0 && zoom > prev) -> Map.zoomIn()
+                    z.dir == 2 || (z.dir == 0 && zoom < prev) -> Map.zoomOut()
+                }
+            }
+            return
+        }
+        VescProtocol.parseHeading(raw)?.let { autoHeading ->
+            Logger.i(TAG, "panel heading -> ${if (autoHeading) "auto" else "north"}")
+            if (Map.isEngineCreated()) {
+                val want = if (autoHeading) {
+                    LocationState.FOLLOW_AND_ROTATE
+                } else {
+                    LocationState.FOLLOW
+                }
+                for (i in 0 until 3) {
+                    if (LocationState.getMode() == want) {
+                        break
+                    }
+                    LocationState.nativeSwitchToNextMode()
+                }
+            }
+            return
+        }
+        VescProtocol.parsePan(raw)?.let { (dx, dy) ->
+            if (!shouldStreamVector()) {
+                if (Map.isEngineCreated()) {
+                    Map.onScroll(-dx.toDouble(), -dy.toDouble())
+                }
+                VescMapCapture.invalidateTiles()
+            }
+            return
+        }
+        VescProtocol.parseLookFull(raw)?.let { look ->
+            VescVectorStream.onLook(look)
+            if (!look.away && !shouldStreamVector() && Map.isEngineCreated()) {
+                val mode = LocationState.getMode()
+                if (mode == LocationState.NOT_FOLLOW || mode == LocationState.NOT_FOLLOW_NO_POSITION) {
+                    LocationState.nativeSwitchToNextMode()
+                }
+            }
             return
         }
         VescProtocol.parseDestination(raw)?.let { dest ->
             Logger.i(TAG, "panel destination ${dest.lat},${dest.lon}")
             routeTo(dest)
+            return
+        }
+        VescProtocol.parseSearch(raw)?.let { query ->
+            Logger.i(TAG, "panel search: '$query'")
+            runPanelSearch(query)
         }
     }
 
@@ -115,7 +250,12 @@ object VescNavFeed {
         lastRouteKey = 0L
         zoom = appContext?.let { VescSettings.get(it).zoom } ?: DEFAULT_ZOOM
         appContext?.let { VescLinkService.setRideActive(it, true) }
-        link?.sendNavCtrl(VescProtocol.hello())
+        link?.let { l ->
+            l.sendNavCtrl(VescProtocol.hello())
+            if (l.isReady()) {
+                maybeSendRoute(l, SystemClock.elapsedRealtime())
+            }
+        }
     }
 
     @JvmStatic
@@ -138,52 +278,76 @@ object VescNavFeed {
         // Follow the controller rather than only the activity callbacks: with
         // the screen off the activity may be long gone, and a ride stopped from
         // the notification must clear the panel's line too.
-        if (!RoutingController.get().isNavigating()) {
-            if (navigating) {
-                onNavigationStopped()
-            }
-            return
-        }
-        if (!navigating) {
+        val isGuiding = RoutingController.get().isNavigating()
+        if (!isGuiding && navigating) {
+            onNavigationStopped()
+        } else if (isGuiding && !navigating) {
             onNavigationStarted()
         }
         if (!l.isReady()) {
             return
         }
-        appContext?.let {
-            if (!VescSettings.get(it).sendNavigation) {
-                return
-            }
+        val settings = appContext?.let { VescSettings.get(it) }
+        if (settings != null && !settings.sendNavigation) {
+            return
         }
         val now = SystemClock.elapsedRealtime()
-        maybeSendRoute(l, now)
+        if (isGuiding) {
+            maybeSendRoute(l, now)
 
-        if (info != null && now - lastGuideAt >= GUIDE_PERIOD_MS) {
-            lastGuideAt = now
-            l.sendNavCtrl(
-                VescProtocol.guide(
-                    turn = turnOf(info),
-                    distM = info.distToTurn.mDistance.toInt(),
-                    remainingM = info.distToTarget.mDistance.toInt(),
-                    remainingS = info.totalTimeInSeconds,
-                    offRoute = false,
-                ),
-            )
+            if (info != null && now - lastGuideAt >= GUIDE_PERIOD_MS) {
+                lastGuideAt = now
+                l.sendNavCtrl(
+                    VescProtocol.guide(
+                        turn = turnOf(info),
+                        distM = info.distToTurn.mDistance.toInt(),
+                        remainingM = info.distToTarget.mDistance.toInt(),
+                        remainingS = info.totalTimeInSeconds,
+                        offRoute = false,
+                    ),
+                )
+            }
         }
 
-        if (headUnitVisible && now - lastViewAt >= VIEW_PERIOD_MS) {
+        val vectorActive = settings?.vectorMode == true
+        if (headUnitVisible && (isGuiding || vectorActive) && now - lastViewAt >= VIEW_PERIOD_MS) {
             lastViewAt = now
-            val bearing = if (location.hasBearing()) location.bearing else lastBearing
+            val bearing = if (location.hasBearing() && location.speed >= 1.5f) {
+                location.bearing
+            } else {
+                VescVectorStream.compassHeadingDeg().toFloat()
+            }
             lastBearing = bearing
             l.sendNavCtrl(
                 VescProtocol.view(
                     lat = location.latitude,
                     lon = location.longitude,
                     zoom = zoom,
-                    headingDeg = bearing.toInt(),
+                    headingDeg = ((bearing.toInt() % 360) + 360) % 360,
                     speedCmS = (location.speed * 100f).toInt(),
                 ),
             )
+            if (vectorActive) {
+                VescVectorStream.onRiderPosition(location.latitude, location.longitude, zoom)
+            }
+        }
+    }
+
+    @JvmStatic
+    fun syncPlanningRoute(isPlanning: Boolean, isBuilt: Boolean, isNavigating: Boolean) {
+        val l = link ?: return
+        if (!l.isReady()) {
+            return
+        }
+        if ((isPlanning && isBuilt) || isNavigating) {
+            if (isPlanning) {
+                planningRouteSent = true
+            }
+            maybeSendRoute(l, SystemClock.elapsedRealtime())
+        } else if (!isPlanning && !isNavigating && planningRouteSent) {
+            planningRouteSent = false
+            lastRouteKey = 0L
+            l.sendRoute(DoubleArray(0))
         }
     }
 
@@ -266,14 +430,47 @@ object VescNavFeed {
         CarDirection.ExitHighwayToRight -> VescProtocol.TURN_RIGHT
     }
 
+    // ---- a search typed on the panel ----
+
+    private fun runPanelSearch(query: String) {
+        val ctx = appContext ?: return
+        val q = query.trim()
+        if (q.isEmpty()) {
+            link?.sendFound(emptyList())
+            return
+        }
+        if (!searchListenerAttached) {
+            SearchEngine.INSTANCE.addListener(searchListener)
+            searchListenerAttached = true
+        }
+        val ts = SystemClock.uptimeMillis()
+        activeSearchTs = ts
+        activeSearchHits = emptyList()
+        val loc = (ctx.applicationContext as? MwmApplication)?.locationHelper?.savedLocation
+        val hasLoc = loc != null
+        val lat = loc?.latitude ?: 0.0
+        val lon = loc?.longitude ?: 0.0
+        val started = SearchEngine.INSTANCE.search(ctx, q, false, ts, hasLoc, lat, lon)
+        if (!started) {
+            Logger.w(TAG, "SearchEngine.search refused '$q'")
+            link?.sendFound(emptyList())
+        }
+    }
+
     // ---- a destination picked on the panel ----
 
     private fun routeTo(dest: VescProtocol.NavDestination) {
         val context = appContext ?: return
         val app = MwmApplication.from(context)
-        val start = app.locationHelper.myPosition
+        val start = app.locationHelper.myPosition ?: app.locationHelper.savedLocation?.let { loc ->
+            MapObject.createMapObject(MapObject.MY_POSITION, "", "", loc.latitude, loc.longitude)
+        }
         val end = MapObject.createMapObject(MapObject.API_POINT, "", "", dest.lat, dest.lon)
         val controller = RoutingController.get()
+        if (controller.isNavigating) {
+            controller.cancel()
+        }
+        Logger.i(TAG, "routeTo(${dest.lat}, ${dest.lon}) start=${start != null}")
         controller.prepare(start, end)
         // The panel has no "Start" button, so begin guiding as soon as the
         // route is built — but never force it onto a route that failed.
@@ -286,6 +483,13 @@ object VescNavFeed {
                 RoutingController.BuildState.BUILT -> {
                     if (controller.isPlanning) {
                         controller.start()
+                    }
+                    link?.let { l ->
+                        if (l.isReady()) {
+                            lastRouteAt = 0L
+                            lastRouteKey = 0L
+                            maybeSendRoute(l, SystemClock.elapsedRealtime())
+                        }
                     }
                 }
 

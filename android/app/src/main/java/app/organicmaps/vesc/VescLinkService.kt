@@ -46,6 +46,7 @@ class VescLinkService :
         createChannel()
         startForegroundWith(getString(R.string.vesc_link_connecting))
         link = VescLink(applicationContext, this)
+        VescMapCapture.init(this)
         VescNavFeed.attach(this, link)
         MwmApplication.from(this).locationHelper.addListener(this)
         link.start(VescSettings.get(this).deviceAddress)
@@ -57,6 +58,7 @@ class VescLinkService :
         Logger.i(TAG, "service destroyed")
         shuttingDown = true
         setRideActive(this, false)
+        setStreamActive(this, false)
         MwmApplication.from(this).locationHelper.removeListener(this)
         link.close()
         VescNavFeed.detach()
@@ -79,6 +81,7 @@ class VescLinkService :
         if (shuttingDown) {
             return
         }
+        VescNavFeed.onLinkState(state)
         val text = when (state) {
             VescLink.State.READY -> getString(R.string.vesc_link_connected)
             VescLink.State.SCANNING -> getString(R.string.vesc_link_scanning)
@@ -153,6 +156,31 @@ class VescLinkService :
          * pacing) must keep firing. Released when navigation stops so a parked
          * bike does not pin the CPU. */
         private var rideLock: PowerManager.WakeLock? = null
+        private var streamLock: PowerManager.WakeLock? = null
+
+        @JvmStatic
+        fun setStreamActive(context: Context, active: Boolean) {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+                ?: return
+            if (active) {
+                val lock = streamLock ?: pm.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "vesc:stream",
+                ).apply {
+                    setReferenceCounted(false)
+                    streamLock = this
+                }
+                if (!lock.isHeld) {
+                    lock.acquire(12 * 60 * 60 * 1000L)
+                }
+            } else {
+                streamLock?.let {
+                    if (it.isHeld) {
+                        it.release()
+                    }
+                }
+            }
+        }
 
         @JvmStatic
         fun setRideActive(context: Context, active: Boolean) {

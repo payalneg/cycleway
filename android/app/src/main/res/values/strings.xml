@@ -936,6 +936,8 @@
     <!-- Switch: stream turns, position and the route to the panel -->
     <string name="vesc_send_navigation">Send navigation to the display</string>
     <string name="vesc_send_navigation_summary">Turns, position and the route line while guiding, even with the screen off</string>
+    <string name="vesc_vector_mode">Vector map tiles (fast)</string>
+    <string name="vesc_vector_mode_summary">Send lightweight offline vector tiles once and render smoothly on the display (turn off for JPEG screen stream)</string>
     <!-- Shown when no head unit has been paired yet -->
     <string name="vesc_device_none">No display paired yet</string>
     <!-- Button: everything that is not about this ride lives in the companion app -->

@@ -448,6 +448,10 @@ public class Framework
 
   public static native void nativeSetTransitSchemeEnabled(boolean enabled);
   public static native void nativeSaveSettingSchemeEnabled(boolean enabled);
+
+  /** Builds one NVT1 binary vector tile for Slippy (z, x, y) from local MWM maps. */
+  @Nullable
+  public static native byte[] nativeBuildVectorTile(int z, int x, int y);
   public static native boolean nativeIsTransitSchemeEnabled();
 
   public static native void nativeSetIsolinesLayerEnabled(boolean enabled);

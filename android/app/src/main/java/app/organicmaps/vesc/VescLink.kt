@@ -79,6 +79,14 @@ class VescLink(private val context: Context, private val listener: Listener) {
     private var pendingAckDone: ((Boolean) -> Unit)? = null
     private var queuedRoute: Pair<DoubleArray, (Boolean) -> Unit>? = null
 
+    private var frameInFlight = false
+    private var pendingFrameSeq = -1
+    private var pendingFrameBytes = 0
+    private var pendingFrameStartedAt = 0L
+    private var pendingFrameDone: ((Boolean) -> Unit)? = null
+    /** Adaptive BLE pacing: 0 = full burst, steps to 4096 -> 2048 -> 1024 on truncation/timeout. */
+    private var frameAckEveryBytes = 0
+
     private var state = State.IDLE
         set(value) {
             if (field == value) {
@@ -123,6 +131,9 @@ class VescLink(private val context: Context, private val listener: Listener) {
         if (routeInFlight) {
             finishRoute(false)
         }
+        if (frameInFlight) {
+            finishFrame(false)
+        }
         queue.clear()
         busy = false
         current = null
@@ -165,7 +176,7 @@ class VescLink(private val context: Context, private val listener: Listener) {
             onDone(false)
             return
         }
-        if (routeInFlight) {
+        if (routeInFlight || frameInFlight) {
             queuedRoute = points to onDone
             return
         }
@@ -216,6 +227,191 @@ class VescLink(private val context: Context, private val listener: Listener) {
         }
     }
 
+    fun isTransferBusy(): Boolean = routeInFlight || frameInFlight
+
+    fun sendFound(hits: List<VescProtocol.SearchHit>, attemptsLeft: Int = 20) {
+        if (state != State.READY) {
+            return
+        }
+        if (routeInFlight || frameInFlight) {
+            if (attemptsLeft > 0) {
+                main.postDelayed({ sendFound(hits, attemptsLeft - 1) }, 150L)
+            }
+            return
+        }
+        val list = hits.take(6)
+        val seq = (++seqCounter) and 0xFFFF
+        if (list.isEmpty()) {
+            writeCtrl(VescProtocol.foundBegin(0, 0, seq))
+            return
+        }
+        val body = VescProtocol.foundBody(list)
+        routeInFlight = true
+        pendingAckSeq = seq
+        pendingAckDone = null
+        writeCtrl(VescProtocol.foundBegin(list.size, body.size, seq))
+        var offset = 0
+        var unacked = 0
+        while (offset < body.size) {
+            val len = minOf(maxChunk, body.size - offset)
+            val acked = unacked + len >= ACK_EVERY_BYTES
+            writeData(body.copyOfRange(offset, offset + len), withResponse = acked)
+            unacked = if (acked) 0 else unacked + len
+            offset += len
+        }
+        writeCtrl(VescProtocol.foundEnd(seq))
+        main.postDelayed(routeTimeout, ROUTE_TIMEOUT_MS)
+    }
+
+    /**
+     * Send one JPEG map picture: FRAME_BEGIN, DATA chunks, FRAME_END, then wait
+     * for FRAME_ACK. One frame in flight; returns immediately with false if the
+     * link is busy or not ready.
+     */
+    fun sendFrame(w: Int, h: Int, jpeg: ByteArray, onDone: (Boolean) -> Unit = {}) {
+        if (state != State.READY || routeInFlight || frameInFlight ||
+            jpeg.isEmpty() || jpeg.size > VescProtocol.MAX_ROUTE_BYTES
+        ) {
+            onDone(false)
+            return
+        }
+        frameInFlight = true
+        val seq = (++seqCounter) and 0xFFFF
+        pendingFrameSeq = seq
+        pendingFrameBytes = jpeg.size
+        pendingFrameStartedAt = android.os.SystemClock.elapsedRealtime()
+        pendingFrameDone = onDone
+        writeCtrl(VescProtocol.frameBegin(w, h, jpeg.size, seq))
+        val ackEvery = frameAckEveryBytes
+        var offset = 0
+        var unacked = 0
+        while (offset < jpeg.size) {
+            val len = minOf(maxChunk, jpeg.size - offset)
+            val acked = ackEvery > 0 && unacked + len >= ackEvery
+            writeData(jpeg.copyOfRange(offset, offset + len), withResponse = acked)
+            unacked = if (acked) 0 else unacked + len
+            offset += len
+        }
+        writeCtrl(VescProtocol.frameEnd(seq))
+        main.postDelayed(frameTimeout, FRAME_TIMEOUT_MS)
+    }
+
+    /** Send one NVT1 vector (or PNG) tile over BLE to the head unit's PSRAM tile cache. */
+    fun sendTile(fmt: Int, z: Int, x: Int, y: Int, payload: ByteArray, onDone: (Boolean) -> Unit = {}) {
+        if (state != State.READY || routeInFlight || frameInFlight ||
+            payload.isEmpty() || payload.size > VescProtocol.MAX_ROUTE_BYTES
+        ) {
+            onDone(false)
+            return
+        }
+        frameInFlight = true
+        val seq = (++seqCounter) and 0xFFFF
+        pendingFrameSeq = seq
+        pendingFrameBytes = payload.size
+        pendingFrameStartedAt = android.os.SystemClock.elapsedRealtime()
+        pendingFrameDone = onDone
+        writeCtrl(VescProtocol.tileBegin(fmt, z, x, y, payload.size, seq))
+        val ackEvery = frameAckEveryBytes
+        var offset = 0
+        var unacked = 0
+        while (offset < payload.size) {
+            val len = minOf(maxChunk, payload.size - offset)
+            val acked = ackEvery > 0 && unacked + len >= ackEvery
+            writeData(payload.copyOfRange(offset, offset + len), withResponse = acked)
+            unacked = if (acked) 0 else unacked + len
+            offset += len
+        }
+        writeCtrl(VescProtocol.tileEnd(seq))
+        main.postDelayed(frameTimeout, FRAME_TIMEOUT_MS)
+    }
+
+    /** Send one 3x3 JPEG tile patch into the head unit's 400x240 canvas. */
+    fun sendPatch(x: Int, y: Int, w: Int, h: Int, jpeg: ByteArray, onDone: (Boolean) -> Unit = {}) {
+        if (state != State.READY || routeInFlight || frameInFlight ||
+            jpeg.isEmpty() || jpeg.size > VescProtocol.MAX_ROUTE_BYTES
+        ) {
+            onDone(false)
+            return
+        }
+        frameInFlight = true
+        val seq = (++seqCounter) and 0xFFFF
+        pendingFrameSeq = seq
+        pendingFrameBytes = jpeg.size
+        pendingFrameStartedAt = android.os.SystemClock.elapsedRealtime()
+        pendingFrameDone = onDone
+        writeCtrl(VescProtocol.patchBegin(x, y, w, h, jpeg.size, seq))
+        var offset = 0
+        var unacked = 0
+        while (offset < jpeg.size) {
+            val len = minOf(maxChunk, jpeg.size - offset)
+            val acked = unacked + len >= ACK_EVERY_BYTES
+            writeData(jpeg.copyOfRange(offset, offset + len), withResponse = acked)
+            unacked = if (acked) 0 else unacked + len
+            offset += len
+        }
+        writeCtrl(VescProtocol.patchEnd(seq))
+        main.postDelayed(frameTimeout, FRAME_TIMEOUT_MS)
+    }
+
+    /** Send one H.264 Annex-B access unit (SPS+PPS+IDR or P-frame) over burst BLE. */
+    fun sendH264(w: Int, h: Int, nal: ByteArray, onDone: (Boolean) -> Unit = {}) {
+        if (state != State.READY || routeInFlight || frameInFlight ||
+            nal.isEmpty() || nal.size > VescProtocol.MAX_ROUTE_BYTES
+        ) {
+            onDone(false)
+            return
+        }
+        frameInFlight = true
+        val seq = (++seqCounter) and 0xFFFF
+        pendingFrameSeq = seq
+        pendingFrameBytes = nal.size
+        pendingFrameStartedAt = android.os.SystemClock.elapsedRealtime()
+        pendingFrameDone = onDone
+        writeCtrl(VescProtocol.h264Begin(w, h, nal.size, seq))
+        var offset = 0
+        while (offset < nal.size) {
+            val len = minOf(maxChunk, nal.size - offset)
+            writeData(nal.copyOfRange(offset, offset + len), withResponse = false)
+            offset += len
+        }
+        writeCtrl(VescProtocol.h264End(seq))
+        main.postDelayed(frameTimeout, FRAME_TIMEOUT_MS)
+    }
+
+    private val frameTimeout = Runnable {
+        if (frameInFlight) {
+            Logger.w(TAG, "frame acknowledgement timed out")
+            stepDownFrameBurst()
+            finishFrame(false)
+        }
+    }
+
+    private fun stepDownFrameBurst() {
+        val next = when (frameAckEveryBytes) {
+            0 -> 4096
+            4096 -> 2048
+            else -> 1024
+        }
+        if (next != frameAckEveryBytes) {
+            frameAckEveryBytes = next
+            Logger.i(TAG, "stepping down BLE frame burst -> ack every ${next}B")
+        }
+    }
+
+    private fun finishFrame(ok: Boolean) {
+        frameInFlight = false
+        main.removeCallbacks(frameTimeout)
+        val done = pendingFrameDone
+        pendingFrameDone = null
+        pendingFrameSeq = -1
+        done?.invoke(ok)
+        val queued = queuedRoute
+        if (queued != null && !routeInFlight && state == State.READY) {
+            queuedRoute = null
+            startRoute(queued.first, queued.second)
+        }
+    }
+
     // ---- connection ----
 
     private fun connectTo(device: BluetoothDevice) {
@@ -256,6 +452,9 @@ class VescLink(private val context: Context, private val listener: Listener) {
         queued?.second?.invoke(false)
         if (routeInFlight) {
             finishRoute(false)
+        }
+        if (frameInFlight) {
+            finishFrame(false)
         }
         queue.clear()
         busy = false
@@ -490,6 +689,17 @@ class VescLink(private val context: Context, private val listener: Listener) {
         }
         g.setCharacteristicNotification(ctrl, true)
         subscribe(ctrl) {
+            try {
+                g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    g.setPreferredPhy(
+                        BluetoothDevice.PHY_LE_2M_MASK,
+                        BluetoothDevice.PHY_LE_2M_MASK,
+                        BluetoothDevice.PHY_OPTION_NO_PREFERRED,
+                    )
+                }
+            } catch (_: Exception) {
+            }
             state = State.READY
             // Greet right away so the head unit tells us its screen state and
             // the largest DATA write it takes before anything else is sent.
@@ -532,19 +742,14 @@ class VescLink(private val context: Context, private val listener: Listener) {
                 completeOp(false)
             }
         }, OP_TIMEOUT_MS)
-        main.post {
-            if (!busy || gen != generation) {
-                return@post
-            }
-            val started = try {
-                op.run()
-            } catch (e: Exception) {
-                Logger.w(TAG, "gatt operation failed: ${op.name}", e)
-                false
-            }
-            if (!started || !op.awaitCallback) {
-                completeOp(started)
-            }
+        val started = try {
+            op.run()
+        } catch (e: Exception) {
+            Logger.w(TAG, "gatt operation failed: ${op.name}", e)
+            false
+        }
+        if (!started || !op.awaitCallback) {
+            completeOp(started)
         }
     }
 
@@ -569,7 +774,11 @@ class VescLink(private val context: Context, private val listener: Listener) {
 
     private fun writeData(bytes: ByteArray, withResponse: Boolean) {
         val c = navData ?: return
-        enqueue("nav-data ${bytes.size}", withResponse, { writeChar(c, bytes, withResponse) })
+        val canAck = (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
+        val useAck = withResponse && canAck
+        // Android's BluetoothGatt still invokes onCharacteristicWrite for
+        // WRITE_TYPE_NO_RESPONSE and rejects overlapping writes until it fires.
+        enqueue("nav-data ${bytes.size}", true, { writeChar(c, bytes, useAck) })
     }
 
     private fun writeChar(ch: BluetoothGattCharacteristic, bytes: ByteArray, withResponse: Boolean): Boolean {
@@ -619,9 +828,25 @@ class VescLink(private val context: Context, private val listener: Listener) {
         }
         main.post {
             val seqAck = VescProtocol.parseAck(value)
-            if (seqAck != null && seqAck.tile && routeInFlight && seqAck.seq == pendingAckSeq) {
-                finishRoute(seqAck.result == VescProtocol.ACK_OK)
-                return@post
+            if (seqAck != null) {
+                if (routeInFlight && seqAck.seq == pendingAckSeq) {
+                    finishRoute(seqAck.result == VescProtocol.ACK_OK)
+                    return@post
+                }
+                if (frameInFlight && seqAck.seq == pendingFrameSeq) {
+                    val elapsed = android.os.SystemClock.elapsedRealtime() - pendingFrameStartedAt
+                    val kind = if (seqAck.tile) "tile" else "frame"
+                    Logger.i(
+                        TAG,
+                        "$kind #${seqAck.seq}: ${pendingFrameBytes}B in ${elapsed}ms " +
+                            "(head=${seqAck.ms}ms, res=${seqAck.result})",
+                    )
+                    if (seqAck.result == VescProtocol.ACK_TRUNCATED) {
+                        stepDownFrameBurst()
+                    }
+                    finishFrame(seqAck.result == VescProtocol.ACK_OK)
+                    return@post
+                }
             }
             listener.onNavNotification(value)
         }
@@ -644,5 +869,6 @@ class VescLink(private val context: Context, private val listener: Listener) {
         private const val CONNECT_TIMEOUT_MS = 20_000L
         private const val SCAN_TIMEOUT_MS = 20_000L
         private const val ROUTE_TIMEOUT_MS = 8_000L
+        private const val FRAME_TIMEOUT_MS = 4_000L
     }
 }

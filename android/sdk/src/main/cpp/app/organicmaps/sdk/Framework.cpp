@@ -1389,7 +1389,7 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteFollowingInfo
 JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetRoutePolyline(JNIEnv * env, jclass)
 {
   RoutingManager const & rm = frm()->GetRoutingManager();
-  if (!rm.IsRoutingFollowing())
+  if (!rm.IsRoutingActive())
     return nullptr;
 
   std::vector<m2::PointD> const & points = rm.GetRoutePolyline().GetPoints();

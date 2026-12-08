@@ -23,6 +23,11 @@ class VescSettings private constructor(private val prefs: SharedPreferences) {
         get() = prefs.getBoolean(KEY_NAVIGATION, true)
         set(value) = prefs.edit().putBoolean(KEY_NAVIGATION, value).apply()
 
+    /** Stream NVT1 vector tiles instead of JPEG screenshots to the head unit. */
+    var vectorMode: Boolean
+        get() = prefs.getBoolean(KEY_VECTOR_MODE, false)
+        set(value) = prefs.edit().putBoolean(KEY_VECTOR_MODE, value).apply()
+
     /**
      * The transport type picked last, kept so both the route screen and the
      * pairing screen show the same one. Null until the rider picks one.
@@ -47,6 +52,7 @@ class VescSettings private constructor(private val prefs: SharedPreferences) {
         private const val KEY_ADDRESS = "device_address"
         private const val KEY_NAME = "device_name"
         private const val KEY_NAVIGATION = "send_navigation"
+        private const val KEY_VECTOR_MODE = "vector_map_mode"
         private const val KEY_VEHICLE = "vehicle"
         private const val KEY_ZOOM = "head_unit_zoom"
 
