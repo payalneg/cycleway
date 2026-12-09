@@ -52,13 +52,13 @@ object VescNavFeed {
     private var headUnitVisible = false
 
     private var zoom = DEFAULT_ZOOM
-    private var lastBearing = 0f
 
     private var lastViewAt = 0L
     private var lastGuideAt = 0L
     private var lastRouteAt = 0L
     private var lastRouteKey = 0L
     private var planningRouteSent = false
+    private var lastLocation: Location? = null
 
     private var activeSearchTs = 0L
     private var activeSearchHits: List<VescProtocol.SearchHit> = emptyList()
@@ -133,6 +133,11 @@ object VescNavFeed {
         return s.sendNavigation && !s.vectorMode
     }
 
+    /**
+     * The vector map needs no route: whenever the panel's navigator screen is
+     * live, it shows the ground around the rider, so a route-less ride still
+     * gets tiles. Do not add a route/guidance condition here.
+     */
     @JvmStatic
     fun shouldStreamVector(): Boolean {
         val l = link ?: return false
@@ -168,6 +173,14 @@ object VescNavFeed {
                     "vector=${state.vectorGround} chunk=${state.maxChunk}",
             )
             onStreamModeChanged()
+            if (state.visible) {
+                // The panel centres on the rider as soon as its navigator
+                // screen becomes live. Hand it the freshest fix right away:
+                // a map-only ride has no route to trigger the usual VIEW
+                // cadence, and the head unit otherwise sits on "Waiting for
+                // GPS" until the next location callback.
+                currentLocation()?.let { loc -> link?.let { l -> sendView(l, loc, vectorActive()) } }
+            }
             return
         }
         if (VescProtocol.isEmptyTiles(raw)) {
@@ -228,6 +241,12 @@ object VescNavFeed {
                     LocationState.nativeSwitchToNextMode()
                 }
             }
+            if (!look.away) {
+                // "Show me where I am" (screen entered, recentre pressed).
+                // It is a question about the current position, not about the
+                // route: answer it even when no route has been built.
+                currentLocation()?.let { loc -> link?.let { l -> sendView(l, loc, vectorActive()) } }
+            }
             return
         }
         VescProtocol.parseDestination(raw)?.let { dest ->
@@ -274,6 +293,7 @@ object VescNavFeed {
      */
     @JvmStatic
     fun onLocation(location: Location, info: RoutingInfo?) {
+        lastLocation = location
         val l = link ?: return
         // Follow the controller rather than only the activity callbacks: with
         // the screen off the activity may be long gone, and a ride stopped from
@@ -310,26 +330,44 @@ object VescNavFeed {
         }
 
         val vectorActive = settings?.vectorMode == true
-        if (headUnitVisible && (isGuiding || vectorActive) && now - lastViewAt >= VIEW_PERIOD_MS) {
-            lastViewAt = now
-            val bearing = if (location.hasBearing() && location.speed >= 1.5f) {
-                location.bearing
-            } else {
-                VescVectorStream.compassHeadingDeg().toFloat()
-            }
-            lastBearing = bearing
-            l.sendNavCtrl(
-                VescProtocol.view(
-                    lat = location.latitude,
-                    lon = location.longitude,
-                    zoom = zoom,
-                    headingDeg = ((bearing.toInt() % 360) + 360) % 360,
-                    speedCmS = (location.speed * 100f).toInt(),
-                ),
-            )
-            if (vectorActive) {
-                VescVectorStream.onRiderPosition(location.latitude, location.longitude, zoom)
-            }
+        // A route is not required to feed the panel: the navigator doubles as a
+        // plain map, so the position goes out whenever the panel is visible.
+        if (headUnitVisible && now - lastViewAt >= VIEW_PERIOD_MS) {
+            sendView(l, location, vectorActive)
+        }
+    }
+
+    private fun vectorActive(): Boolean = appContext?.let { VescSettings.get(it).vectorMode } == true
+
+    /**
+     * Best-known rider position even before the service's first location
+     * callback: the map engine caches the last fix it saw.
+     */
+    private fun currentLocation(): Location? = lastLocation ?: try {
+        appContext?.let { MwmApplication.from(it).locationHelper.savedLocation }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** The position/heading/speed frame the panel centres its map on. */
+    private fun sendView(l: VescLink, location: Location, vector: Boolean) {
+        lastViewAt = SystemClock.elapsedRealtime()
+        val bearing = if (location.hasBearing() && location.speed >= 1.5f) {
+            location.bearing
+        } else {
+            VescVectorStream.compassHeadingDeg().toFloat()
+        }
+        l.sendNavCtrl(
+            VescProtocol.view(
+                lat = location.latitude,
+                lon = location.longitude,
+                zoom = zoom,
+                headingDeg = ((bearing.toInt() % 360) + 360) % 360,
+                speedCmS = (location.speed * 100f).toInt(),
+            ),
+        )
+        if (vector) {
+            VescVectorStream.onRiderPosition(location.latitude, location.longitude, zoom)
         }
     }
 

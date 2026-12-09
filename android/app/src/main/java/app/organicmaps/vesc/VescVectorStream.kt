@@ -142,6 +142,12 @@ object VescVectorStream {
                 lookLat = look.lat
                 lookLon = look.lon
                 hasCenter = true
+            } else if (!running) {
+                // "Back on the rider" is also "fill the map for here": the
+                // panel asks for the current position on entering the screen
+                // and on recentre, with or without a route. Start the stream
+                // instead of waiting for a route to appear.
+                updateState()
             }
             if (running) {
                 schedulePump(0)
