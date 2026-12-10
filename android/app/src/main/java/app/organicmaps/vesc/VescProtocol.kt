@@ -32,6 +32,7 @@ object VescProtocol {
     const val OP_H264_BEGIN = 0x0F
     const val OP_H264_END = 0x10
     const val OP_CAMERA = 0x11
+    const val OP_PHONE_BATT = 0x12
 
     // Head unit -> phone, NAV-CTRL notifications.
     const val ST_STATE = 0x10
@@ -102,6 +103,15 @@ object VescProtocol {
         b.putInt(Math.round(lon * COORD_SCALE).toInt())
         val z = zoom.coerceIn(0, 22) or (if (followRider) 0x80 else 0)
         b.put(z.toByte())
+        return b.array()
+    }
+
+    /** The phone's own charge, drawn in the navigator HUD on the head unit. */
+    fun phoneBattery(percent: Int, charging: Boolean): ByteArray {
+        val b = ByteBuffer.allocate(3).order(ByteOrder.LITTLE_ENDIAN)
+        b.put(OP_PHONE_BATT.toByte())
+        b.put(percent.coerceIn(0, 100).toByte())
+        b.put(if (charging) 1 else 0)
         return b.array()
     }
 
