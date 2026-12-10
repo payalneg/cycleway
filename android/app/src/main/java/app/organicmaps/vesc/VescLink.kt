@@ -102,7 +102,6 @@ class VescLink(private val context: Context, private val listener: Listener) {
     /** Connect to [savedAddress], or scan for a head unit when there is none. */
     fun start(savedAddress: String?) {
         closed = false
-        reconnectAttempt = 0
         val a = adapter
         if (a == null || !a.isEnabled) {
             Logger.w(TAG, "no usable Bluetooth adapter")
@@ -115,7 +114,10 @@ class VescLink(private val context: Context, private val listener: Listener) {
             return
         }
         if (!savedAddress.isNullOrEmpty()) {
-            connectTo(a.getRemoteDevice(savedAddress))
+            // Known head unit: let the OS hold the connect request. It wakes
+            // the phone when the unit advertises, so a parked or powered-off
+            // head unit costs no radio wake-ups and the app sleeps.
+            connectTo(a.getRemoteDevice(savedAddress), autoConnect = true)
         } else {
             scan()
         }
@@ -414,16 +416,17 @@ class VescLink(private val context: Context, private val listener: Listener) {
 
     // ---- connection ----
 
-    private fun connectTo(device: BluetoothDevice) {
+    private fun connectTo(device: BluetoothDevice, autoConnect: Boolean = false) {
         stopScan()
         main.removeCallbacks(reconnect)
+        main.removeCallbacks(connectTimeout)
         state = State.CONNECTING
-        Logger.i(TAG, "connecting to ${device.address}")
+        Logger.i(TAG, "connecting to ${device.address} (auto=$autoConnect)")
         val g = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+                device.connectGatt(context, autoConnect, callback, BluetoothDevice.TRANSPORT_LE)
             } else {
-                device.connectGatt(context, false, callback)
+                device.connectGatt(context, autoConnect, callback)
             }
         } catch (e: Exception) {
             Logger.w(TAG, "connectGatt failed", e)
@@ -434,7 +437,12 @@ class VescLink(private val context: Context, private val listener: Listener) {
             scheduleReconnect()
             return
         }
-        main.postDelayed(connectTimeout, CONNECT_TIMEOUT_MS)
+        // An OS-level autoConnect waits for the head unit indefinitely, which
+        // is what lets the phone sleep instead of probing every 30 s. The
+        // short timeout only belongs to an on-demand connect.
+        if (!autoConnect) {
+            main.postDelayed(connectTimeout, CONNECT_TIMEOUT_MS)
+        }
     }
 
     private val connectTimeout = Runnable {
@@ -519,7 +527,7 @@ class VescLink(private val context: Context, private val listener: Listener) {
             ScanFilter.Builder().setServiceUuid(ParcelUuid(VescUuids.NUS_SERVICE)).build(),
         )
         val settings = ScanSettings.Builder()
-            .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
+            .setScanMode(ScanSettings.SCAN_MODE_LOW_POWER)
             .build()
         try {
             scanner.startScan(filters, settings, scanCallback)

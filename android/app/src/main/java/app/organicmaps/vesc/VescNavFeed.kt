@@ -41,23 +41,11 @@ object VescNavFeed {
     private const val GUIDE_PERIOD_MS = 1_000L
     private const val ROUTE_CHECK_MS = 5_000L
     private const val ROUTE_RETRY_MS = 500L
-    private const val BATTERY_PERIOD_MS = 60_000L
 
     /** Zoom the panel composes at until its own buttons say otherwise. */
     private const val DEFAULT_ZOOM = 17
 
     private val main = Handler(Looper.getMainLooper())
-
-    /** The phone's charge, so the panel can show it next to the bike pack. */
-    private val batteryTask = object : Runnable {
-        override fun run() {
-            if (appContext == null) {
-                return
-            }
-            link?.takeIf { it.isReady() }?.let { sendPhoneBattery(it) }
-            main.postDelayed(this, BATTERY_PERIOD_MS)
-        }
-    }
 
     private var appContext: Context? = null
     private var link: VescLink? = null
@@ -72,6 +60,8 @@ object VescNavFeed {
     private var lastRouteKey = 0L
     private var planningRouteSent = false
     private var lastLocation: Location? = null
+    private var phoneBatteryPct = -1
+    private var phoneBatteryCharging = false
 
     private var activeSearchTs = 0L
     private var activeSearchHits: List<VescProtocol.SearchHit> = emptyList()
@@ -112,13 +102,10 @@ object VescNavFeed {
         this.link = link
         zoom = VescSettings.get(context).zoom
         onStreamModeChanged()
-        main.removeCallbacks(batteryTask)
-        main.postDelayed(batteryTask, 1_000L)
     }
 
     @JvmStatic
     fun detach() {
-        main.removeCallbacks(batteryTask)
         link = null
         appContext = null
         navigating = false
@@ -132,13 +119,34 @@ object VescNavFeed {
     @JvmStatic
     fun activeLink(): VescLink? = link
 
-    /** Report the phone's own charge to the head unit (drawn next to the map). */
+    /**
+     * The phone's own charge, event-driven: the service forwards
+     * ACTION_BATTERY_CHANGED (rare), so nothing polls when the bike is parked.
+     * The value is cached for the next connect.
+     */
+    @JvmStatic
+    fun onPhoneBattery(percent: Int, charging: Boolean) {
+        if (percent < 0) {
+            return
+        }
+        phoneBatteryPct = percent.coerceIn(0, 100)
+        phoneBatteryCharging = charging
+        link?.takeIf { it.isReady() }?.let {
+            it.sendNavCtrl(VescProtocol.phoneBattery(phoneBatteryPct, charging))
+        }
+    }
+
+    /** Push the last known phone charge after a (re)connect. */
     private fun sendPhoneBattery(l: VescLink) {
-        val ctx = appContext ?: return
-        val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager ?: return
-        val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        if (pct < 0) return
-        l.sendNavCtrl(VescProtocol.phoneBattery(pct.coerceIn(0, 100), bm.isCharging))
+        if (phoneBatteryPct < 0) {
+            val ctx = appContext ?: return
+            val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager ?: return
+            val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            if (pct < 0) return
+            phoneBatteryPct = pct.coerceIn(0, 100)
+            phoneBatteryCharging = bm.isCharging
+        }
+        l.sendNavCtrl(VescProtocol.phoneBattery(phoneBatteryPct, phoneBatteryCharging))
     }
 
     @JvmStatic

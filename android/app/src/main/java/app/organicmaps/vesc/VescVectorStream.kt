@@ -186,6 +186,11 @@ object VescVectorStream {
             worker = Handler(t.looper)
         }
         Logger.i(TAG, "vector tile stream started (cached=${sentTiles.size})")
+        // The head unit asked for the map (its navigator screen went live, or
+        // it asked to recentre). Hold the CPU up so tiles and VIEWs keep
+        // flowing with the phone in a pocket; stop() releases it as soon as
+        // the panel stops looking, the link drops or the stream ends.
+        VescNavFeed.appContextOrNull()?.let { VescLinkService.setStreamActive(it, true) }
         ensureOrganicMapsCore()
         seedCenterFromMapIfNeeded()
         main.removeCallbacks(cameraSyncTask)
@@ -204,6 +209,7 @@ object VescVectorStream {
         lastCamZoom = -1
         lastCamHeading = -1
         Logger.i(TAG, "vector tile stream stopped")
+        VescNavFeed.appContextOrNull()?.let { VescLinkService.setStreamActive(it, false) }
     }
 
     /**

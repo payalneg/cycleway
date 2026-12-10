@@ -4,10 +4,13 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -41,6 +44,27 @@ class VescLinkService :
     private lateinit var link: VescLink
     private var shuttingDown = false
 
+    /**
+     * Battery events are rare, so they wake the app only when the charge or
+     * the charging state actually changes - no polling while parked. The
+     * sticky broadcast hands us the current value as soon as we register.
+     */
+    private val batteryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+            if (level < 0 || scale <= 0) {
+                return
+            }
+            val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+            VescNavFeed.onPhoneBattery(
+                level * 100 / scale,
+                status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                    status == BatteryManager.BATTERY_STATUS_FULL,
+            )
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         createChannel()
@@ -48,6 +72,12 @@ class VescLinkService :
         link = VescLink(applicationContext, this)
         VescMapCapture.init(this)
         VescNavFeed.attach(this, link)
+        ContextCompat.registerReceiver(
+            this,
+            batteryReceiver,
+            IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         MwmApplication.from(this).locationHelper.addListener(this)
         link.start(VescSettings.get(this).deviceAddress)
     }
@@ -59,6 +89,10 @@ class VescLinkService :
         shuttingDown = true
         setRideActive(this, false)
         setStreamActive(this, false)
+        try {
+            unregisterReceiver(batteryReceiver)
+        } catch (_: Exception) {
+        }
         MwmApplication.from(this).locationHelper.removeListener(this)
         link.close()
         VescNavFeed.detach()
