@@ -25,6 +25,7 @@ import app.organicmaps.MwmApplication
 import app.organicmaps.R
 import app.organicmaps.sdk.Framework
 import app.organicmaps.sdk.location.LocationListener
+import app.organicmaps.sdk.location.LocationUtils
 import app.organicmaps.sdk.routing.RoutingController
 import app.organicmaps.sdk.util.log.Logger
 
@@ -132,14 +133,35 @@ class VescLinkService :
 
     private fun startForegroundWith(text: String) {
         val notification = buildNotification(text)
+        val wantType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            LocationUtils.checkLocationPermission(this)
+        ) {
+            SERVICE_TYPE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        } else {
+            SERVICE_TYPE
+        }
         try {
             ServiceCompat.startForeground(
                 this,
                 NOTIFICATION_ID,
                 notification,
-                SERVICE_TYPE,
+                wantType,
             )
         } catch (e: Exception) {
+            if (wantType != SERVICE_TYPE) {
+                try {
+                    ServiceCompat.startForeground(
+                        this,
+                        NOTIFICATION_ID,
+                        notification,
+                        SERVICE_TYPE,
+                    )
+                    return
+                } catch (e2: Exception) {
+                    Logger.w(TAG, "startForeground fallback failed", e2)
+                    return
+                }
+            }
             // Android 14 refuses a connectedDevice service without the matching
             // permission; the app is still usable, it just cannot hold the link.
             Logger.w(TAG, "startForeground failed", e)

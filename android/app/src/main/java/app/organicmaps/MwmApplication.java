@@ -280,10 +280,25 @@ public class MwmApplication extends Application implements Application.ActivityL
       Logger.i(LOCATION_TAG, "PENDING_POSITION mode, keeping location in the background");
     else if (TrackRecorder.nativeIsTrackRecordingEnabled())
       Logger.i(LOCATION_TAG, "Track Recordr is active, keeping location in the background");
+    else if (app.organicmaps.vesc.VescNavFeed.isStreamingActive())
+      Logger.i(LOCATION_TAG, "VESC Display stream is active, keeping location in the background");
     else
     {
       Logger.i(LOCATION_TAG, "Stopping location in the background");
       getLocationHelper().stop();
+    }
+  }
+
+  public void onVescStreamChanged()
+  {
+    if (app.organicmaps.vesc.VescNavFeed.isStreamingActive())
+    {
+      if (!getLocationHelper().isActive() && LocationUtils.checkLocationPermission(this))
+        getLocationHelper().start();
+    }
+    else if (!ProcessLifecycleOwner.get().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED))
+    {
+      stopLocationInBackgroundIfUnused();
     }
   }
 

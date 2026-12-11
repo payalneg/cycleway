@@ -595,7 +595,7 @@
          with the phone's screen off. -->
     <service
         android:name=".vesc.VescLinkService"
-        android:foregroundServiceType="connectedDevice"
+        android:foregroundServiceType="connectedDevice|location"
         android:exported="false"
         android:enabled="true"
         android:stopWithTask="false"/>

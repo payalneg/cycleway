@@ -153,7 +153,11 @@ object VescNavFeed {
     fun onStreamModeChanged() {
         VescMapCapture.updateState()
         VescVectorStream.updateState()
+        appContext?.let { MwmApplication.from(it).onVescStreamChanged() }
     }
+
+    @JvmStatic
+    fun isStreamingActive(): Boolean = shouldStreamVector() || shouldStreamPicture()
 
     @JvmStatic
     fun shouldStreamPicture(): Boolean {
