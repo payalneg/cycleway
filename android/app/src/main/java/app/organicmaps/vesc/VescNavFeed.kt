@@ -107,8 +107,9 @@ object VescNavFeed {
     @JvmStatic
     fun detach() {
         link = null
-        appContext = null
         navigating = false
+        updateRideWakeLock()
+        appContext = null
         headUnitVisible = false
         onStreamModeChanged()
     }
@@ -151,9 +152,18 @@ object VescNavFeed {
 
     @JvmStatic
     fun onStreamModeChanged() {
+        updateRideWakeLock()
         VescMapCapture.updateState()
         VescVectorStream.updateState()
         appContext?.let { MwmApplication.from(it).onVescStreamChanged() }
+    }
+
+    private fun updateRideWakeLock() {
+        val ctx = appContext ?: return
+        // Phone-only navigation is owned by NavigationService. Hold the
+        // extra lock only while sending guidance to a connected head.
+        val active = navigating && link?.isReady() == true && VescSettings.get(ctx).sendNavigation
+        VescLinkService.setRideActive(ctx, active)
     }
 
     @JvmStatic
@@ -306,7 +316,7 @@ object VescNavFeed {
         lastRouteAt = 0L
         lastRouteKey = 0L
         zoom = appContext?.let { VescSettings.get(it).zoom } ?: DEFAULT_ZOOM
-        appContext?.let { VescLinkService.setRideActive(it, true) }
+        updateRideWakeLock()
         link?.let { l ->
             l.sendNavCtrl(VescProtocol.hello())
             if (l.isReady()) {
@@ -319,7 +329,7 @@ object VescNavFeed {
     fun onNavigationStopped() {
         navigating = false
         lastRouteKey = 0L
-        appContext?.let { VescLinkService.setRideActive(it, false) }
+        updateRideWakeLock()
         // Zero points clear the line and the manoeuvre plate; the head unit
         // has no other way of learning that the ride is over.
         link?.sendRoute(DoubleArray(0))
