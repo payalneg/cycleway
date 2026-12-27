@@ -241,6 +241,10 @@ object VescNavFeed {
             VescVectorStream.onTileDropped(key)
             return
         }
+        VescProtocol.parseTileHave(raw)?.let { have ->
+            VescVectorStream.onTileHave(have)
+            return
+        }
         VescProtocol.parseZoom(raw)?.let { z ->
             val prev = zoom
             zoom = z.level.coerceIn(VescSettings.MIN_ZOOM, VescSettings.MAX_ZOOM)

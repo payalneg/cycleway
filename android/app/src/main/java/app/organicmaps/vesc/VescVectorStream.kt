@@ -38,8 +38,16 @@ object VescVectorStream {
     private var worker: Handler? = null
 
     private val sentTiles = HashSet<VescProtocol.TileKey>()
+    private val probedTiles = HashSet<VescProtocol.TileKey>()
     private var running = false
     private var inFlight = false
+    private var probeInFlight = false
+    private val probeTimeoutTask = Runnable {
+        if (probeInFlight) {
+            probeInFlight = false
+            schedulePump(0)
+        }
+    }
     private var hasCenter = false
     private var riderLat = 0.0
     private var riderLon = 0.0
@@ -168,6 +176,35 @@ object VescVectorStream {
     fun onStoreEmpty() {
         main.post {
             sentTiles.clear()
+            probedTiles.clear()
+            if (running) {
+                schedulePump(0)
+            }
+        }
+    }
+
+    @JvmStatic
+    fun onTileHave(have: VescProtocol.TileHave) {
+        main.post {
+            main.removeCallbacks(probeTimeoutTask)
+            probeInFlight = false
+            val n = 1 shl have.z
+            var hits = 0
+            for (dy in 0 until have.h) {
+                val ty = have.y0 + dy
+                if (ty < 0 || ty >= n) continue
+                for (dx in 0 until have.w) {
+                    val tx = ((have.x0 + dx) % n + n) % n
+                    val bit = dy * have.w + dx
+                    if (bit < 64 && ((have.mask ushr bit) and 1L) != 0L) {
+                        sentTiles.add(VescProtocol.TileKey(have.z, tx, ty))
+                        hits++
+                    }
+                }
+            }
+            if (hits > 0) {
+                Logger.i(TAG, "head unit SD/RAM cache already has $hits/${have.w * have.h} tiles at z${have.z}")
+            }
             if (running) {
                 schedulePump(0)
             }
@@ -201,9 +238,12 @@ object VescVectorStream {
     private fun stop() {
         running = false
         inFlight = false
+        probeInFlight = false
         main.removeCallbacks(pumpTask)
+        main.removeCallbacks(probeTimeoutTask)
         main.removeCallbacks(cameraSyncTask)
         sentTiles.clear()
+        probedTiles.clear()
         lastCamLat = Double.NaN
         lastCamLon = Double.NaN
         lastCamZoom = -1
@@ -313,7 +353,7 @@ object VescVectorStream {
     }
 
     private fun pump() {
-        if (!running || inFlight) {
+        if (!running || inFlight || probeInFlight) {
             return
         }
         val link = VescNavFeed.activeLink()
@@ -331,6 +371,19 @@ object VescVectorStream {
 
         val lat = if (lookAway) lookLat else riderLat
         val lon = if (lookAway) lookLon else riderLon
+
+        // Before uploading tiles over BLE, ask the head unit in one 12-byte
+        // OP_TILE_CHECK which tiles in the 5x5 view are already cached on its
+        // SD card / RAM. Backwards-compatible: older firmware ignores it and
+        // probeTimeoutTask resumes normal streaming after 350 ms.
+        if (maybeProbeGrid(link, lat, lon, zoom, 2)) {
+            return
+        }
+        val cz = (zoom - 2).coerceAtLeast(11)
+        if (cz < zoom && maybeProbeGrid(link, lat, lon, cz, 1)) {
+            return
+        }
+
         val next = nextMissingTile(lat, lon, zoom) ?: return
 
         inFlight = true
@@ -366,6 +419,36 @@ object VescVectorStream {
                 }
             }
         }
+    }
+
+    private fun maybeProbeGrid(link: VescLink, lat: Double, lon: Double, z: Int, radius: Int): Boolean {
+        val (cx, cy) = latLonToTile(lat, lon, z)
+        val n = 1 shl z
+        val w = radius * 2 + 1
+        val h = radius * 2 + 1
+        val x0 = ((cx - radius) % n + n) % n
+        val y0 = (cy - radius).coerceIn(0, (n - h).coerceAtLeast(0))
+        var anyUnprobed = false
+        for (dy in 0 until h) {
+            val ty = y0 + dy
+            if (ty < 0 || ty >= n) continue
+            for (dx in 0 until w) {
+                val tx = (x0 + dx) % n
+                val key = VescProtocol.TileKey(z, tx, ty)
+                if (key !in sentTiles && key !in probedTiles) {
+                    anyUnprobed = true
+                    probedTiles.add(key)
+                }
+            }
+        }
+        if (!anyUnprobed) {
+            return false
+        }
+        probeInFlight = true
+        link.sendNavCtrl(VescProtocol.tileCheck(z, x0, y0, w, h))
+        main.removeCallbacks(probeTimeoutTask)
+        main.postDelayed(probeTimeoutTask, 350L)
+        return true
     }
 
     private fun nextMissingTile(lat: Double, lon: Double, z: Int): VescProtocol.TileKey? {

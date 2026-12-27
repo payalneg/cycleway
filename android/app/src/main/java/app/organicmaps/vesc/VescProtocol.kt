@@ -33,6 +33,7 @@ object VescProtocol {
     const val OP_H264_END = 0x10
     const val OP_CAMERA = 0x11
     const val OP_PHONE_BATT = 0x12
+    const val OP_TILE_CHECK = 0x13
 
     // Head unit -> phone, NAV-CTRL notifications.
     const val ST_STATE = 0x10
@@ -49,6 +50,7 @@ object VescProtocol {
     const val ST_SOURCE = 0x19
     const val ST_HEADING = 0x1A
     const val ST_PAN = 0x1B
+    const val ST_TILE_HAVE = 0x1C
 
     // ACK results.
     const val ACK_OK = 0
@@ -174,6 +176,18 @@ object VescProtocol {
         val b = ByteBuffer.allocate(3).order(ByteOrder.LITTLE_ENDIAN)
         b.put(OP_TILE_END.toByte())
         b.putShort(seq.toShort())
+        return b.array()
+    }
+
+    /** Probe up to 64 tiles (w * h <= 64) already cached in RAM/SD on the head unit. */
+    fun tileCheck(z: Int, x0: Int, y0: Int, w: Int, h: Int): ByteArray {
+        val b = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN)
+        b.put(OP_TILE_CHECK.toByte())
+        b.put(z.coerceIn(0, 22).toByte())
+        b.putInt(x0)
+        b.putInt(y0)
+        b.put(w.coerceIn(1, 8).toByte())
+        b.put(h.coerceIn(1, 8).toByte())
         return b.array()
     }
 
@@ -387,6 +401,22 @@ object VescProtocol {
     data class NavDestination(val lat: Double, val lon: Double)
 
     data class NavLook(val away: Boolean, val lat: Double, val lon: Double)
+
+    fun parseTileHave(raw: ByteArray): TileHave? {
+        if (raw.size < 20 || raw[0].toInt() and 0xFF != ST_TILE_HAVE) {
+            return null
+        }
+        val z = raw[1].toInt() and 0xFF
+        val b = ByteBuffer.wrap(raw, 2, 18).order(ByteOrder.LITTLE_ENDIAN)
+        val x0 = b.int
+        val y0 = b.int
+        val w = b.get().toInt() and 0xFF
+        val h = b.get().toInt() and 0xFF
+        val mask = b.long
+        return TileHave(z = z, x0 = x0, y0 = y0, w = w, h = h, mask = mask)
+    }
+
+    data class TileHave(val z: Int, val x0: Int, val y0: Int, val w: Int, val h: Int, val mask: Long)
 
     data class TileKey(val z: Int, val x: Int, val y: Int)
 }
